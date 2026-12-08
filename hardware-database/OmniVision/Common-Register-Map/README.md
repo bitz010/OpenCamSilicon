@@ -8,7 +8,7 @@
 > - Motorola MediaTek GPL camera modules [`MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam`](https://github.com/MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam) (`ov64b`, `ov48b`, `mot_aito_ov32b`, `mot_paris_ov32b`, `mot_nice_ov08d`)
 > - Xiaomi 17 Ultra `OV50X` LOFIC+DCG open-source project [`y-g-jiang/Xiaomi17Ultra-lofic-DCG-HDR-Video-8e5-OV50X-drive`](https://github.com/y-g-jiang/Xiaomi17Ultra-lofic-DCG-HDR-Video-8e5-OV50X-drive)
 >
-> Machine-readable JSON summary: [omnivision_register_summary.json](omnivision_register_summary.json) · Flagship LOFIC+DCG deep dive: [OV50X (Light Fusion 1050L)](../OV50X/README.md)
+> Machine-readable JSON summary: [omnivision_register_summary.json](omnivision_register_summary.json) · Flagship LOFIC+DCG deep dive: [OV50X (Light Fusion 1050L)](../OV50X/README.md) · Automotive on-chip HDR/PWL combine: [Automotive OX/OS HDR-PWL](../Automotive-OX-HDR-PWL/README.md)
 
 ---
 
