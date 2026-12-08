@@ -22,7 +22,7 @@
 
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
-| **[hardware-database/](hardware-database/)** | **社区共建 SoC 平台数据库** | 按高通/联发科等芯片代号沉淀平台共性规律（`SM8850` / `SM8550` / `MT6985` 等） |
+| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8550` / `MT6985`）+ 跨代 **[索尼 IMX/LYT 寄存器总表](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗独立型号 + [IMX989](hardware-database/Sony/IMX989/README.md)）与 **[豪威 OV 寄存器总表](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [小米 17 Ultra OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)） |
 | **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与**必填 `thought-chain.md`（逆向思维链日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–10 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |

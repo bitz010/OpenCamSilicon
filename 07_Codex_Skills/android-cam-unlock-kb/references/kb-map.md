@@ -8,6 +8,8 @@
 
 ## Community Hardware Database (Check First!)
 - `hardware-database/<SoC_Vendor>/<SoC>/README.md` — SoC-level HAL stack, `maxRAWSizes` behavior, CamX/MTK invariants.
+- `hardware-database/Sony/Common-Register-Map/README.md` (`sony_register_summary.json`) & `hardware-database/Sony/IMX989/README.md` — Cross-generation Sony `IMX*`/`LYT*` register bible (Family A mobile SMIA/CCS vs Family B STARVIS/STARVIS 2, gain law $K$, `CIT_LSHIFT` drift, Stagger/LBMF/DCG/DAG-HDR/Remosaic).
+- `hardware-database/OmniVision/Common-Register-Map/README.md` (`omnivision_register_summary.json`) & `hardware-database/OmniVision/OV50X/README.md` — Cross-generation OmniVision `OV*` SCCB register bible (8-bit / `0xFD` page / 16-bit families, exposure/gain packing, HDR triple banks, Group Hold, and full 43-mode `OV50X` / Light Fusion 1050L LOFIC+DCG & unity-gain audit).
 - `devices/<Brand>/<Model>/device.json`, `capabilities.json`, `unlock-recipe.md`, `thought-chain.md` — Verified per-device hardware profiles, real OC walls, and reverse-engineering thought chains.
 - `docs/en/README.md` — English documentation portal.
 

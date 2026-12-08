@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "vendor": "Sony",
+  "verifiedDriverCount": 51,
+  "distinctImxStems": 38,
+  "mipiCcsSymbols": 410,
+  "mipiCcsUniqueAddresses": 407,
+  "upstreamSources": [
+    "https://github.com/torvalds/linux (drivers/media/i2c/imx*.c, ccs/ccs-regs.h)",
+    "https://github.com/raspberrypi/linux (rpi-6.12.y: imx296, imx477, imx500, imx519, imx708)",
+    "https://github.com/will127534/imx585-v4l2-driver",
+    "https://github.com/will127534/imx678-v4l2-driver",
+    "https://github.com/MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam (A14/A16/A17)"
+  ],
+  "families": {
+    "familyA_mobile_ccs": {
+      "endianness": "big-endian",
+      "stems": [
+        "IMX111",
+        "IMX208",
+        "IMX214",
+        "IMX219",
+        "IMX258",
+        "IMX319",
+        "IMX350",
+        "IMX355",
+        "IMX398",
+        "IMX412",
+        "IMX471",
+        "IMX477",
+        "IMX481",
+        "IMX499",
+        "IMX500",
+        "IMX519",
+        "IMX576",
+        "IMX586",
+        "IMX598",
+        "IMX708",
+        "IMX709",
+        "IMX758",
+        "IMX766",
+        "IMX866",
+        "IMX882",
+        "IMX896",
+        "IMX917",
+        "IMX966",
+        "IMX989"
+      ],
+      "coreRegs": {
+        "frame_count": "0x0005",
+        "mode_select": "0x0100",
+        "image_orientation": "0x0101",
+        "group_param_hold": "0x0104",
+        "csi_sig_mode": "0x0111",
+        "csi_dt_fmt": "0x0112",
+        "csi_lane_mode": "0x0114",
+        "temp_en": "0x0138",
+        "temp_read": "0x013A",
+        "cit_long": "0x0202",
+        "ana_gain_long": "0x0204",
+        "dig_gain_long": "0x020E",
+        "fll": "0x0340",
+        "llp": "0x0342",
+        "x_addr_start": "0x0344",
+        "y_addr_start": "0x0346",
+        "x_addr_end": "0x0348",
+        "y_addr_end": "0x034A",
+        "x_output_size": "0x034C",
+        "y_output_size": "0x034E",
+        "auto_fll_extend": "0x0350",
+        "dig_crop_x_off": "0x0408",
+        "dig_crop_y_off": "0x040A",
+        "dig_crop_w": "0x040C",
+        "dig_crop_h": "0x040E",
+        "binning_mode": "0x0900",
+        "binning_type": "0x0901",
+        "binning_weight": "0x0902",
+        "single_defect_corr": "0x0B06",
+        "seamless_fast_switch": "0x3010"
+      },
+      "imx219BankAExceptions": {
+        "cit": "0x015A",
+        "ana_gain_8bit": "0x0157",
+        "dig_gain_16bit": "0x0158",
+        "fll": "0x0160",
+        "llp": "0x0162",
+        "orientation": "0x0172",
+        "binning_hv": [
+          "0x0174",
+          "0x0175"
+        ]
+      },
+      "flagshipDrift": [
+        {
+          "sensor": "IMX586",
+          "agK": 1024,
+          "roundTo4": false,
+          "citLshift": "0x3100",
+          "phy": "D-PHY/C-PHY"
+        },
+        {
+          "sensor": "IMX758",
+          "agK": 1024,
+          "roundTo4": false,
+          "citLshift": "0x3100",
+          "phy": "D-PHY 4L",
+          "remosaicReg": "0x32D5"
+        },
+        {
+          "sensor": "IMX766",
+          "agK": 16384,
+          "roundTo4": false,
+          "citLshift": "0x3128",
+          "phy": "C-PHY 3T",
+          "dolEnMode": [
+            "0x33D0",
+            "0x33D1"
+          ],
+          "staggerMid": [
+            "0x313A",
+            "0x313C",
+            "0x313E"
+          ]
+        },
+        {
+          "sensor": "IMX866",
+          "agK": 16384,
+          "roundTo4": false,
+          "citLshift": "0x3150",
+          "phy": "C-PHY 3T",
+          "staggerRegWarning": "0x3170=0x01 used for STAGGER (not DCG!)"
+        },
+        {
+          "sensor": "IMX882_LYT600",
+          "agK": 16384,
+          "roundTo4": true,
+          "citLshift": "0x3160",
+          "phy": "D-PHY 4L",
+          "pll": "Dual"
+        },
+        {
+          "sensor": "IMX896_LYT700C",
+          "agK": 16384,
+          "roundTo4": true,
+          "citLshift": "0x3160",
+          "phy": "C-PHY 3T",
+          "dolEnMode": [
+            "0x33D0",
+            "0x33D1"
+          ]
+        },
+        {
+          "sensor": "IMX917",
+          "agK": 16384,
+          "roundTo4": true,
+          "citLshift": "0x3160",
+          "phy": "C-PHY 3T",
+          "pll": "Dual",
+          "dagHdr4to1": {
+            "0x3184": "0x01",
+            "0x3186": "0x04",
+            "0x320B": "0x01"
+          }
+        },
+        {
+          "sensor": "IMX966",
+          "agK": 16384,
+          "roundTo4": false,
+          "citLshift": "0x3160",
+          "phy": "C-PHY 3T",
+          "dcgRegs": [
+            "0x3170",
+            "0x3171",
+            "0x3172",
+            "0x321C"
+          ],
+          "remosaicRegs": [
+            "0x3205",
+            "0x3206"
+          ]
+        },
+        {
+          "sensor": "IMX989",
+          "agK": 16384,
+          "roundTo4": false,
+          "citLshift": "0x3150",
+          "phy": "C-PHY 3T",
+          "dcgRegs": [
+            "0x3170",
+            "0x3171",
+            "0x3172",
+            "0x321C"
+          ],
+          "remosaicRegs": [
+            "0x3205",
+            "0x3206"
+          ],
+          "lbmfLutBanks": {
+            "stride": "0x30",
+            "cit": [
+              "0x0E10",
+              "0x0E40",
+              "0x0E70"
+            ],
+            "ag": [
+              "0x0E12",
+              "0x0E42",
+              "0x0E72"
+            ],
+            "dg": [
+              "0x0E14",
+              "0x0E44",
+              "0x0E74"
+            ],
+            "fll": [
+              "0x0E18",
+              "0x0E48",
+              "0x0E78"
+            ]
+          }
+        }
+      ]
+    },
+    "familyB_industrial_starvis": {
+      "endianness": "little-endian",
+      "sensors": [
+        {
+          "sensor": "IMX274",
+          "standby": "0x3000",
+          "hold": null,
+          "vmax": "0x30F8/24",
+          "hmax": "0x30F6/16",
+          "shutter": "0x300C/16",
+          "gain": "0x300A/16"
+        },
+        {
+          "sensor": "IMX283",
+          "standby": "0x3000",
+          "hold": null,
+          "vmax": "0x3038/24",
+          "hmax": "0x3036/16",
+          "shutter": "0x303B/16",
+          "gain": "0x3042/16"
+        },
+        {
+          "sensor": "IMX290_327_462",
+          "standby": "0x3000",
+          "hold": "0x3001",
+          "vmax": "0x3018/24",
+          "hmax": "0x301C/16",
+          "shutter": "0x3020/24",
+          "gain": "0x3014/8"
+        },
+        {
+          "sensor": "IMX296",
+          "standby": "0x3000",
+          "hold": "0x3008",
+          "vmax": "0x3010/24",
+          "hmax": "0x3014/16",
+          "shutter": "0x308D/24",
+          "gain": "0x3204/16"
+        },
+        {
+          "sensor": "IMX334",
+          "standby": "0x3000",
+          "hold": "0x3001",
+          "vmax": "0x3030/24",
+          "hmax": "0x3034/16",
+          "shutter": "0x3058/24",
+          "gain": "0x30E8/16"
+        },
+        {
+          "sensor": "IMX335",
+          "standby": "0x3000",
+          "hold": "0x3001",
+          "vmax": "0x3030/24",
+          "hmax": "0x3034/16",
+          "shutter": "0x3058/24",
+          "gain": "0x30E8/8"
+        },
+        {
+          "sensor": "IMX415",
+          "standby": "0x3000",
+          "hold": "0x3001",
+          "vmax": "0x3024/24",
+          "hmax": "0x3028/16",
+          "shutter": "0x3050/24",
+          "gain": "0x3090/16"
+        },
+        {
+          "sensor": "IMX585",
+          "standby": "0x3000",
+          "hold": null,
+          "vmax": "0x3028/24",
+          "hmax": "0x302C/16",
+          "shutter": "0x3050/24",
+          "gain": "0x306C/16",
+          "hcg": "0x3030/8",
+          "clearHdr": {
+            "wdmode": "0x301A=0x10",
+            "combiEn": "0x3024=0x02",
+            "expGain": "0x3081=0x02",
+            "linear16": "0x36EF=0x00,0x3023=0x03",
+            "comp12": "0x36EF=0x01,0x3023=0x01"
+          }
+        },
+        {
+          "sensor": "IMX678",
+          "standby": "0x3000",
+          "hold": "0x3001",
+          "vmax": "0x3028/24",
+          "hmax": "0x302C/16",
+          "shutter": "0x3050/24",
+          "gain": "0x3070/16",
+          "hcg": "0x3030/8"
+        }
+      ]
+    }
+  }
+}

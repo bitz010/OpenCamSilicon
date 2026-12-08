@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "vendor": "OmniVision",
+  "verifiedCDriverCount": 45,
+  "includesOv50xCamXAudit": true,
+  "upstreamSources": [
+    "https://github.com/torvalds/linux (drivers/media/i2c/ov*.c)",
+    "https://github.com/raspberrypi/linux (ov64a40.c)",
+    "https://github.com/MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam (ov64b, ov48b, ov32b, ov08d)",
+    "https://github.com/y-g-jiang/Xiaomi17Ultra-lofic-DCG-HDR-Video-8e5-OV50X-drive (commit 265af444)"
+  ],
+  "addressingFamilies": {
+    "legacy8Bit": [
+      "OV7640",
+      "OV7670",
+      "OV772x",
+      "OV7740",
+      "OV9640",
+      "OV9650"
+    ],
+    "bankSelect0xFF": [
+      "OV2640"
+    ],
+    "pageSelect0xFD": [
+      "OV02A10",
+      "OV02E10",
+      "OV05C10",
+      "OV08D10",
+      "OV2735"
+    ],
+    "modern16Bit": [
+      "OV01A10",
+      "OV02C10",
+      "OV08X40",
+      "OV13858",
+      "OV13B10",
+      "OV2659",
+      "OV2680",
+      "OV2685",
+      "OV2732",
+      "OV2740",
+      "OV32B",
+      "OV4689",
+      "OV48B",
+      "OV50X",
+      "OV5640",
+      "OV5645",
+      "OV5647",
+      "OV5648",
+      "OV5670",
+      "OV5675",
+      "OV5693",
+      "OV5695",
+      "OV6211",
+      "OV64A40",
+      "OV64B",
+      "OV7251",
+      "OV8856",
+      "OV8858",
+      "OV8865",
+      "OV9282",
+      "OV9734"
+    ]
+  },
+  "modern16BitCoreRegs": {
+    "stream_ctrl": "0x0100",
+    "sw_reset": "0x0103",
+    "chip_id_24bit": [
+      "0x300A",
+      "0x300B",
+      "0x300C"
+    ],
+    "group_access": "0x3208",
+    "group_hold_seq": {
+      "start0": "0x00",
+      "end0": "0x10",
+      "launch0": "0xA0"
+    },
+    "exposure_long": [
+      "0x3500",
+      "0x3501",
+      "0x3502"
+    ],
+    "analog_gain_long": [
+      "0x3508",
+      "0x3509"
+    ],
+    "digital_gain_long": [
+      "0x350A",
+      "0x350B",
+      "0x350C"
+    ],
+    "exposure_short": [
+      "0x3540",
+      "0x3541",
+      "0x3542"
+    ],
+    "analog_gain_short": [
+      "0x3548",
+      "0x3549"
+    ],
+    "exposure_mid": [
+      "0x3580",
+      "0x3581",
+      "0x3582"
+    ],
+    "analog_gain_mid": [
+      "0x3588",
+      "0x3589"
+    ],
+    "x_output_size": "0x3808",
+    "y_output_size": "0x380A",
+    "hts": "0x380C",
+    "vts": "0x380E",
+    "vts_high_byte": "0x3840",
+    "isp_ctrl00": "0x5000"
+  },
+  "ov50xHighlights": {
+    "moduleTag": "com.qti.sensormodule.nezha_semco_ovx10500u_wide_i",
+    "chipIdProbe": {
+      "reg": "0x300B",
+      "expected": "0x5058",
+      "mask": "0xFFFF",
+      "streamOff3Byte": "0x565058"
+    },
+    "slaveAddr8Bit": "0x20",
+    "activeArray": [
+      8192,
+      6144
+    ],
+    "modeCount": 43,
+    "initRegCount": 1697,
+    "phy": "3-trio C-PHY",
+    "analogGainBase1x": 256,
+    "digitalGainBase1x": 1024,
+    "native50mpPatch": {
+      "mode": 0,
+      "reg": "0x5000",
+      "stock": "0xDF",
+      "patched": "0x5F"
+    },
+    "loficUnityPatch": {
+      "mode": 5,
+      "target": "Short AG floor",
+      "stock": 454,
+      "stockX": 1.7734375,
+      "patched": 256,
+      "patchedX": 1.0
+    },
+    "otpRatioDefaults": {
+      "cgRatioDefault": 5.45,
+      "loficRatioDefault": 13.1,
+      "otpOffsets": [
+        "0x4001",
+        "0x4003"
+      ]
+    },
+    "dynamicSoRegs": {
+      "altFll24": [
+        "0x38A8",
+        "0x38A9",
+        "0x38AA"
+      ],
+      "vtsHigh": "0x3840",
+      "groupExt": [
+        "0x3208",
+        "0x3209",
+        "0x320A",
+        "0x320B",
+        "0x320D",
+        "0x320E",
+        "0x3288"
+      ],
+      "modeSwitchImageSel": "0x4836",
+      "awbGainsBGGR": [
+        "0x5D60",
+        "0x5D61",
+        "0x5D62",
+        "0x5D63",
+        "0x5D64",
+        "0x5D65",
+        "0x5D66",
+        "0x5D67"
+      ]
+    },
+    "m4ToM5ChangedKeysCount": 26,
+    "m4ToM5KeySignals": {
+      "hts": "1880->2944 (0x0758->0x0B80)",
+      "vts": "1702->1086 (0x06A6->0x043E)",
+      "0x480E": "0x00->0x02",
+      "0x5002": "0x75->0x7D",
+      "0x50AF": "0x55->0xE1",
+      "0x3B51_3B54": "FFFFFFFF->097809CA",
+      "m40Counterexample": "M40 shares identical 202-reg table with M5 while declaring RAW10"
+    }
+  }
+}

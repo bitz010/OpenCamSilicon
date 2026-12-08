@@ -29,6 +29,9 @@ These concise, battle-tested engineering manuals distill the full 11-chapter kno
   - [Qualcomm SM8850 (Snapdragon 8 Elite Gen 5)](../../hardware-database/Qualcomm/SM8850/README.md)
   - [Qualcomm SM8550 (Snapdragon 8 Gen 2)](../../hardware-database/Qualcomm/SM8550/README.md)
   - [MediaTek MT6985 (Dimensity 9200)](../../hardware-database/MediaTek/MT6985/README.md)
+- **CMOS Sensor Register Databases (Cross-Generation Audits)**:
+  - [Sony Common Register Map (`IMX*` / `LYT*`, 38 stems + MIPI CCS)](../../hardware-database/Sony/Common-Register-Map/README.md) · [JSON](../../hardware-database/Sony/Common-Register-Map/sony_register_summary.json) · [Sony IMX989 DCG16/ISZ](../../hardware-database/Sony/IMX989/README.md)
+  - [OmniVision Common Register Map (`OV*`, 45 drivers)](../../hardware-database/OmniVision/Common-Register-Map/README.md) · [JSON](../../hardware-database/OmniVision/Common-Register-Map/omnivision_register_summary.json) · [OmniVision OV50X (Light Fusion 1050L, 43-mode LOFIC+DCG)](../../hardware-database/OmniVision/OV50X/README.md)
 - **Verified Device Entries (with Thought Chains)**:
   - **OnePlus Pad 3 Pro (Qualcomm SM8850)**: [device.json](../../devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](../../devices/OnePlus/Pad-3-Pro/capabilities.json) · [unlock-recipe.md](../../devices/OnePlus/Pad-3-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/OnePlus/Pad-3-Pro/thought-chain.md)
   - **vivo X90 Pro (MediaTek MT6985)**: [device.json](../../devices/vivo/X90-Pro/device.json) · [capabilities.json](../../devices/vivo/X90-Pro/capabilities.json) · [unlock-recipe.md](../../devices/vivo/X90-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/vivo/X90-Pro/thought-chain.md)
