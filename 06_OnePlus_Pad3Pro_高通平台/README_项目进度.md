@@ -4,7 +4,7 @@
 
 ## v1.1 发布与双摄高帧率 RAW16 验收
 
-模块标识为 `version=v1.1`、`versionCode=110`。ZIP SHA-256 为 `282b07a7c0dcc728665cdd8520c65d8d3fadc0573a0a4a878bffb1a0c1db418a`。`rebuild_pad3pro_v10.py --self-test` 已通过全量 36 项回归，四个核心 payload 与 v1.0 逐字节一致。升级后的 `padcam.sh` 在启用时保存先前值并设置 `persist.vendor.camera.maxRAWSizes=55`，在关闭或启用失败时恢复属性。 [v1.1 ZIP](03_KSU模块与发布包/release_v11/pad3pro_cam_oc-v1.1.zip) · [SHA-256 清单](03_KSU模块与发布包/release_v11/SHA256SUMS) · [构建器](03_KSU模块与发布包/rebuild_pad3pro_v10.py) · [热切换脚本](03_KSU模块与发布包/release_v11/staged_module/padcam.sh)
+模块标识为 `version=v1.1`、`versionCode=110`。ZIP SHA-256 为 `282b07a7c0dcc728665cdd8520c65d8d3fadc0573a0a4a878bffb1a0c1db418a`。`rebuild_pad3pro_v10.py --self-test` 已通过全量 36 项回归，四个核心 payload 与 v1.0 逐字节一致。升级后的 `padcam.sh` 在启用时保存先前值并设置 `persist.vendor.camera.maxRAWSizes=55`，在关闭或启用失败时恢复属性。 v1.1 ZIP · SHA-256 清单 · [构建器](03_KSU模块与发布包/rebuild_pad3pro_v10.py) · 热切换脚本
 
 | 镜头 | RAW16 尺寸 | `availableMinFrameDurations` | 帧数 | `HW_FPS` | `DT` | 丢帧 / 采集失败 | 像素抽样 |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -21,7 +21,7 @@ CamX 的 `InitializeScalerStaticCaps` 动态生成 Camera2 RAW 尺寸。属性�
 
 `PLK110` / `OP611FL1` / `OPD2513`，Qualcomm SM8850P `canoe`，后摄 SC1320CS、前摄 SC820CS。2026 年 12 月 8 日最终发布包实机 **7/7 生产模式通过（100%）**，七档均达到目标帧数并通过像素判定，掉帧标记、采集失败均为零。安装、前摄两条回切路径、后摄 4 s 与前摄 240 ms 长曝及热开关也有通过记录。原相机记录到启动 Intent 和进程 PID，当时无活动相机客户端。
 
-[完整实机案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md) · [原厂逆向](02_逆向分析与思维链/sensor_re_report.md) · [实机验收报告 §1–7](04_实机压测与超频数据/v10_live_verify_report.txt)
+[完整实机案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md) · [原厂逆向](02_逆向分析与思维链/sensor_re_report.md) · 实机验收报告 §1–7
 
 ### 四文件载荷
 
@@ -34,11 +34,11 @@ CamX 的 `InitializeScalerStaticCaps` 动态生成 Camera2 RAW 尺寸。属性�
 
 `customize.sh` 做设备和原厂基线校验，`service.sh` 负责开机启用，`padcam.sh` 负责热切换和状态，`uninstall.sh` 调用回退路径。实机挂载数为 `4/4`，后摄实际映射与载荷库哈希一致。前摄原厂库的实机映射哈希见报告 §2。
 
-[构建器及脚本定义](03_KSU模块与发布包/rebuild_pad3pro_v10.py) · [挂载及 Bionic 映射记录](04_实机压测与超频数据/v10_live_verify_report.txt)
+[构建器及脚本定义](03_KSU模块与发布包/rebuild_pad3pro_v10.py) · 挂载及 Bionic 映射记录
 
 ### SHA-256 清单
 
-[发布 ZIP](03_KSU模块与发布包/release_v10/pad3pro_cam_oc-v1.0.zip) · [发布目录清单](03_KSU模块与发布包/release_v10/SHA256SUMS) · [实机报告 §0、§2](04_实机压测与超频数据/v10_live_verify_report.txt)
+发布 ZIP · 发布目录清单 · 实机报告 §0、§2
 
 以下为最终发布目录的完整清单。ZIP 哈希与实机安装记录一致，四个载荷哈希也与设备清单逐项一致。前一版同名 ZIP 的 SHA-256 为 `7e670a46a8c077641c0f36e512b2d0ffe879e4ca7f98d340b7247341fe792e07`。
 
@@ -77,7 +77,7 @@ c1e621f0eba17f591350551ef1339554a8e8e18ef9be7cbbd4c5b97909db3a4f  staged_module/
 | 前摄回切 | 原厂逆向见模式表 | `m1→m0`、`m2→m0` 各 30 帧，`43.636364 fps`，两项像素自动通过 |
 | 热开关 | 原厂状态对应 `mounts=0/4` | `on→on→off→off→on` 闭环，重复开关保持各自 PID，重开恢复 `mounts=4/4` |
 
-[原厂表和 Camera2 上限](02_逆向分析与思维链/sensor_re_report.md) · [v1.0 实机成绩](04_实机压测与超频数据/v10_live_verify_report.txt) · [Wave 3E 长曝](04_实机压测与超频数据/wave3e_final_probes.txt)
+[原厂表和 Camera2 上限](02_逆向分析与思维链/sensor_re_report.md) · v1.0 实机成绩 · Wave 3E 长曝
 
 <a name="pad3pro-reproduce"></a>
 
@@ -109,4 +109,4 @@ v1.0 历史验收使用下方 PowerShell 脚本。该脚本会用 v1.0 替换设
 su 1000 -c '/data/local/tmp/cam2_oc_bench --id 0 --fmt raw --w 4160 --h 3120 --fps 42,42 --ae manual --exp-us 20000 --iso 3200 --frames 60 --warmup 10 --timeout-s 10'
 ```
 
-[v1.0 历史验收脚本](04_实机压测与超频数据/run_v10_live_verify.ps1) · [回到案例索引](../01_通用移植教程/案例索引.md)
+v1.0 历史验收脚本 · [回到案例索引](../01_通用移植教程/案例索引.md)

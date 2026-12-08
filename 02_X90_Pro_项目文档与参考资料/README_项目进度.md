@@ -70,8 +70,8 @@ HAL 的特性策略与传感器枚举分类涉及以下函数。P1 出帧与位�
 
 - 对 56 帧、704,643,072 个 Bayer 采样点逐点统计，最低四位全部为零。R、G1、G2、B 各有 961 个不同码值，范围均为 `1008–16368`，步长为 16。有 1,816,298 个采样点达到 `16368`，零采样点达到 `16383`。
 - 整段素材的码值可无损地右移 4 位还原到 `63–1023`，黑电平 `1024` 对应原刻度 `64`，高光上限 `16368` 对应 `1023`。这段录制仅保留 10-bit 码值精度。按 `16383/1024` 渲染画面与文件中使用的数字刻度一致。
-- 使用本地 `../../x17uleica/references/motioncam-decoder` 的 `b931ec0e2466c8217c49f13df925531b78f76e33` 解码。压缩类型 7 的解码路径解包并把块差值加回基准值，直接输出 `uint16_t` Bayer。黑白电平元数据不参与该计算。全帧结果见 [码值统计](../05_实验数据与备份/analysis/261128_154405_mcraw_codes.json)，复核程序见 [inspect_mcraw_codes.cpp](../05_实验数据与备份/analysis/inspect_mcraw_codes.cpp)。原录制 SHA-256 为 `0c39659b35a3caf5cc6d3b62e5bbbf0eb047326e7f25a095fe77bfa8328b89e4`。
-- 后续独立的实机对照同时观察到白电平 `16383`及 `seninf DT=0x2b`。该对照在这段录制之后进行。仅凭录制文件无法确定链路在哪一步将码值左移。[基线日志](../05_实验数据与备份/analysis/live_raw14_A.txt)
+- 使用本地 `../../x17uleica/references/motioncam-decoder` 的 `b931ec0e2466c8217c49f13df925531b78f76e33` 解码。压缩类型 7 的解码路径解包并把块差值加回基准值，直接输出 `uint16_t` Bayer。黑白电平元数据不参与该计算。全帧结果见 码值统计，复核程序见 inspect_mcraw_codes.cpp。原录制 SHA-256 为 `0c39659b35a3caf5cc6d3b62e5bbbf0eb047326e7f25a095fe77bfa8328b89e4`。
+- 后续独立的实机对照同时观察到白电平 `16383`及 `seninf DT=0x2b`。该对照在这段录制之后进行。仅凭录制文件无法确定链路在哪一步将码值左移。基线日志
 
 ### 2.6 P1 实机对照与 PDAF 修正
 
@@ -83,16 +83,16 @@ HAL 的特性策略与传感器枚举分类涉及以下函数。P1 出帧与位�
 | 修正后的 DCG16 候选 | 0x2d | 0x3087 保持 0x30，与接收描述一致 | 107 次，持续到序号 110 |
 | 卸载候选后的基线 | 0x2b | 0x30 | 108 次，持续到序号 111 |
 
-- 更换 PDAF 值的对照只改 preview / capture 表中 0x3087 的值，主图 RAW14、DCG 相关寄存器及现有 HAL 设置一致。原候选的 PDAF cam_mux_37 记录 RES=0，期望值为 4096×768。修正写回 lkm/x90_dcg_helper.c。用同一工具链重新构建，产物与[实测模块](../05_实验数据与备份/analysis/dcg14_pdaf30_test.ko)逐字节一致，SHA-256 为 682377dd8bc7b6002f1d76879acfa82619b9d24228ee66b1e2ac0830c07c3745。[A/B 日志](../05_实验数据与备份/analysis/live_dcg14_pdaf_ab_20261128.txt)
-- 三组初始 S_FMT 都请求 MBRA、5120 B/行。成功出帧的两组还观察到后续 RG14 请求、8192 B/行、25,165,824 B/plane。S_FMT 是请求侧观测，最终帧内路径和缓冲布局以实际 Bayer 解码及成对的驱动证据为准。[P1 基线/旧候选/恢复](../05_实验数据与备份/analysis/live_dcg14_p1_ab_20261128.txt)
+- 更换 PDAF 值的对照只改 preview / capture 表中 0x3087 的值，主图 RAW14、DCG 相关寄存器及现有 HAL 设置一致。原候选的 PDAF cam_mux_37 记录 RES=0，期望值为 4096×768。修正写回 lkm/x90_dcg_helper.c。用同一工具链重新构建，产物与实测模块逐字节一致，SHA-256 为 682377dd8bc7b6002f1d76879acfa82619b9d24228ee66b1e2ac0830c07c3745。A/B 日志
+- 三组初始 S_FMT 都请求 MBRA、5120 B/行。成功出帧的两组还观察到后续 RG14 请求、8192 B/行、25,165,824 B/plane。S_FMT 是请求侧观测，最终帧内路径和缓冲布局以实际 Bayer 解码及成对的驱动证据为准。P1 基线/旧候选/恢复
 - 驱动日志 State:8 对应 MTK_CAMSYS_STATE_IDX.E_STATE_DONE_NORMAL。ISP 模块 BTF 的请求内嵌 state.estate 与打印偏移吻合。sensor:…/300/10 的后两项是 v4l2_fract 的 denominator/numerator，对应 10/300 秒。依据为 mtk-cam-isp7s.ko 的 mtk_raw_try_ctrl 在 .text+0x25910、0x2596c–0x25970 的取值/传参和 mtk_cam_resource_sensor.interval 的 BTF 布局。两条日志原先的故障/位深解读已撤回。
-- 实机 V4L2 查询 0x00981be7 提供场景几何和时序参数。主摄场景 0、1 返回 4096×3072，场景 13 返回 8192×6144。[查询结果](../05_实验数据与备份/analysis/live_sensor_static_info.txt)
+- 实机 V4L2 查询 0x00981be7 提供场景几何和时序参数。主摄场景 0、1 返回 4096×3072，场景 13 返回 8192×6144。查询结果
 
 ### 2.7 修正后 MotionCam 的 RAW14 样片
 
-2026-11-28 17:00:24（UTC+8），在 PDAF 修正候选下实拍，MotionCam 报告源帧率 29.877 fps，并正常完成录制。SENINF 主图配置记录为 DT=0x2d / mbus=0x301c。试验后卸载临时模块，并恢复 MotionCam 基线。样片 SHA-256 为 2aa931eefb0b9d5ffb863fc30919082d8d6e23c6ede1030fe40373aadb5a8fba。[采集日志](../05_实验数据与备份/analysis/live_dcg14_recording_final_20261128.txt) · [MCRAW](../05_实验数据与备份/analysis/dcg14_pdaf30_sample_20261128.mcraw)
+2026-11-28 17:00:24（UTC+8），在 PDAF 修正候选下实拍，MotionCam 报告源帧率 29.877 fps，并正常完成录制。SENINF 主图配置记录为 DT=0x2d / mbus=0x301c。试验后卸载临时模块，并恢复 MotionCam 基线。样片 SHA-256 为 2aa931eefb0b9d5ffb863fc30919082d8d6e23c6ede1030fe40373aadb5a8fba。采集日志 · MCRAW
 
-- 57 帧 4096×3072，共 717,225,984 个 Bayer 采样点。每帧都有低四位非零采样，合计 187,120,241 个。四个 CFA 通道的码值步长最大公约数均为 1，各有 1,361 至 1,805 个不同码值，最大采样值均为 15408。已用同一个解码器复跑 15:44 文件，旧报告逐字节一致。[新样片统计](../05_实验数据与备份/analysis/dcg14_pdaf30_sample_codes_20261128.json)
+- 57 帧 4096×3072，共 717,225,984 个 Bayer 采样点。每帧都有低四位非零采样，合计 187,120,241 个。四个 CFA 通道的码值步长最大公约数均为 1，各有 1,361 至 1,805 个不同码值，最大采样值均为 15408。已用同一个解码器复跑 15:44 文件，旧报告逐字节一致。新样片统计
 - 新片保留了超出旧片 10-bit 左移刻度的低位信息。四个通道合计有 9,738,810 个样本堆积在 15408。15408 也是公开 IMX989 RAW14 16× 方案的饱和值。文件头与逐帧黑白电平仍是 0/16383，新片的有效黑电平需要暗帧标定。公开参考方案的黑电平是 64，实际硬件增益比、噪声和可用动态范围需受控曝光对照测量。[IMX989 参考驱动](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c)
 
 ### 2.8 50MP 与副摄限制
@@ -101,17 +101,17 @@ HAL 的特性策略与传感器枚举分类涉及以下函数。P1 出帧与位�
 
 ### 2.9 24mm 主摄暗部对照与黑白电平
 
-2026-11-28 用 MotionCam 录制关 → 开 → 关三段同场景素材，随后分别录制关、开两段遮光素材。五段逐帧均为 ISO 50、20.133305 ms（界面 1/50 秒）、4096×3072。两段原厂档的传感器链路为 CSI DT 0x2b、ISP RG10，解码最高 1023。开启档为 CSI DT 0x2d、mbus 0x301c、ISP RG14，解码包含真实低位码值，实测最高 15408。MotionCam 的 raw16 字段描述容器宽度。[开档驱动记录](../05_实验数据与备份/analysis/dcg-ab-on.trace) · [关档驱动记录](../05_实验数据与备份/analysis/dcg-ab-off2.trace) · [开档码值](../05_实验数据与备份/analysis/dcg-ab-on.codes.json)
+2026-11-28 用 MotionCam 录制关 → 开 → 关三段同场景素材，随后分别录制关、开两段遮光素材。五段逐帧均为 ISO 50、20.133305 ms（界面 1/50 秒）、4096×3072。两段原厂档的传感器链路为 CSI DT 0x2b、ISP RG10，解码最高 1023。开启档为 CSI DT 0x2d、mbus 0x301c、ISP RG14，解码包含真实低位码值，实测最高 15408。MotionCam 的 raw16 字段描述容器宽度。开档驱动记录 · 关档驱动记录 · 开档码值
 
 | 素材 | 本地时间 | 帧数 | 逐帧检查 |
 | --- | --- | ---: | --- |
-| 关闭 1 | 17:56:58 | 75 | [码值](../05_实验数据与备份/analysis/dcg-ab-off1.codes.json) · [噪声](../05_实验数据与备份/analysis/dcg-ab-off1.noise.json) |
-| 开启 | 18:03:58 | 74 | [码值](../05_实验数据与备份/analysis/dcg-ab-on.codes.json) · [噪声](../05_实验数据与备份/analysis/dcg-ab-on.noise.json) |
-| 关闭 2 | 18:04:37 | 250 | [码值](../05_实验数据与备份/analysis/dcg-ab-off2.codes.json) · [噪声](../05_实验数据与备份/analysis/dcg-ab-off2.noise.json) |
-| 遮光关闭 | 18:08:59 | 74 | [码值](../05_实验数据与备份/analysis/dcg-ab-darkoff.codes.json) · [噪声](../05_实验数据与备份/analysis/dcg-ab-darkoff.noise.json) |
-| 遮光开启 | 18:09:37 | 74 | [码值](../05_实验数据与备份/analysis/dcg-ab-darkon.codes.json) · [噪声](../05_实验数据与备份/analysis/dcg-ab-darkon.noise.json) |
+| 关闭 1 | 17:56:58 | 75 | 码值 · 噪声 |
+| 开启 | 18:03:58 | 74 | 码值 · 噪声 |
+| 关闭 2 | 18:04:37 | 250 | 码值 · 噪声 |
+| 遮光关闭 | 18:08:59 | 74 | 码值 · 噪声 |
+| 遮光开启 | 18:09:37 | 74 | 码值 · 噪声 |
 
-每段取居中的 12 对相邻帧，按 256×256 Bayer 图块和四个通道计算帧差标准差除以 √2，估算时域噪声。以相应遮光档同通道各图块均值的中位数扣除黑电平。筛选平均关档信号高于黑电平 0.5–8 DN、前后关档信号差不超过两者均值的 10%、三段裁切比例不超过 0.1% 的图块。分通道取配对信噪比差值的中位数，信噪比按 20 log10(信号 / 时域噪声) 计算。[测量程序](../05_实验数据与备份/analysis/measure_mcraw_noise.cpp)
+每段取居中的 12 对相邻帧，按 256×256 Bayer 图块和四个通道计算帧差标准差除以 √2，估算时域噪声。以相应遮光档同通道各图块均值的中位数扣除黑电平。筛选平均关档信号高于黑电平 0.5–8 DN、前后关档信号差不超过两者均值的 10%、三段裁切比例不超过 0.1% 的图块。分通道取配对信噪比差值的中位数，信噪比按 20 log10(信号 / 时域噪声) 计算。测量程序
 
 | Bayer 通道 | 图块数 | 开启对关闭 1 | 开启对关闭 2 | 开启对两次关闭的平均值 |
 | --- | ---: | ---: | ---: | ---: |
@@ -122,72 +122,72 @@ HAL 的特性策略与传感器枚举分类涉及以下函数。P1 出帧与位�
 
 把最低信号限制提高到 1 DN 后，R 和两路 G 的结果分别为 +1.16、−0.04、−0.05 dB，B 降到 +0.18 dB，对第一次关闭为 −0.11 dB。红通道在这组素材中有约 1 dB 收益，两路绿基本持平，蓝通道的结果对图块筛选敏感。场景有局部亮度漂移，结果适用于本次取样。遮光档的实测黑电平为关 63.96–63.97、开 64.08–64.12 DN，时域噪声为关 0.53–0.62、开 5.25 DN。两档数字增益有差异，换算到输入端读噪需要各档的转换增益标定。
 
-在开档同一帧固定 AsShotNeutral、ForwardMatrix1 和 +5 EV 做离线渲染。原元数据白／黑为 16383／0，选中暗部的平均 sRGB 为 (162, 87, 136)，遮光帧平均为 (161, 84, 134)。白／黑改为 15408／64 后，分别变为 (21, 20, 19) 和 (10, 4, 8)。单独把黑电平改成 64 也能消除大面积紫雾，说明主要来源是黑电平缺失。遮光图仍有微弱彩噪。图中上排为拍摄场景、下排为遮光帧，左列为原元数据、右列为校正值。每张图做了 8×8 Bayer 区域平均，适合比较色偏。数值噪声以原尺寸 Bayer 统计为准。[+5 EV 对照图](../05_实验数据与备份/analysis/dcg-ab-plus5-compare.png)
+在开档同一帧固定 AsShotNeutral、ForwardMatrix1 和 +5 EV 做离线渲染。原元数据白／黑为 16383／0，选中暗部的平均 sRGB 为 (162, 87, 136)，遮光帧平均为 (161, 84, 134)。白／黑改为 15408／64 后，分别变为 (21, 20, 19) 和 (10, 4, 8)。单独把黑电平改成 64 也能消除大面积紫雾，说明主要来源是黑电平缺失。遮光图仍有微弱彩噪。图中上排为拍摄场景、下排为遮光帧，左列为原元数据、右列为校正值。每张图做了 8×8 Bayer 区域平均，适合比较色偏。数值噪声以原尺寸 Bayer 统计为准。+5 EV 对照图
 
 本节开关与遮光样片属于 v2.1 实验，不能代表后续正式 v2.4 配置。v2.4 的暗部 SNR 改善已由其样片和用户实拍确认，复算数据见 §3.4 与 [噪声复核报告](../05_实验数据与备份/analysis/noise_case_review/REPORT.md)。
 
 ### 2.10 16× 模式的实机总线验证
 
-v2.2 热开档时，I²C bus 2、地址 0x1a 实际收到 0x0112/0x0113=0x0e、0x321c=0x02、0x3170=0x01、0x3171=0x00、0x3172=0x10。这组值与本地 IMX989 参考表的 RAW14 16× 配置一致。含 0x317x 的批次返回 8/8，之后 0x0100=0x01 返回 1/1，主 RAW 队列持续出帧。该次跟踪窗口内未见这些模式寄存器被覆盖。证据确认传感器收到了 16× 模式配置。实际模拟转换增益比需要稳定光源下的曝光阶梯测量。[实机 I²C 与出帧跟踪](../05_实验数据与备份/analysis/dcg-v22-register-write.trace)
+v2.2 热开档时，I²C bus 2、地址 0x1a 实际收到 0x0112/0x0113=0x0e、0x321c=0x02、0x3170=0x01、0x3171=0x00、0x3172=0x10。这组值与本地 IMX989 参考表的 RAW14 16× 配置一致。含 0x317x 的批次返回 8/8，之后 0x0100=0x01 返回 1/1，主 RAW 队列持续出帧。该次跟踪窗口内未见这些模式寄存器被覆盖。证据确认传感器收到了 16× 模式配置。实际模拟转换增益比需要稳定光源下的曝光阶梯测量。实机 I²C 与出帧跟踪
 
 ---
 
 ### 2.11 小米 13 Ultra mode14 与 X90 传感器模式核对
 
-实机 `/vendor_dlkm/lib/modules/imgsensor.ko` 与离线解析样本的 SHA-256 均为 `ca0c770784ece2e76354a7d4333edf71a86500d115f3f0134bbd93de74750c64`。X90 IMX989 的 21 个预置场景中，主图 CSI DT 都是 `0x2b`（RAW10）。索引 14 对应 `custom10`，HDR 字段为 0。索引 15、16、19 的 HDR 字段为 11，对应双曝光 stagger。实机 MotionCam 开档仍走索引 0（preview）。LKM 替换该场景的传感器寄存器表，并更新时序、帧描述和位深，沿用原有场景的 HDR 声明。[X90 驱动解析](../../analysis-20261117/pd2242-imx989-driver-contract.json) · [开档实机场景](../05_实验数据与备份/analysis/dcg-ab-on.sensor)
+实机 `/vendor_dlkm/lib/modules/imgsensor.ko` 与离线解析样本的 SHA-256 均为 `ca0c770784ece2e76354a7d4333edf71a86500d115f3f0134bbd93de74750c64`。X90 IMX989 的 21 个预置场景中，主图 CSI DT 都是 `0x2b`（RAW10）。索引 14 对应 `custom10`，HDR 字段为 0。索引 15、16、19 的 HDR 字段为 11，对应双曝光 stagger。实机 MotionCam 开档仍走索引 0（preview）。LKM 替换该场景的传感器寄存器表，并更新时序、帧描述和位深，沿用原有场景的 HDR 声明。[X90 驱动解析](../../analysis-20261117/pd2242-imx989-driver-contract.json) · 开档实机场景
 
 13U 的 QuickTile 同时设置 `overrideForceSensorMode=14` 和替换 CAMX IMX989 传感器配置。两份配置中，第 14 个零基索引的图像流描述是节点 `0x1d15`，对应寄存器表 `0x1d23`。关闭版为 4096×3072、DT `0x2b`、RAW10。开启版同尺寸，改为 DT `0x2d`、RAW14。其模式表还改写 `0x3170`、`0x321c`、`0x32f0/1`、三组 `B8xx` 和时序。两版的 `0x3172` 都是 `0x04`，主增益和第二组增益均从 `0x0000` 初始化。13U 包名无法作为它在实机工作于 16× 的测量依据。对照中 `B805/B83D/B875=93/9D/A7` 与 MediaTek/Motorola 参考 `custom17` 一致。[13U 模块](../../analysis-20261117/reference/13u/13U-FullRes+989DCG16+LN2+LN4-Switcher.zip) · [13U 开关表差异](../../analysis-20261117/13u-dcg-ab-register-diff.tsv)
 
-X90 在现有 RAW14 模式上单独追加 `B8xx` 六个寄存器及其 `0x7533` 包围写入。实机总线批次返回 16/16，之后正常出 RG14。最早一段 `261128_194123_VIDEO_24mm.mcraw` 的元数据白电平为 1023，解码最高码值却为 15408，因此撤回用该段得出的开关差值。补录 `261128_195525_VIDEO_24mm.mcraw` 时，MotionCam 冷启动后 ISP 为 RG10，45 帧解码最高 1023，逐帧白／黑为 1023／64。[补录关档码值](../05_实验数据与备份/analysis/dcg16-b8-raw10.codes.json) · [候选 I²C](../05_实验数据与备份/analysis/dcg16-b8-companion.trace) · [候选差异](../05_实验数据与备份/analysis/dcg16-b8-candidate.patch)
+X90 在现有 RAW14 模式上单独追加 `B8xx` 六个寄存器及其 `0x7533` 包围写入。实机总线批次返回 16/16，之后正常出 RG14。最早一段 `261128_194123_VIDEO_24mm.mcraw` 的元数据白电平为 1023，解码最高码值却为 15408，因此撤回用该段得出的开关差值。补录 `261128_195525_VIDEO_24mm.mcraw` 时，MotionCam 冷启动后 ISP 为 RG10，45 帧解码最高 1023，逐帧白／黑为 1023／64。补录关档码值 · 候选 I²C · 候选差异
 
-补录关档、B8xx 候选、恢复 v2.3 三段均为 4096×3072，参与计算的 24 帧均为 ISO 50、20.063756 ms。每段用 12 对相邻帧估算时域噪声，按 256×256 Bayer 图块扣黑电平 64。比较关档信号为 1–8 DN、各段裁切不超过 0.1%、开档两段信号相差不超过其均值 10% 的同位置图块。候选相对关档的 R/G1/G2/B 中位信噪比变化为 +0.93/+0.02/+0.07/+1.06 dB，v2.3 相对关档为 +1.01/+0.03/+0.06/+1.07 dB。两路绿色未测得可辨认的改善。候选相对 v2.3 各通道相差最多 0.11 dB，追加 B8xx 未测得收益。关档晚于两段开档，红蓝结果可能受光照漂移影响。[关档统计](../05_实验数据与备份/analysis/dcg16-b8-raw10.noise.json) · [候选统计](../05_实验数据与备份/analysis/dcg16-b8-companion.noise.json) · [v2.3 统计](../05_实验数据与备份/analysis/dcg16-b8-restored.noise.json)
+补录关档、B8xx 候选、恢复 v2.3 三段均为 4096×3072，参与计算的 24 帧均为 ISO 50、20.063756 ms。每段用 12 对相邻帧估算时域噪声，按 256×256 Bayer 图块扣黑电平 64。比较关档信号为 1–8 DN、各段裁切不超过 0.1%、开档两段信号相差不超过其均值 10% 的同位置图块。候选相对关档的 R/G1/G2/B 中位信噪比变化为 +0.93/+0.02/+0.07/+1.06 dB，v2.3 相对关档为 +1.01/+0.03/+0.06/+1.07 dB。两路绿色未测得可辨认的改善。候选相对 v2.3 各通道相差最多 0.11 dB，追加 B8xx 未测得收益。关档晚于两段开档，红蓝结果可能受光照漂移影响。关档统计 · 候选统计 · v2.3 统计
 
-参考 `custom17` 声明 `HDR_RAW_DCG_COMPOSE`、双转换增益、单路 RAW、固定倍率 16×。它可以走一个模拟增益写入入口，但该入口按场景增益边界钳位，参考模式的 LE 最小值声明为 `16×BASEGAIN`，其模式表中的主增益初始值为 `0x3000`。X90 实机在 ISO 50 出帧后连续 98 次写主增益 `0x0000`，第二组寄存器只在开流前初始化到 `0x0000`。v2.4 的 DCG 状态和暗部噪声明显改善已确认。这里仍待受控测量的是各转换增益支路的独立响应及其等效 ISO，不影响 v2.4 的 DCG 验收。旧 X90 驱动的 BTF HDR 枚举未定义 `HDR_RAW_DCG_COMPOSE`，模式结构也没有参考版本的 `dcg_info` 字段，不能直接套用参考场景结构。[参考驱动](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c) · [X90 BTF](../../analysis-20261117/pd2242-camera-btf-types.json) · [X90 实机 AE 写入](../05_实验数据与备份/analysis/dcg-v22-register-write.trace)
+参考 `custom17` 声明 `HDR_RAW_DCG_COMPOSE`、双转换增益、单路 RAW、固定倍率 16×。它可以走一个模拟增益写入入口，但该入口按场景增益边界钳位，参考模式的 LE 最小值声明为 `16×BASEGAIN`，其模式表中的主增益初始值为 `0x3000`。X90 实机在 ISO 50 出帧后连续 98 次写主增益 `0x0000`，第二组寄存器只在开流前初始化到 `0x0000`。v2.4 的 DCG 状态和暗部噪声明显改善已确认。这里仍待受控测量的是各转换增益支路的独立响应及其等效 ISO，不影响 v2.4 的 DCG 验收。旧 X90 驱动的 BTF HDR 枚举未定义 `HDR_RAW_DCG_COMPOSE`，模式结构也没有参考版本的 `dcg_info` 字段，不能直接套用参考场景结构。[参考驱动](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c) · [X90 BTF](../../analysis-20261117/pd2242-camera-btf-types.json) · X90 实机 AE 写入
 
 ### 2.12 开流后的模拟增益实验
 
-X90 的 `set_gain` 从子驱动全局配置读取增益上下限。v2.3 开档预览期间，2 秒共跟踪到 59 次 `scenario=0, requested=1024, minimum=1024, maximum=65536`，同一窗口的 59 组 `0x0204/05` 都为 `0x0000`。按参考 `get_gain2reg` 公式，`0x3000` 初始寄存器值对应 4× 的模拟增益输入，参考模式开流后的 `16×BASEGAIN` 下限对应 `0x3c00`。寄存器的模拟增益输入和 `0x3172` 配置的合成倍率是两个变量。[实机入口与总线跟踪](../05_实验数据与备份/analysis/dcg16-runtime-gain.trace) · [X90 增益反汇编](../../analysis-20261117/pd2242-gain-writers.disasm.txt) · [参考增益实现](../../analysis-20261117/reference/mtk/adaptor-subdrv-ctrl.c)
+X90 的 `set_gain` 从子驱动全局配置读取增益上下限。v2.3 开档预览期间，2 秒共跟踪到 59 次 `scenario=0, requested=1024, minimum=1024, maximum=65536`，同一窗口的 59 组 `0x0204/05` 都为 `0x0000`。按参考 `get_gain2reg` 公式，`0x3000` 初始寄存器值对应 4× 的模拟增益输入，参考模式开流后的 `16×BASEGAIN` 下限对应 `0x3c00`。寄存器的模拟增益输入和 `0x3172` 配置的合成倍率是两个变量。实机入口与总线跟踪 · [X90 增益反汇编](../../analysis-20261117/pd2242-gain-writers.disasm.txt) · [参考增益实现](../../analysis-20261117/reference/mtk/adaptor-subdrv-ctrl.c)
 
-两档实验只修改 IMX989 `scenario 0` 中原本为 1× 的模拟增益请求，保持 MotionCam ISO 50、20.063756 ms 与 4096×3072，实录均为 ISP RG14、逐帧白／黑 15408／64。总线分别出现 366 组 `0x3000` 和 377 组 `0x3c00`。用 12 对帧、关档信号为黑电平以上 1–8 DN 的未饱和同位置 Bayer 图块，相对 v2.3 的 R/G1/G2/B 中位时域信噪比分别为 +6.53/+6.70/+6.60/+6.15 dB 和 +8.60/+8.86/+8.82/+8.91 dB。两段样本在同一固定机位先后拍摄，尚需均匀光源曝光阶梯核对响应和亮部余量。实验完毕后恢复 v2.3 的模块载荷及原开档状态。[4× 总线](../05_实验数据与备份/analysis/dcg16-gain4.trace) · [4× 统计](../05_实验数据与备份/analysis/dcg16-gain4.noise.json) · [16× 总线](../05_实验数据与备份/analysis/dcg16-gain16.trace) · [16× 统计](../05_实验数据与备份/analysis/dcg16-gain16.noise.json)
-
-
-第三组把模拟增益固定在 `0x3c00`，只将 preview 的 `0x3172` 从 `0x10` 改成 `0x04`。ISP 一直为 RG14，录制元数据仍为 15408／64。解码后，实测最高码值从 15408 降到 3900，与参考 16× 和 4× 模式的饱和值一致。扣除黑电平后，两个上限之比正好是 4。关档信号为 1–8 DN 时，两档在四个 Bayer 通道的信噪比差值均在 0.02 dB 内。倍率设置改变了实际亮端码值上限，暗部可测的响应与噪声保持一致。[4× 倍率总线](../05_实验数据与备份/analysis/dcg16-ratio4.trace) · [4× 倍率码值](../05_实验数据与备份/analysis/dcg16-ratio4.codes.json) · [16× 倍率码值](../05_实验数据与备份/analysis/dcg16-gain16.codes.json)
+两档实验只修改 IMX989 `scenario 0` 中原本为 1× 的模拟增益请求，保持 MotionCam ISO 50、20.063756 ms 与 4096×3072，实录均为 ISP RG14、逐帧白／黑 15408／64。总线分别出现 366 组 `0x3000` 和 377 组 `0x3c00`。用 12 对帧、关档信号为黑电平以上 1–8 DN 的未饱和同位置 Bayer 图块，相对 v2.3 的 R/G1/G2/B 中位时域信噪比分别为 +6.53/+6.70/+6.60/+6.15 dB 和 +8.60/+8.86/+8.82/+8.91 dB。两段样本在同一固定机位先后拍摄，尚需均匀光源曝光阶梯核对响应和亮部余量。实验完毕后恢复 v2.3 的模块载荷及原开档状态。4× 总线 · 4× 统计 · 16× 总线 · 16× 统计
 
 
-第四组保持模拟增益 `0x3c00`、倍率 `0x3172=0x10`、RAW14 接收及 MotionCam 设置，只把 preview 的 `0x3170` 从 1 改成 0。关闭后 ISP 仍为 RG14，但 47 帧所有 Bayer 码值均为 16 的倍数，最高为 16368，即 1023 左移 4 位。开档的码值最小步长为 1，亮端最高 15408。以关使能时普通 RAW10 的 64 左移为 1024 作为黑电平估计，暗部两路绿信噪比差约 0.01 dB。亮端按各档解码饱和值统计，同位置 (2048, 1792) 图块中，关使能时 G1/G2 的帧对饱和比例为 12.54%／12.40%，开使能时均为 0。该样本支持传感器配置同时保留高增益暗部响应和额外高光余量。片内两路单独的转换增益及精确比值待稳定光源曝光阶梯和匹配暗帧测量。实验后复核手机已恢复 v2.3、开档 RG14 和 30000 ms 屏幕超时。[使能差异](../05_实验数据与备份/analysis/dcg16-gateoff-candidate.patch) · [关使能总线](../05_实验数据与备份/analysis/dcg16-gateoff.trace) · [关使能码值](../05_实验数据与备份/analysis/dcg16-gateoff.codes.json) · [关使能统计](../05_实验数据与备份/analysis/dcg16-gateoff.noise.json)
+第三组把模拟增益固定在 `0x3c00`，只将 preview 的 `0x3172` 从 `0x10` 改成 `0x04`。ISP 一直为 RG14，录制元数据仍为 15408／64。解码后，实测最高码值从 15408 降到 3900，与参考 16× 和 4× 模式的饱和值一致。扣除黑电平后，两个上限之比正好是 4。关档信号为 1–8 DN 时，两档在四个 Bayer 通道的信噪比差值均在 0.02 dB 内。倍率设置改变了实际亮端码值上限，暗部可测的响应与噪声保持一致。4× 倍率总线 · 4× 倍率码值 · 16× 倍率码值
+
+
+第四组保持模拟增益 `0x3c00`、倍率 `0x3172=0x10`、RAW14 接收及 MotionCam 设置，只把 preview 的 `0x3170` 从 1 改成 0。关闭后 ISP 仍为 RG14，但 47 帧所有 Bayer 码值均为 16 的倍数，最高为 16368，即 1023 左移 4 位。开档的码值最小步长为 1，亮端最高 15408。以关使能时普通 RAW10 的 64 左移为 1024 作为黑电平估计，暗部两路绿信噪比差约 0.01 dB。亮端按各档解码饱和值统计，同位置 (2048, 1792) 图块中，关使能时 G1/G2 的帧对饱和比例为 12.54%／12.40%，开使能时均为 0。该样本支持传感器配置同时保留高增益暗部响应和额外高光余量。片内两路单独的转换增益及精确比值待稳定光源曝光阶梯和匹配暗帧测量。实验后复核手机已恢复 v2.3、开档 RG14 和 30000 ms 屏幕超时。使能差异 · 关使能总线 · 关使能码值 · 关使能统计
 
 
 ### 2.13 IMX989 参考模式表与实机写入逐项核对
 
-以 `dcg16-gain16.trace` 中同一传感器工作线程的 85＋85＋8 次写入为 X90 开流模式表，过滤穿插的 binder 曝光写入。按寄存器地址及重复出现次数对照 MediaTek/Motorola 的 `custom17` 和 `custom25`，保留原索引和行号。X90 有 178 次模式写入，两份参考表各 279 次。X90 与 `custom17` 有 145 项同值、23 项不同、111 项仅见于参考表、10 项仅见于 X90。111 项中 103 项属于 EAE bracketing，8 项为 DCGHDR 段的 `0x7533` 开关及六个 B8xx 写入。X90 把 `0x3170–0x3172` 放在表尾，参考表在 PDAF、DOL 和 EAE 设置之前写整组。v2.4 的 DCG 和暗部改善已经确认。静态模式表差异无法单独量化各增益支路对输出的贡献。[实机与参考表逐项对照](../05_实验数据与备份/analysis/imx989-live-preview-vs-reference.tsv)
+以 `dcg16-gain16.trace` 中同一传感器工作线程的 85＋85＋8 次写入为 X90 开流模式表，过滤穿插的 binder 曝光写入。按寄存器地址及重复出现次数对照 MediaTek/Motorola 的 `custom17` 和 `custom25`，保留原索引和行号。X90 有 178 次模式写入，两份参考表各 279 次。X90 与 `custom17` 有 145 项同值、23 项不同、111 项仅见于参考表、10 项仅见于 X90。111 项中 103 项属于 EAE bracketing，8 项为 DCGHDR 段的 `0x7533` 开关及六个 B8xx 写入。X90 把 `0x3170–0x3172` 放在表尾，参考表在 PDAF、DOL 和 EAE 设置之前写整组。v2.4 的 DCG 和暗部改善已经确认。静态模式表差异无法单独量化各增益支路对输出的贡献。实机与参考表逐项对照
 
 参考 `custom17` 是 4096×3072、16× 设置的单路 RAW14 合成模式。参考 `custom25` 是同分辨率的 4× 分路模式，在 VC0/VC1 各给一路 RAW10。X90 的 `scenario 19 / custom15` 已有相同双 RAW10 主图传输描述，但原模式为双曝光 stagger，时钟、行长、MIPI 速率及第二路 PDAF 描述与参考不同。实机枚举到了 RAW 主节点和 sv-imgo 节点，双路实际路由与同步出帧仍待验证。优先用 `custom25` 作为分路对照，先获取同帧两路 RAW，固定曝光并记录两路响应斜率、遮光读噪和饱和曝光，用于量化两路转换增益的独立贡献。X90 v2.4 单路 RG14 的 DCG 状态和暗部改善已经确认，分路测量是增益支路表征，不是 DCG 是否生效的前置验收。[参考模式表](../../analysis-20261117/reference/mtk/imx989_Sensor_setting.h) · [双路接收描述比对](../../analysis-20261117/imx989-dualraw-transport.json)
 
 
 ### 2.14 原厂表、无缝表与开流写入复审
 
-从原厂 `imgsensor.ko` 的 ELF 符号重新解码 1 张初始化表、21 张全量场景表和 6 张无缝表。另从 MediaTek/Motorola 参考头文件解析 58 张表，从 13U 开关 CAMX blob 各解码初始化和第 14 档对应的模式表。原厂 21 张全量表均为 RAW10，28 张表都没有写 `0x3170–0x3172`。四份实验 I²C 记录中的 306 条初始化写入与原厂 ELF 完全相同。与参考初始化相比有 292 项同值、3 项不同、X90 多 11 项。原厂 init 中 `0x7533` 有四对开关写入。`0x0136/37=0x1a00` 是记录到的时钟编码，X90 静态 `mclk` 字段是 24，物理输入频率未测。[审计脚本](../05_实验数据与备份/analysis/audit_imx989_registers.py) · [逐项表及位置](../05_实验数据与备份/analysis/imx989-register-audit.tsv) · [汇总](../05_实验数据与备份/analysis/imx989-register-audit.json)
+从原厂 `imgsensor.ko` 的 ELF 符号重新解码 1 张初始化表、21 张全量场景表和 6 张无缝表。另从 MediaTek/Motorola 参考头文件解析 58 张表，从 13U 开关 CAMX blob 各解码初始化和第 14 档对应的模式表。原厂 21 张全量表均为 RAW10，28 张表都没有写 `0x3170–0x3172`。四份实验 I²C 记录中的 306 条初始化写入与原厂 ELF 完全相同。与参考初始化相比有 292 项同值、3 项不同、X90 多 11 项。原厂 init 中 `0x7533` 有四对开关写入。`0x0136/37=0x1a00` 是记录到的时钟编码，X90 静态 `mclk` 字段是 24，物理输入频率未测。审计脚本 · 逐项表及位置 · 汇总
 
-- **开流写入。** `gain16` 实录中，模式表写完后，控制线程在 `0x0100=0x01` 之前写帧长 `0x0340/41=0x1958`、快门 `0x0202/03=0x1928`、主模拟增益 `0x0204/05=0x3f00`。开流后再次写入，稳态才成为 `0x0c94`、`0x0790`、`0x3c00`。四份日志均未见开流后重写 `0x3170–0x3172`、B8xx 或 `0x38b8/b9`。`0x0b8e/90/92/94` 另有运行时写入，比较色偏时需要检查四路值。[开流日志](../05_实验数据与备份/analysis/dcg16-gain16.trace#L574)
-- **无缝入口。** 原厂 `imx989pd2242_seamless_switch` 检查切换组，从目标场景的独立表指针及长度取表并下发 I²C。原厂 `seamless_preview` 把 `0x38b8/b9` 从 `0x0144` 覆盖为 `0x00f4`。参考 `seamless_custom17` 写入 `0x0118`、`0x3170=1`、`0x3172=0x10` 和 B8xx。当前 helper 替换的是场景 0/1 的全量表，原厂无缝表仍独立。现有四份日志捕捉的是全量启动，MotionCam 实际触发无缝入口及退回普通档时的传感器复位仍待实机跟踪。[原厂函数反汇编](../../analysis-20261117/camera-seamless-output-followup/imx989pd2242_seamless_switch.asm#L304) · [无缝表逐项写入](../05_实验数据与备份/analysis/imx989-register-audit.tsv#L501)
-- **v2.4 当前配置。** `x90_dcg_helper.c` 已在 preview/capture 补入 B8xx、`0x3805` 和 `0x3890–0x38c1` 的参考值，preview 两次 `0x38b8/b9` 都写 `0x0118`。v2.4 正式包的启动总线、RAW14 样片和明显暗部 SNR 改善均有记录，DCG 与噪声验收已通过。参考 `custom17` 还声明了 MIPI 像素速率、曝光步长、fine integration、margin 及双增益合成能力。后续只需按目标明确的问题验证时序边界、ISO/AE 映射、AF 和增益支路的独立量化，不再把 DCG 是否开启列为待验收项。[当前 helper](../04_内核驱动源码/x90_dcg_helper.c#L246) · [v2.4 样片和复算](../05_实验数据与备份/analysis/noise_case_review/REPORT.md) · [时序候选差异](../05_实验数据与备份/analysis/dcg16-readout-timing-candidate.patch)
+- **开流写入。** `gain16` 实录中，模式表写完后，控制线程在 `0x0100=0x01` 之前写帧长 `0x0340/41=0x1958`、快门 `0x0202/03=0x1928`、主模拟增益 `0x0204/05=0x3f00`。开流后再次写入，稳态才成为 `0x0c94`、`0x0790`、`0x3c00`。四份日志均未见开流后重写 `0x3170–0x3172`、B8xx 或 `0x38b8/b9`。`0x0b8e/90/92/94` 另有运行时写入，比较色偏时需要检查四路值。开流日志
+- **无缝入口。** 原厂 `imx989pd2242_seamless_switch` 检查切换组，从目标场景的独立表指针及长度取表并下发 I²C。原厂 `seamless_preview` 把 `0x38b8/b9` 从 `0x0144` 覆盖为 `0x00f4`。参考 `seamless_custom17` 写入 `0x0118`、`0x3170=1`、`0x3172=0x10` 和 B8xx。当前 helper 替换的是场景 0/1 的全量表，原厂无缝表仍独立。现有四份日志捕捉的是全量启动，MotionCam 实际触发无缝入口及退回普通档时的传感器复位仍待实机跟踪。[原厂函数反汇编](../../analysis-20261117/camera-seamless-output-followup/imx989pd2242_seamless_switch.asm#L304) · 无缝表逐项写入
+- **v2.4 当前配置。** `x90_dcg_helper.c` 已在 preview/capture 补入 B8xx、`0x3805` 和 `0x3890–0x38c1` 的参考值，preview 两次 `0x38b8/b9` 都写 `0x0118`。v2.4 正式包的启动总线、RAW14 样片和明显暗部 SNR 改善均有记录，DCG 与噪声验收已通过。参考 `custom17` 还声明了 MIPI 像素速率、曝光步长、fine integration、margin 及双增益合成能力。后续只需按目标明确的问题验证时序边界、ISO/AE 映射、AF 和增益支路的独立量化，不再把 DCG 是否开启列为待验收项。[当前 helper](../04_内核驱动源码/x90_dcg_helper.c#L246) · [v2.4 样片和复算](../05_实验数据与备份/analysis/noise_case_review/REPORT.md) · 时序候选差异
 - **倍率与增益解释。** 参考 `custom16` 和 `custom17` 各 279 次写入，只有 `0x0112/13`、`0x3172`、`0x321c`、`0x3087` 五处不同。分路 `custom25` 也有相同的 B8xx 与读出时序。13U 开启表是 RAW14、`0x3170/71/72=01/00/04`、`0x321c=01`、`0x3805=32`，并有 `0x32f0/1=03/00`。这些可用于对照模式组合，单个寄存器的片内作用仍缺少 Sony 原始寄存器手册。增益槽位按参考源码是 `0x0204/05`、`0x3164/65`、`0x0216/17`，固定倍率合成路径可走单一 `set_gain()`。`0x3c00` 是主模拟增益输入，`0x3172=0x10` 是请求的合成倍率。B8xx 和 `0x3170` 固定增益单变量数据属于 v2.3 临时载荷，其中 B8xx 比较最多相差 0.11 dB。该结果不覆盖 v2.4 正式配置的暗部改善。直接量出两路及 16× 比值还需要受控光源的响应数据。[参考模式表](../../analysis-20261117/reference/mtk/imx989_Sensor_setting.h#L6647) · [参考增益路径](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c#L3045)
-- **接收链路与 PDAF。** 历史实验已实际接到 DT `0x2d`，ISP 输出 RG14。参考 `custom17` 的 PDAF 为 DT `0x32`、RAW14 remap、`valid_bit=10`。X90 现行配置沿用 DT `0x30` 和原有重映射。历史只把 `0x3087` 改成 `0x30` 的 A/B 已让 X90 主图恢复出帧，对焦是否能由当前 PDAF 流正常驱动仍待跟踪。对焦和减噪各需独立观察。[PDAF A/B 日志](../05_实验数据与备份/analysis/live_dcg14_pdaf_ab_20261128.txt) · [参考 PDAF 描述](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c#L632)
+- **接收链路与 PDAF。** 历史实验已实际接到 DT `0x2d`，ISP 输出 RG14。参考 `custom17` 的 PDAF 为 DT `0x32`、RAW14 remap、`valid_bit=10`。X90 现行配置沿用 DT `0x30` 和原有重映射。历史只把 `0x3087` 改成 `0x30` 的 A/B 已让 X90 主图恢复出帧，对焦是否能由当前 PDAF 流正常驱动仍待跟踪。对焦和减噪各需独立观察。PDAF A/B 日志 · [参考 PDAF 描述](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c#L632)
 
 ## 3. KernelSU 单模块
 
 ### 3.1 v2.0 历史验收
 
-安装包为 [dcg16_50mp_v2.0.zip](../03_KSU模块与发布包/archive/dcg16_50mp_v2.0.zip)。它沿用 `dcg16_50mp` ID，包含两份经实测的 HAL 库、PDAF 保持 0x30 的内核模块、启动脚本和 WebUI。安装时校验固件、内核和载荷。旧版的独立挂载模块 `dcg16_meta` 在热安装成功后由 KernelSU 标记移除，并在下次开机清理。
+安装包为 dcg16_50mp_v2.0.zip。它沿用 `dcg16_50mp` ID，包含两份经实测的 HAL 库、PDAF 保持 0x30 的内核模块、启动脚本和 WebUI。安装时校验固件、内核和载荷。旧版的独立挂载模块 `dcg16_meta` 在热安装成功后由 KernelSU 标记移除，并在下次开机清理。
 
 在 KernelSU 的 **模块 → vivo X90 Pro IMX989 DCG16 → 打开** 可进入 WebUI。
 
 - **开启 DCG / 关闭 DCG** 会切换内核驱动状态，重启两个相机 HAL 服务，确认框架已重新识别主摄后打开 MotionCam Pro。实机约 20 秒，整个切换过程保持同一开机 ID。
 - **热启动 MotionCam** 使用当前 DCG 状态重新启动相机会话。开机时 DCG 默认关闭，两种状态均保留 MotionCam 所需的 HAL 元数据修正。操作前请先停止录制。
 
-在 KernelSU Manager 实测关闭、开启、保持开启热启动、再次关闭，MotionCam 主摄 RAW 队列分别出帧 151、140、127、130 次。启用时主图 MIPI DT 为 0x2d，关闭时为 0x2b，尺寸均为 4096×3072。重复关闭未重启服务，并发切换被锁拒绝。[安装日志](../05_实验数据与备份/analysis/ksu-dcg-v2-install-20261128.txt) · [实机切换记录](../05_实验数据与备份/analysis/ksu-dcg-v2-hot-switch-20261128.txt)
+在 KernelSU Manager 实测关闭、开启、保持开启热启动、再次关闭，MotionCam 主摄 RAW 队列分别出帧 151、140、127、130 次。启用时主图 MIPI DT 为 0x2d，关闭时为 0x2b，尺寸均为 4096×3072。重复关闭未重启服务，并发切换被锁拒绝。安装日志 · 实机切换记录
 
-随后单独重启一次以完成旧模块迁移。开机后仅剩 v2.0，独立挂载的两份 HAL 库哈希正确，DCG 默认关闭，MotionCam 主摄 RAW 队列再次出帧 88 次。[开机验收](../05_实验数据与备份/analysis/ksu-dcg-v2-post-boot-20261128.txt)
+随后单独重启一次以完成旧模块迁移。开机后仅剩 v2.0，独立挂载的两份 HAL 库哈希正确，DCG 默认关闭，MotionCam 主摄 RAW 队列再次出帧 88 次。开机验收
 
 v2.0 的验收覆盖驱动加载态、传感器 CSI 数据类型和主摄 RAW 队列出帧。MotionCam 实际保存的 Bayer 位深仍待在这版模块上进行开、关两段录制并解码。第 2.5 和 2.7 节的码值来自合并前的样片，两段白电平均标为 16383。
 
@@ -198,17 +198,17 @@ v2.0 的验收覆盖驱动加载态、传感器 CSI 数据类型和主摄 RAW �
 
 ### 3.2 KernelSU 单模块 v2.2
 
-当前安装包为 [dcg16_50mp_v2.2.zip](../03_KSU模块与发布包/archive/dcg16_50mp_v2.2.zip)，沿用 KernelSU 模块 ID dcg16_50mp。WebUI 提供开启 DCG、关闭 DCG、热启动 MotionCam。v2.2 开档加载内核模块并挂载两份 HAL 库，关档卸载内核模块和挂载，再重启相机服务。实机已复测 v2.2 的脚本入口和关档 HAL 原厂哈希。v2.2 的 WebUI 按钮回调尚未独立实机复测。[安装日志](../05_实验数据与备份/analysis/ksu-dcg-v22-install-20261128.txt) · [原厂档状态](../05_实验数据与备份/analysis/ksu-dcg-v22-final-device-20261128.txt)
+当前安装包为 dcg16_50mp_v2.2.zip，沿用 KernelSU 模块 ID dcg16_50mp。WebUI 提供开启 DCG、关闭 DCG、热启动 MotionCam。v2.2 开档加载内核模块并挂载两份 HAL 库，关档卸载内核模块和挂载，再重启相机服务。实机已复测 v2.2 的脚本入口和关档 HAL 原厂哈希。v2.2 的 WebUI 按钮回调尚未独立实机复测。安装日志 · 原厂档状态
 
 原厂 HAL 保留了 101 个 tonemap 曲线点的兼容问题。MotionCam 24mm 配置使用 viewfinderTonemapping=true 后，原厂档主摄恢复预览和录制。独立模块 scene_systemless 提供的 maxRAWSizes=55 仍可从系统属性读取。
 
-v2.2 的 HAL 白电平使用 16383。将 HAL 静态白电平改成 15408 的试验导致开档无帧，恢复 16383 后出帧恢复。MotionCam 独立 24mm DCG 配置已验证写入白／黑 15408／64。该配置与 WebUI 开关尚未联动，手机当前使用原厂 24mm 配置。[设置验证](../05_实验数据与备份/analysis/ksu-dcg-v22-calibration-20261128.txt) · [校准后文件元数据](../05_实验数据与备份/analysis/dcg-v22-calibrated.codes.json)
+v2.2 的 HAL 白电平使用 16383。将 HAL 静态白电平改成 15408 的试验导致开档无帧，恢复 16383 后出帧恢复。MotionCam 独立 24mm DCG 配置已验证写入白／黑 15408／64。该配置与 WebUI 开关尚未联动，手机当前使用原厂 24mm 配置。设置验证 · 校准后文件元数据
 
 ### 3.3 KernelSU 单模块 v2.3
 
-[dcg16_50mp_v2.3.zip](../03_KSU模块与发布包/archive/dcg16_50mp_v2.3.zip) 已在同一开机周期热装。启动 DCG 时，模块给 MotionCam 主摄 24mm 的已有配置创建内存副本，并在其中设置白／黑电平 15408／64。关闭 DCG 时卸载副本，应用恢复读取原配置，驱动与两份 HAL 恢复原厂状态。原配置的哈希在开 → 关对照中逐一核对。MotionCam 进程的挂载命名空间中读到了开档副本，手动 ISO 和快门配置得以保留。开档实录的文件头和抽查的前三帧均为白／黑 15408／64、ISO 50、20.133305 ms。[模块安装](../05_实验数据与备份/analysis/ksu-dcg-v23-install-20261128.txt) · [开关验证](../05_实验数据与备份/analysis/ksu-dcg-v23-verify-20261128.txt) · [开档录制元数据](../05_实验数据与备份/analysis/dcg-v23-confirm.metadata.json)
+dcg16_50mp_v2.3.zip 已在同一开机周期热装。启动 DCG 时，模块给 MotionCam 主摄 24mm 的已有配置创建内存副本，并在其中设置白／黑电平 15408／64。关闭 DCG 时卸载副本，应用恢复读取原配置，驱动与两份 HAL 恢复原厂状态。原配置的哈希在开 → 关对照中逐一核对。MotionCam 进程的挂载命名空间中读到了开档副本，手动 ISO 和快门配置得以保留。开档实录的文件头和抽查的前三帧均为白／黑 15408／64、ISO 50、20.133305 ms。模块安装 · 开关验证 · 开档录制元数据
 
-18:45 的关档录像白电平为 1023，四路黑电平为 63、63、63、64，和旧关档素材一致。用同一帧与同一白平衡推 +5 EV，选中暗部的平均 sRGB 从约 (84, 79, 20) 变为 (36, 55, 38)。单独改黑电平即消除大部分黄色底雾，场景暗部仍有剩余色差。已单独将此手机 MotionCam 的 24mm 原厂档配置改为白／黑 1023／64，保留了原配置备份。v2.3 ZIP 在关闭时使用手机上已有的原厂档配置，关档校准是本机应用设置。实机核对两份原厂 HAL 库哈希以及 video8 的 RG10。[关档录像元数据](../05_实验数据与备份/analysis/dcg-v23-user-off.metadata.json) · [关档 +5 EV 对照](../05_实验数据与备份/analysis/dcg-v23-off-plus5.png)
+18:45 的关档录像白电平为 1023，四路黑电平为 63、63、63、64，和旧关档素材一致。用同一帧与同一白平衡推 +5 EV，选中暗部的平均 sRGB 从约 (84, 79, 20) 变为 (36, 55, 38)。单独改黑电平即消除大部分黄色底雾，场景暗部仍有剩余色差。已单独将此手机 MotionCam 的 24mm 原厂档配置改为白／黑 1023／64，保留了原配置备份。v2.3 ZIP 在关闭时使用手机上已有的原厂档配置，关档校准是本机应用设置。实机核对两份原厂 HAL 库哈希以及 video8 的 RG10。关档录像元数据 · 关档 +5 EV 对照
 
 开档的 video8 经 VIDIOC_G_FMT 读回 RG14，4096×3072、单 plane、8192 字节／行。原厂档曾读回相同布局的 RG10。三段开关对照另有 P1 主 RAW 队列日志。开档的 MCRAW 有实际低位码值，说明 RAW14 数据经过 ISP、HAL 并到达应用。尚未同步做 ISP 队列与 Android RAW 缓冲的逐像素校对。
 
@@ -216,14 +216,14 @@ LKM 以 vivo 的 preview/capture 模式为底，改了模式寄存器、时序�
 
 ### 3.4 KernelSU 单模块 v2.4
 
-当前安装包为 [dcg16_50mp_v2.4.zip](../03_KSU模块与发布包/archive/dcg16_50mp_v2.4.zip)（SHA-256: `f671bf5188657ec50180cae3c755a6f8046478e8451203da992df3968c01b93e`，`versionCode=7`），实机 `/data/adb/modules/dcg16_50mp/` 已同步并保持 `STATE=on`（`x90_dcg_helper1.ko`、`module.prop`、`webroot/index.html` 与本地模块源码一致，`SHA256SUMS` 校验通过）。
+当前安装包为 dcg16_50mp_v2.4.zip（SHA-256: `f671bf5188657ec50180cae3c755a6f8046478e8451203da992df3968c01b93e`，`versionCode=7`），实机 `/data/adb/modules/dcg16_50mp/` 已同步并保持 `STATE=on`（`x90_dcg_helper1.ko`、`module.prop`、`webroot/index.html` 与本地模块源码一致，`SHA256SUMS` 校验通过）。
 
 - **内核模块更新（`lkm/x90_dcg_helper.c` -> `x90_dcg_helper1.ko`，`38,232 B`，SHA-256: `a13577c535ba238177ebdd1942aff3fabc2b64002dada270`）**：
   - 将 `gain16`（`imgsensor:set_gain` 对 `g_mode0` 场景 `0/1` 在 `ctx+0x5c0 >= 16384` 时钳位 `>= 16384 / 0x3c00`，即 16× 最低模拟增益）、`B8xx` 伴随寄存器写入（`0x7533=0x01, b804/05=00/93, b83c/3d=00/9d, b874/75=00/a7, 7533=0x00`）与 `0x3805/0x3890/0x38b8/0x38c0` 读出时序整合并入正式载荷。
   - 通过 `i2c-2` (`0x1a`) 实机总线跟踪验证完整启动序列：`0x0112/13=0x0e` (RAW14)、`0x0342/43=0xa5a0` (`42400`)、`0x0340/41=0x0c94` (`3220`)、`0x321c=0x02`、`0x38b8/b9=0x0118`、`0x0204/05=0x3c00`（16× 初值）、`0x3087=0x30`、`0x3170/71/72=0x01/0x00/0x10` 及 `B8xx` 伴随组。
 - **v2.4 实机样片与 AE/增益实测**：
-  - **手动 `1/50, ISO 50`（[码值](../05_实验数据与备份/analysis/v24-iso50-on.codes.json) · [噪声](../05_实验数据与备份/analysis/v24-iso50-on.noise.json)）**：原始样片共 39 帧 `4096×3072 RAW16`（`exposure_ns=20,063,756`，`iso=50`，黑/白电平 `64/15408`）；噪声复算选取其中 24 帧、12 对。总线记录 `0x3170=1`、`0x3172=0x10`，`0x0204/05` 稳态为 `0x3c00`。首帧 94.86% 码值低四位非零，四通道步长最大公约数为 1，码值范围 `48..15408`。相对较早 v2.3 RAW10 关档基线 `dcg16-b8-raw10`，配对图块中位 SNR 提高 R/G1/G2/B `+8.74/+7.81/+7.84/+8.92 dB`（有效图块 `72/111/109/78`，改善图块比例 `100/98.2/99.1/96.2%`）；分别取两状态 SNR 中位数后相减为 `+9.80/+8.12/+8.09/+9.55 dB`。这确认留存 v2.4 样片有明显暗部 SNR 改善。旧记录 `+10.58/+8.73/+8.78/+10.83 dB` 无法按现存图块统计复现，当前统一采用复算值。该跨时点、跨模拟增益比较量化的是两组实际输出差异，不能独立拆分 HCG 支路贡献。[复算报告](../05_实验数据与备份/analysis/noise_case_review/REPORT.md)
-  - **自动曝光（[自动码值](../05_实验数据与备份/analysis/v24-auto-iso29750.codes.json) · [自动噪声](../05_实验数据与备份/analysis/v24-auto-iso29750.noise.json)）**：MotionCam 元数据显示 `ISO 29750`、曝光 `33.23 ms`，传感器模拟增益码达到 `0x3f00`（64×），另有 ISP 数字增益，时域噪声中位数 `R/G1/G2/B=10.61/15.71/15.49/11.15 DN`。AE 统计点如何映射 DCG 输出尚未闭环，因此“AE 按常规统计评价 1/16 缩放数据”仍是待验证解释。当前手动 `ISO 50–800` 均由内核钳到 `0x3c00`，这是现行 16× 模拟增益工作点，不代表已标定为噪声最优值。
+  - **手动 `1/50, ISO 50`（码值 · 噪声）**：原始样片共 39 帧 `4096×3072 RAW16`（`exposure_ns=20,063,756`，`iso=50`，黑/白电平 `64/15408`）；噪声复算选取其中 24 帧、12 对。总线记录 `0x3170=1`、`0x3172=0x10`，`0x0204/05` 稳态为 `0x3c00`。首帧 94.86% 码值低四位非零，四通道步长最大公约数为 1，码值范围 `48..15408`。相对较早 v2.3 RAW10 关档基线 `dcg16-b8-raw10`，配对图块中位 SNR 提高 R/G1/G2/B `+8.74/+7.81/+7.84/+8.92 dB`（有效图块 `72/111/109/78`，改善图块比例 `100/98.2/99.1/96.2%`）；分别取两状态 SNR 中位数后相减为 `+9.80/+8.12/+8.09/+9.55 dB`。这确认留存 v2.4 样片有明显暗部 SNR 改善。旧记录 `+10.58/+8.73/+8.78/+10.83 dB` 无法按现存图块统计复现，当前统一采用复算值。该跨时点、跨模拟增益比较量化的是两组实际输出差异，不能独立拆分 HCG 支路贡献。[复算报告](../05_实验数据与备份/analysis/noise_case_review/REPORT.md)
+  - **自动曝光（自动码值 · 自动噪声）**：MotionCam 元数据显示 `ISO 29750`、曝光 `33.23 ms`，传感器模拟增益码达到 `0x3f00`（64×），另有 ISP 数字增益，时域噪声中位数 `R/G1/G2/B=10.61/15.71/15.49/11.15 DN`。AE 统计点如何映射 DCG 输出尚未闭环，因此“AE 按常规统计评价 1/16 缩放数据”仍是待验证解释。当前手动 `ISO 50–800` 均由内核钳到 `0x3c00`，这是现行 16× 模拟增益工作点，不代表已标定为噪声最优值。
   - **原始总线记录归档**：项目进度保留了当时 v2.4 启动序列和寄存器值的记录，但工作区没有找到对应的逐笔 I²C trace 文件。该归档缺口限制之后逐笔重放和审计，不改变 v2.4 DCG 已生效及暗部噪声明显改善的已确认结论。后续设备测试将同时保存原始 trace 和解码样片。
 - **状态切换与干净卸载验收**：在实机上连续验证 `dcg.sh status` (`off`) -> `dcg.sh on` (`STATE=on`, MotionCam 打开正常取流) -> `dcg.sh restart` (`STATE=on`, MotionCam 热重启取流) -> `dcg.sh off` (`STATE=off`, `lsmod` 无残留内核模块、`/vendor/lib64/mt6985` OverlayFS 与 MotionCam profile 绑定均完全卸载还原) -> `dcg.sh on`（当前保持开启供继续实拍使用）。
 
@@ -247,13 +247,13 @@ LKM 以 vivo 的 preview/capture 模式为底，改了模式寄存器、时序�
 
 ### 2.16 2026-11-29 实机状态快照
 
-ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dcg.sh status` 返回 `STATE=on`，`x90_dcg_helper1` 已加载，`/vendor/lib64/mt6985` 的 DCG OverlayFS 已挂载。本轮 `dumpsys media.camera` 显示 Camera 0 已关闭，没有活动相机客户端。保存的现场截图来自此前一次 MotionCam 会话，显示 24mm、4096×3072、1/50 秒、ISO 200、焦点读数 0.78m。[状态截图](../05_实验数据与备份/analysis/current_screen.png)
+ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dcg.sh status` 返回 `STATE=on`，`x90_dcg_helper1` 已加载，`/vendor/lib64/mt6985` 的 DCG OverlayFS 已挂载。本轮 `dumpsys media.camera` 显示 Camera 0 已关闭，没有活动相机客户端。保存的现场截图来自此前一次 MotionCam 会话，显示 24mm、4096×3072、1/50 秒、ISO 200、焦点读数 0.78m。状态截图
 
 ---
 
 ### 3.5 KernelSU 单模块 v2.5（2026-12-04：RAW14 PDAF 修复 + 增益倍率/ISO 标定）
 
-当前安装包为 [dcg16_50mp_v2.5.zip](../03_KSU模块与发布包/archive/dcg16_50mp_v2.5.zip)（SHA-256: `536fc42a122758103d50a6e4bd98f1ee931a26309a08545aaf721bae1f7e5449`，`versionCode=8`），实机 `/data/adb/modules/dcg16_50mp/` 已同步并保持 `STATE=on`（`x90_dcg_helper1.ko` 38,232 B，SHA-256 `1eaf6e927b2c434ce580e2fdf0f78445a39e62ec4e989ab71534fdb39674e34`，`SHA256SUMS` 校验通过）。
+当前安装包为 dcg16_50mp_v2.5.zip（SHA-256: `536fc42a122758103d50a6e4bd98f1ee931a26309a08545aaf721bae1f7e5449`，`versionCode=8`），实机 `/data/adb/modules/dcg16_50mp/` 已同步并保持 `STATE=on`（`x90_dcg_helper1.ko` 38,232 B，SHA-256 `1eaf6e927b2c434ce580e2fdf0f78445a39e62ec4e989ab71534fdb39674e34`，`SHA256SUMS` 校验通过）。
 
 - **AF / PDAF 根因修复（`lkm/x90_dcg_helper.c`）**：
   - 将 `preview`/`capture` 模式表 `0x3087` 从 `0x30` 改为 `0x32`，并在 `fdp`/`fdc` 同步修改 PDAF 帧描述 `vc[1]`：`[11]=0x32 (dt)`、`[12]=10`、`[13]=0x03 (RAW14 remap)`（卸载恢复 `0x30 / 0 / 0x01`），与参考 `custom17` 及 `mraw-0` 的 `0x1000301c` (RAW14) 对齐。
@@ -284,7 +284,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.7 KernelSU 单模块 v2.8（2026-12-04 下午：全像素 50MP 主摄 / 50MP 长焦 / 32MP 前置硬件 Remosaic RAW 全通）
 
-该版发布包为 [dcg16_50mp-v2.8.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v2.8.zip)（`2,278,280 B`，`version=v2.8-alllens-fullres-dcg16`，`versionCode=28`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 13 项 `SHA256SUMS` 校验 `OK`。完整工程复现与汇编细节已同步写入通用手册 [09 · vivo X90 Pro 完整案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v2.8.zip（`2,278,280 B`，`version=v2.8-alllens-fullres-dcg16`，`versionCode=28`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 13 项 `SHA256SUMS` 校验 `OK`。完整工程复现与汇编细节已同步写入通用手册 [09 · vivo X90 Pro 完整案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **新增 3 个独立全像素硬件 Remosaic RAW 虚拟通道（全部使用 `mode 9 / custom5`，`RAW_4CELL_HW_BAYER_*` 标准 Bayer，非 4-cell 马赛克）**：
   1. `libcameracustom.so`：原地等长替换 `DEFAULT_STEREO_SETTING` 中 PD2242 未使用的 `[8][9][10]` 槽位为单摄设备 `raw50m`（**ID 11**，`IMX989`）、`raw50t`（**ID 12**，`IMX758`）、`raw32f`（**ID 13**，`S5KGD2`），`SensorScenarioZSD/Recording = [9]`。
@@ -303,7 +303,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.8 KernelSU 单模块 v3.0 / v3.1（2026-12-04 下午：全镜头 ISZ 1.4×/2×/4× + 8K30 + 60/120fps 高帧率 RAW 全解锁 — 16 路满血 RAW 通道）
 
-该版发布包为 [dcg16_50mp-v3.1.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.1.zip)（`2,278,696 B`，`version=v3.1-fullpower-isz-highfps-dcg16`，`versionCode=31`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 `SHA256SUMS` 校验 `OK`。完整跨机型逆向思维链见 [00 · 思维链 8](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · 模块 6](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.1.zip（`2,278,696 B`，`version=v3.1-fullpower-isz-highfps-dcg16`，`versionCode=31`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 `SHA256SUMS` 校验 `OK`。完整跨机型逆向思维链见 [00 · 思维链 8](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · 模块 6](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **表驱动全传感器实力解锁架构（零变动原厂 ID 0..13，安全扩展至 ID 14..21）**：
   1. `libcameracustom.so`：复用 `[11..15]` 非 `PD2242` 闲置大槽位注册 8 个新单摄虚拟通道（全部使用 `raw*` 前缀走 `libmtkcam.logicalmodule.so` 裸物理符号直通）。
@@ -328,7 +328,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.9 KernelSU 单模块 v3.2（2026-12-04 晚：超广角 60fps Direct Preview 崩溃根治 + 片门全开 4:3 60/80fps + 4K+ `+20 fps` 纯 VTS 超频 — 17 路满血 RAW 通道）
 
-该版发布包为 [dcg16_50mp-v3.2.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.2.zip)（`2,496,596 B`，`version=v3.2-opengate60-oc4k120-uw60fix`，`versionCode=32`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 14 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备（**17 路可用 RAW 通道：ID 0/1/2/3/9/11..22**）。完整跨机型逆向思维链见 [00 · 思维链 9 & 10](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md)、[06 · §六](../01_通用移植教程/06_高速视频与曝光时序.md) 与 [09 · §5.7/5.8](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.2.zip（`2,496,596 B`，`version=v3.2-opengate60-oc4k120-uw60fix`，`versionCode=32`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 14 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备（**17 路可用 RAW 通道：ID 0/1/2/3/9/11..22**）。完整跨机型逆向思维链见 [00 · 思维链 9 & 10](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md)、[06 · §六](../01_通用移植教程/06_高速视频与曝光时序.md) 与 [09 · §5.7/5.8](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 根治超广角 60fps（ID 20，`IMX663 mode 6 1920×1080`）在 `permanentDirectPreview: true` 下加载崩溃**：
   - 根因：Direct Preview 同时开 `Stream[0]=1920×1080 RAW16` 与 `Stream[1]=640×480 NV21`，`HwTransHelper(sensor 3)` 将 `1920×1080` 按物理 `4032×3024` 缩放一半得到 `crop=960×540`、`yuvo1=960×540`，`libccd.so::config_ccm_r1_branch` 再按 `yuvo1/TG=0.5` 二次缩放至 `480×270`，小于下游 `drzs4no3 (576×336)` 与 `rzh1n2to1 (640×360)`，命中 `raw_pipe_composer_branch.c:1574/1620` `assert(size_ge(&crop->s, dst))` `SIGABRT`。
@@ -345,7 +345,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.10 KernelSU 单模块 v3.3（2026-12-04 晚：全镜头视频流 YUV / `P010` 10-bit 全解锁 — 8K30 / 5.7K30 / 片门全开 60fps / 4K+60 / 全焦段 ISZ / `mcpro24fps` 全通 + 9200 编码器核查）
 
-该版发布包为 [dcg16_50mp-v3.3.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.3.zip)（`2,496,950 B`，`version=v3.3-video-raw-fullpower`，`versionCode=33`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 14 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 正常注册 23 个设备（17 路 RAW + 全镜头视频流）。完整逆向思维链见 [00 · 思维链 11](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.9](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.3.zip（`2,496,950 B`，`version=v3.3-video-raw-fullpower`，`versionCode=33`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并保持 `STATE=on`，全部 14 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 正常注册 23 个设备（17 路 RAW + 全镜头视频流）。完整逆向思维链见 [00 · 思维链 11](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.9](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 放行 `lv.mcprotector.mcpro24fps` 白名单 + 根治 `vivocameraserver` 启动竞态**：
   - 将 `StaticProjectConfig.json` `auxCameraPackageList` 扩展为 `com.android.nfc|com.motioncam.pro|com.motioncam.ultra|lv.mcprotector.mcpro24fps`。
@@ -373,7 +373,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.11 KernelSU 单模块 v3.4（2026-12-04 晚：HEVC `300 Mbps` 解锁 + ID 9 DCG16 ISP7s `OBC_R1/T1` 14-bit 根治与高光紫斑全闭环）
 
-该版发布包为 [dcg16_50mp-v3.4.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.4.zip)（`3,403,364 B`，`version=v3.4-dcg16-isp-codec300m`，`versionCode=34`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 16 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备。完整思维链见 [00 · 思维链 12](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.10](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.4.zip（`3,403,364 B`，`version=v3.4-dcg16-isp-codec300m`，`versionCode=34`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 16 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备。完整思维链见 [00 · 思维链 12](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.10](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 突破天玑 9200 编码器 `100 Mbps` OEM XML 软顶（实录 `288.25 Mbps`）**：
   - 核查 `/vendor/lib64/libcodec2_mtk_venc.so` 偏移 `0x19a00..0x19b68` 确认 MTK HEVC Level 表原生支持到 `240 Mbps`（Level 6.2 Main Tier）且无 `100 Mbps` 代码死锁。
@@ -390,7 +390,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.12 KernelSU 单模块 v3.5（2026-12-04 晚：攻破 MTK SMVR 4K 120fps 双闸 — `3840×2160 @ 120fps` 与 `4096×2304 @ 120fps` 满宽 4K+ 零丢帧 HEVC 实录）
 
-该版发布包为 [dcg16_50mp-v3.5.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.5.zip)（`3,414,825 B`，`version=v3.5-4k120-dcg16-codec300m`，`versionCode=35`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 17 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备。完整跨机型逆向思维链见 [00 · 思维链 13](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.11](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.5.zip（`3,414,825 B`，`version=v3.5-4k120-dcg16-codec300m`，`versionCode=35`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 17 项 `SHA256SUMS` 校验 `OK`，`dumpsys media.camera` 注册 23 个设备。完整跨机型逆向思维链见 [00 · 思维链 13](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.11](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 根因查明（A/B 日志 Diff + 反汇编两道软件暗锁）**：
   - 实测 `mcpro24fps` 在 `ID 16` 开启 120fps 会走 Camera2 `CONSTRAINED_HIGH_SPEED (sessionMode=1)`，`C2MtkVencExt` 直接开启 `HFVR 120fps`，但 `camerahalserver` 在 3 ms 内因 `F MtkCam/P2G/P2GMgr: [init]P2GMgr init FAIL! (P2GMgr.cpp:194)` 崩溃。
@@ -408,7 +408,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.13 KernelSU 单模块 v3.6（2026-12-05 凌晨：视频流按焦段自动切换 Sensor Mode 8 镜头零冗余 + ID 9 DCG16 自动曝光 AE 严格 ISO 50–200 双锁）
 
-该版发布包为 [dcg16_50mp-v3.6.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.6.zip)（`3,644,076 B`，SHA-256 `20f72fec20423230d0048c1368dc43ea4342654dcf1194596815a27182fbe629`，`version=v3.6-focal-video-dcgiso200`，`versionCode=36`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 **18 项 `SHA256SUMS` 校验 `OK`**。完整跨机型逆向思维链见 [00 · 思维链 14](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.12](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+该版发布包为 dcg16_50mp-v3.6.zip（`3,644,076 B`，SHA-256 `20f72fec20423230d0048c1368dc43ea4342654dcf1194596815a27182fbe629`，`version=v3.6-focal-video-dcgiso200`，`versionCode=36`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 **18 项 `SHA256SUMS` 校验 `OK`**。完整跨机型逆向思维链见 [00 · 思维链 14](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.12](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. RAW 与视频架构分层（17 路 RAW 零改动，视频按焦段整合为 8 颗干净镜头）**：
   - **MotionCam Pro（RAW16 / RAW14）**：继续保留全部 **17 路**独立虚拟 RAW ID（`0, 1, 2, 3, 9, 11..22`），原厂 `ID 0` RAW16（`4096×3072@30, 64/1023`）100% 零改动。
@@ -429,7 +429,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.14 KernelSU 单模块 v3.7（2026-12-05 中午：ID 9 DCG16 视频流暗部彻底修复 + 模拟增益≤4× 转 ISP 线性增益接力 + 23 路全开与 vivo 原厂相机 100% 热共存）
 
-当前归档安装包为 [dcg16_50mp-v3.7.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.7.zip)（`4,416,766 B`，SHA-256 `dcf53a262b295745061d0b6c035139e7b4963a0654491f814355d02209f7cd4`，`version=v3.7-dcg-video-shadow-fix-stock-cam-compat`，`versionCode=37`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 **20 项 `SHA256SUMS` 校验 `OK`**，`dumpsys media.camera` 全部 23 设备与 17 路 RAW 就位。完整跨机型逆向思维链见 [00 · 思维链 15 / 16](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.13](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+当前归档安装包为 dcg16_50mp-v3.7.zip（`4,416,766 B`，SHA-256 `dcf53a262b295745061d0b6c035139e7b4963a0654491f814355d02209f7cd4`，`version=v3.7-dcg-video-shadow-fix-stock-cam-compat`，`versionCode=37`），实机 `/data/adb/modules/dcg16_50mp/` 已热部署并完成 `dcg.sh off → on` 完整回环验证，`STATE=on`，全部 **20 项 `SHA256SUMS` 校验 `OK`**，`dumpsys media.camera` 全部 23 设备与 17 路 RAW 就位。完整跨机型逆向思维链见 [00 · 思维链 15 / 16](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.13](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 根治 `ID 9` DCG16 视频流暗部压黑与暗光增益受限（零 debug 属性）**：
   - `payload/libcam.halisp.imp.v4l2.so`（SHA-256 `a0f10bf8...`）：在 `m_sensor_idx == 0 && eSensorMode == 20` 条件下，保持 `OBC_OFFSET >> 4`（`-256 → -16`），并精准旁路按 RAW10 标定的 **`OBC_DBS`** 与 **`RNR_R1 / RNR_T1`**，彻底消除 14-bit 低码值暗部被误裁死黑；同时记录 `GgmMgr / TNC_TGGM` 在极陡暗部 Log 曲线下可能触发 `HOMG ≤ 3.5 stops` 斜率溢出（推荐使用 `Rec.709` 或 `mS-Log3`）。
@@ -449,7 +449,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.15 KernelSU 单模块 v3.8（2026-12-05 傍晚：ID 9 DCG16 零属性 16-bit LBIT 双模压扩 + `LSC_R1/R1W/T1` 旁路根治高快门/强拉 Log 曲线紫绿同心环 + 全局 Log 硬件 HLR 解锁 + 根治 MTK 原厂 `TNC_TGGM_END_VAR` 高光闪烁竞态）
 
-归档安装包为 [dcg16_50mp-v3.8.zip](../03_KSU模块与发布包/archive/dcg16_50mp-v3.8.zip)（`4,418,791 B`，SHA-256 `15cd34b4067ea5c4f79be8f73cd4f6605d522eec489f4964472407f90d70459e`，`version=v3.8-dcg16-16bit-isp-lscoff-hlr-tggm-fix`，`versionCode=38`）。完整跨机型思维链见 [00 · 思维链 17 / 18](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.14](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
+归档安装包为 dcg16_50mp-v3.8.zip（`4,418,791 B`，SHA-256 `15cd34b4067ea5c4f79be8f73cd4f6605d522eec489f4964472407f90d70459e`，`version=v3.8-dcg16-16bit-isp-lscoff-hlr-tggm-fix`，`versionCode=38`）。完整跨机型思维链见 [00 · 思维链 17 / 18](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md) 与 [09 · §5.14](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)。
 
 - **1. 根治 `ID 9` DCG16 视频流暗部偏蓝、色带与高快门/强拉 `S-Log3` 曲线紫绿同心环（零 debug 属性 16-bit LBIT + 双模压扩 + `LSC` 旁路）**：
   - **`payload/libccd.so`**（SHA-256 `fc0de509...`）：在 `0x35d58 → cave 0x811b0` 放行 `op_bit = 14 / 16` 进入 P1 LBIT 配置链路，自动开启 16-bit ISP7s 管线。
@@ -473,7 +473,7 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 ### 3.16 KernelSU 单模块 v3.9（2026-12-06 定版：全局根治 MTK `GgmMgr` 陡峭 Log 黑屏 + 原相机 `4K 60fps` 路由劫持崩溃 + `mcpro24fps 4096×2304@120` 自动预览拦截 + 全栈加固）
 
-该版发布包为 [dcg16_50mp-v3.9.zip](../03_KSU模块与发布包/dcg16_50mp-v3.9.zip)（`4,428,712 B`，SHA-256 `48f4caf5f4b35799ad57ef86e73e5133c9f1e9465a3bd54b5a2c4a68d0f295e9`，`version=v3.9-dcg16-16bit-isp-lscoff-hlr-tggm-tmfix`，`versionCode=39`），已通过 **`gpt-6.2-astra` 跨模型只读对抗审计（`POST_AUDIT_STATUS: APPROVED`）**、离线全量 `--self-test` 及真机 `10AD1B16F30010T` 热部署与 **`dcg.sh off (11 相机 / 3 normal) → on (23 相机 / 16 normal)`** 完整回环验收，`20/20 SHA256SUMS OK`，`OG4:3(m18 80fps fl=3756) + 4K+OC(m7 120fps fl=2864)`。完整跨机型思维链见 [00 · 思维链 19 / 20 / 21 / 22](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md)。
+该版发布包为 dcg16_50mp-v3.9.zip（`4,428,712 B`，SHA-256 `48f4caf5f4b35799ad57ef86e73e5133c9f1e9465a3bd54b5a2c4a68d0f295e9`，`version=v3.9-dcg16-16bit-isp-lscoff-hlr-tggm-tmfix`，`versionCode=39`），已通过 **`gpt-6.2-astra` 跨模型只读对抗审计（`POST_AUDIT_STATUS: APPROVED`）**、离线全量 `--self-test` 及真机 `10AD1B16F30010T` 热部署与 **`dcg.sh off (11 相机 / 3 normal) → on (23 相机 / 16 normal)`** 完整回环验收，`20/20 SHA256SUMS OK`，`OG4:3(m18 80fps fl=3756) + 4K+OC(m7 120fps fl=2864)`。完整跨机型思维链见 [00 · 思维链 19 / 20 / 21 / 22](../01_通用移植教程/00_逆向思维链与跨机型排障方法论.md)。
 
 - **1. 根治 `GgmMgr::array_to_GMA` 斜率拒绝引发的 `mS-Log3 3800%` 及切换镜头后黑屏**：
   - 反编译 `mcpro24fps` DEX（`Lc6/n7;.C7 / o2`）与原厂 `/vendor/lib64/mt6985/libcam.isptuning.v4l2.so` 证实：`array_to_GMA (0x279f0)` 硬编码 `MAX_SLOPE_TABLE[4] = {32, 16, 8, 2}`，首段斜率 `>= 32` 时（`mS-Log3 3800%` 达 `37.73`）返回 `false`，而 `setTonemapCurve_Red/Green/Blue (0x2753c)` 不检返回值直接刷入全 `0` 缓冲 `this + 0x440c`，导致切换镜头重建后永久黑屏。
@@ -524,8 +524,8 @@ ADB 序列号 `10AD1B16F30010T` 在线。设备已安装 `dcg16_50mp` v2.4，`dc
 
 | 发布物 | 大小或改动区间 | SHA-256 |
 |---|---|---|
-| [dcg16_50mp-v4.0.zip](../03_KSU模块与发布包/dcg16_50mp-v4.0.zip) | `4,435,398 B` | `8ee2a9f3b85f3f55e02e06866e4ef56956041d8a998dd027cc8418d23160eb1f` |
-| [x90_dcg_helper_v4.ko](../04_内核驱动源码/x90_dcg_helper_v4.ko)（[源码](../04_内核驱动源码/x90_dcg_helper_v4.c)，内部模块名 `x90_dcg_helper_v4`，包内路径 `payload/x90_dcg_helper1.ko`） | `49,032 B` | `c53358eb060c31a394870d66e84efbbc151a2ece3a437f0daae2204d276b2de9` |
+| dcg16_50mp-v4.0.zip | `4,435,398 B` | `8ee2a9f3b85f3f55e02e06866e4ef56956041d8a998dd027cc8418d23160eb1f` |
+| x90_dcg_helper_v4.ko（[源码](../04_内核驱动源码/x90_dcg_helper_v4.c)，内部模块名 `x90_dcg_helper_v4`，包内路径 `payload/x90_dcg_helper1.ko`） | `49,032 B` | `c53358eb060c31a394870d66e84efbbc151a2ece3a437f0daae2204d276b2de9` |
 | `libmtkcam_metastore.so` | `0x1995d0..0x199c30`，`1,632 B` | `5bdea3809bfee7053cba4b025ab0918eb953aba8148f6272c092dc4dafb44961` |
 | `libmtkcam_hal_core_featurepolicy.so` | `0x10ba5c..0x10bb34`，`216 B` | `87948b6999d18b286101a6e59bd1df29a990f786cb1914844bb564f1ae1b1c86` |
 

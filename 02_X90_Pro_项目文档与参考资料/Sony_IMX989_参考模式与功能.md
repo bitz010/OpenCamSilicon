@@ -49,7 +49,7 @@
 
 ## 2　按用途选择基线与查寄存器
 
-“基线”取同尺寸、同类读出或同用途的参考场景，便于复现差异。`改/+增/−缺` 分别为两表相同地址第 n 次写入的值不同、仅目标有、仅基线有；严格按完整表统计，包含重复写。`LL/FL` 为 `0342/43` 与 `0340/41` 拼出的寄存器行长／帧长，均用十进制。DOL/LBMF 的 C 端逻辑总帧长在下一表另列。右列选出最能识别用途的写项，完整差分见文末。 [寄存器字段及排列](../../analysis-20261117/reference/mtk/imx989_Sensor_setting.h#L341) · [留存逐笔索引](../05_实验数据与备份/analysis/imx989-register-audit.tsv)
+“基线”取同尺寸、同类读出或同用途的参考场景，便于复现差异。`改/+增/−缺` 分别为两表相同地址第 n 次写入的值不同、仅目标有、仅基线有；严格按完整表统计，包含重复写。`LL/FL` 为 `0342/43` 与 `0340/41` 拼出的寄存器行长／帧长，均用十进制。DOL/LBMF 的 C 端逻辑总帧长在下一表另列。右列选出最能识别用途的写项，完整差分见文末。 [寄存器字段及排列](../../analysis-20261117/reference/mtk/imx989_Sensor_setting.h#L341) · 留存逐笔索引
 
 | 目标 | 基线 | 改/+增/−缺 | 目标写数 | LL/FL | 关键寄存器（基线→目标） |
 | --- | --- | --- | --- | --- | --- |
@@ -193,16 +193,16 @@ PCLK 单位 MHz，MIPI 为驱动 `mipi_pixel_rate` 的像素/秒。ROI 为全阵
 
 ## 6　迁到 X90 时已经有什么
 
-下表“原厂”只指 PD2242 离线 `imgsensor.ko` 和对应解析；“实录”指项目既有采集文件。原厂 21 个场景共 47 条帧描述，其中 24 条主图全是 DT 2B，余 23 条为辅助流。原厂全量表 21 张、初始化 1 张、无缝短表 6 张。参考驱动与原厂的场景步长、HDR 枚举、增益约束和曝光控制字段需分别解释。 [原厂契约](../../analysis-20261117/pd2242-imx989-driver-contract.json) · [原厂帧描述与接收关系](../../analysis-20261117/imx989-onchip-compose-contract.md) · [原厂逐表审计](../05_实验数据与备份/analysis/imx989-register-audit.json)
+下表“原厂”只指 PD2242 离线 `imgsensor.ko` 和对应解析；“实录”指项目既有采集文件。原厂 21 个场景共 47 条帧描述，其中 24 条主图全是 DT 2B，余 23 条为辅助流。原厂全量表 21 张、初始化 1 张、无缝短表 6 张。参考驱动与原厂的场景步长、HDR 枚举、增益约束和曝光控制字段需分别解释。 [原厂契约](../../analysis-20261117/pd2242-imx989-driver-contract.json) · [原厂帧描述与接收关系](../../analysis-20261117/imx989-onchip-compose-contract.md) · 原厂逐表审计
 
 | 功能 | X90 原厂或本项目已核实 | 仍待该机验证 |
 |---|---|---|
-| 预览、中心与全幅 | 原厂 0/1 为 4096×3072；12/custom8 已有 1∶1 中心 4096×3072。9/custom5 为 8192×6144、15 fps、有效格式枚举 40（HW_BAYER_R）、单主图；13/custom9 同尺寸 30 fps、枚举 32（4CELL_R），另有 PD。13 的几何还有留存 V4L2 查询。参考全幅 custom12/13 则均为 24 fps。 | Camera2 ID 0 留存服务流表只发布 4096×3072 标准 RAW16；要拿到两种原厂全幅格式，各自核对会话选模、P1/P2、交付尺寸与 CFA。 [原厂模式清单](../../analysis-20261117/all-lens-sensor-inventory.md#L41) · [查询转储](../05_实验数据与备份/analysis/live_sensor_static_info.txt#L1) · [服务与 50MP 路由](../05_实验数据与备份/analysis/camera2-50mp-aux-20261128.md) |
+| 预览、中心与全幅 | 原厂 0/1 为 4096×3072；12/custom8 已有 1∶1 中心 4096×3072。9/custom5 为 8192×6144、15 fps、有效格式枚举 40（HW_BAYER_R）、单主图；13/custom9 同尺寸 30 fps、枚举 32（4CELL_R），另有 PD。13 的几何还有留存 V4L2 查询。参考全幅 custom12/13 则均为 24 fps。 | Camera2 ID 0 留存服务流表只发布 4096×3072 标准 RAW16；要拿到两种原厂全幅格式，各自核对会话选模、P1/P2、交付尺寸与 CFA。 [原厂模式清单](../../analysis-20261117/all-lens-sensor-inventory.md#L41) · 查询转储 · [服务与 50MP 路由](../05_实验数据与备份/analysis/camera2-50mp-aux-20261128.md) |
 | 8K 与高帧率 | 原厂 17/custom13 有 7680×4320 30 fps，格式枚举 40；参考 24/custom20 为显式 4C。原厂 3/4 各是 1920×1080、120.1/240.2 fps，8/custom4 是 1280×720、480.9 fps，三者均列 PD。原厂 6/custom2 为 3840×2160 60 fps，7/custom3 为 4096×2304 60 fps。 | 本次证据只到这些原厂项，参考 4096×2304@120、1080p480、720p960 的接收带宽、热稳态和应用连续成片需分别举证。 [原厂时序与描述](../../analysis-20261117/pd2242-imx989-driver-contract.json) · [原厂几何寄存器](../../analysis-20261117/pd2242-imx989-mode-summary.csv) |
 | 多曝光与分路 | 原厂 15/custom11、16/custom12、19/custom15 的 HDR 字段为 11，均给 VC0/1 双 RAW10 和两路 PD，分别为 4096×2304、3840×2160、4096×3072。19 可用作与参考 custom25 对照的双主图接收基线。 | 原厂这三档是双曝光 stagger。三曝光 DOL、手动 LBMF、真正 HCG/LCG 分路及后级合成，尚缺目标机逐路匹配的帧与曝光响应。 [原厂 HDR 路由](../../analysis-20261117/imx989-dualraw-transport.json) · [本机 BTF](../../analysis-20261117/pd2242-camera-btf-types.json) |
-| 单路 DCG14 与 PD | 本项目 v2.4 复用原厂 preview/capture，全量表和描述已改。主摄 preview 历史留有 VC 主图 DT 2D、ISP RG14 和 4096×3072 成片。v2.4 的 ISO 50 样本 39 帧，首帧解包最大 15408，四通道码值步长均为 1。X90 PD 使用 DT 30，参考 custom17 用 DT 32。 | capture 尚缺单独的同类到帧实录。两个片内增益斜率、PD 对焦及低 ISO 增益响应仍需独立验收。参考 RAW12 单路、定比双 RAW10 未获本项目同等级到帧证据。 [v2.4 记录](README_项目进度.md#L209) · [解码结果](../05_实验数据与备份/analysis/v24-iso50-on.codes.json) · [PD 对照](../05_实验数据与备份/analysis/live_dcg14_pdaf_ab_20261128.txt) · [遗留问题](问题日志_ISSUES.md) |
+| 单路 DCG14 与 PD | 本项目 v2.4 复用原厂 preview/capture，全量表和描述已改。主摄 preview 历史留有 VC 主图 DT 2D、ISP RG14 和 4096×3072 成片。v2.4 的 ISO 50 样本 39 帧，首帧解包最大 15408，四通道码值步长均为 1。X90 PD 使用 DT 30，参考 custom17 用 DT 32。 | capture 尚缺单独的同类到帧实录。两个片内增益斜率、PD 对焦及低 ISO 增益响应仍需独立验收。参考 RAW12 单路、定比双 RAW10 未获本项目同等级到帧证据。 [v2.4 记录](README_项目进度.md#L209) · 解码结果 · PD 对照 · [遗留问题](问题日志_ISSUES.md) |
 | 校准与机内测试 | 追到原厂 `.rodata+0xD5E8` 的静态上下文与 `.data+0x8B0` 的 EEPROM 项。X90 同样声明 A0、QSC 偏移 1A3A、长度 0C00、目标地址 1000，PDC/LRC/XTALK 支持字段均为零。X90 的头 ID 和头偏移字段均为零，与参考的 010B00FF/000B 不同。`.data+0x2F60` 的三个私有 feature 回调分别落到测试图、无缝切换、vivo WB 增益存储。 | 本机已存在 QSC 配置与测试图入口；实际使用的 EEPROM 内容、是否应用成功及逐色纯色测试需独立记录。该私有表中未见参考的测试色数据与 LRTE 回调。 [原厂 ELF](../../analysis-20261117/firmware-snapshot/vendor_dlkm/lib/modules/imgsensor.ko) · [静态上下文定位](../../analysis-20261117/all-lens-sensor-inventory.json#L1155) · [BTF 解码方法](../../analysis-20261117/all-lens-sensor-inventory.py#L143) |
-| 温度、长曝与无缝 | 同一原厂结构的 temperature_support、long_exposure_support、seamless_switch_support 均为 1；温度 0138/013A、长曝移位 3150、快速模式 3010、流控 0100、镜像 0101。温度、group hold、校准指针都有回调重定位；auto_extend 与 frame_count 的地址字段均为零。6 张原厂短表的目标为 preview、normal_video、custom1、custom9、custom11、custom12。 | 这些是目标驱动的配置和已注册入口。沿用参考 0350、0005 的通用行为，或声称参考两组共 23 个目标均可在本机无缝切换，都需要目标实现和实录支持。 [本机字段偏移](../../analysis-20261117/pd2242-camera-btf-types.json#L680) · [原厂无缝表数及名称](../05_实验数据与备份/analysis/imx989-register-audit.json#L3) · [原厂无缝入口](../../analysis-20261117/camera-seamless-output-followup/imx989pd2242_seamless_switch.asm#L304) |
+| 温度、长曝与无缝 | 同一原厂结构的 temperature_support、long_exposure_support、seamless_switch_support 均为 1；温度 0138/013A、长曝移位 3150、快速模式 3010、流控 0100、镜像 0101。温度、group hold、校准指针都有回调重定位；auto_extend 与 frame_count 的地址字段均为零。6 张原厂短表的目标为 preview、normal_video、custom1、custom9、custom11、custom12。 | 这些是目标驱动的配置和已注册入口。沿用参考 0350、0005 的通用行为，或声称参考两组共 23 个目标均可在本机无缝切换，都需要目标实现和实录支持。 [本机字段偏移](../../analysis-20261117/pd2242-camera-btf-types.json#L680) · 原厂无缝表数及名称 · [原厂无缝入口](../../analysis-20261117/camera-seamless-output-followup/imx989pd2242_seamless_switch.asm#L304) |
 
 ## 7　13 Ultra 的旁证范围
 
@@ -271,4 +271,4 @@ PCLK 单位 MHz，MIPI 为驱动 `mipi_pixel_rate` 的像素/秒。ROI 为全阵
 
 </details>
 
-**复核口径。** 逐个回连模式指针、帧描述、完整表及 23 个短表指针。含 DVT 共 58 张寄存器数组，为 1 张 init、34 张场景全量、23 张短表。全量场景合计 **9,618** 笔（默认 9,211 笔）；init 295 笔，短表合计 2,226 笔。独立校核使用另一种按源码行和花括号层级取项的方法，并与留存的逐笔 TSV 对照。34 组对照共复算 837 个变化项，含目标新增及缺项。完整差分只比较同一参考驱动；目标机与 13U 的证据另外标明来源。 [逐笔审计表](../05_实验数据与备份/analysis/imx989-register-audit.tsv) · [源码指纹](../../analysis-20261117/reference/mtk/source-provenance.json)
+**复核口径。** 逐个回连模式指针、帧描述、完整表及 23 个短表指针。含 DVT 共 58 张寄存器数组，为 1 张 init、34 张场景全量、23 张短表。全量场景合计 **9,618** 笔（默认 9,211 笔）；init 295 笔，短表合计 2,226 笔。独立校核使用另一种按源码行和花括号层级取项的方法，并与留存的逐笔 TSV 对照。34 组对照共复算 837 个变化项，含目标新增及缺项。完整差分只比较同一参考驱动；目标机与 13U 的证据另外标明来源。 逐笔审计表 · [源码指纹](../../analysis-20261117/reference/mtk/source-provenance.json)

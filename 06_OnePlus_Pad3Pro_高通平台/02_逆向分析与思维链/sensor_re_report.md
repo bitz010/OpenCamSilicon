@@ -1,6 +1,6 @@
 # OnePlus Pad 3 Pro camera sensor reverse engineering
 
-Target PLK110 / SM8850P / canoe / iceland. The tables and offsets below describe the supplied stock build. No live device was used. [Pulled snapshot](../01_固件与传感器快照/pulled)
+Target PLK110 / SM8850P / canoe / iceland. The tables and offsets below describe the supplied stock build. No live device was used. Pulled snapshot
 
 ## Sensor identity
 
@@ -36,7 +36,7 @@ All integers are little-endian. Strings are NUL-terminated.
 
 CRC64 starts at all ones and updates as `(crc >> 8) ^ table[(crc ^ byte) & 255]` over the body followed by the four little-endian bytes of the body length. The table uses a right-shifting recurrence with polynomial `0x42F0E1EBA9EA3693`. XOR the result with all ones. Both checksums reproduce. The CRC is the v6 container's integrity field. The four sections end at that trailer and the traced validation path has no cryptographic signature step.
 
-Core HAL `CreateSensorModuleManagerObj` at `0xA7CB50` calls `LoadBinaryParameters` at `0x575CE0`, which calls `ReadHeader` at `0x576058` and then `ReadSections`. `ReadHeader` calls `ValidateCRC` at `0x57F124`. `ParserCRC64::Validate` subtracts eight at `0x57F170` and compares the stored value at `0x57F1BC`. `GetCRC` starts at `0x57F3A0` and references the table at `0xCD5B28`. The platform HAL has corresponding `ReadHeader` at `0xE7198C`, `ReadSections` at `0xE71E70` and `ParserCRC64::Validate` at `0xE7696C`. Locations are ELF virtual addresses. [Core HAL](../01_固件与传感器快照/pulled/hal/camera.qcom.core.so) · [Platform HAL](../01_固件与传感器快照/pulled/hal/camera.qcom.sm8850.so)
+Core HAL `CreateSensorModuleManagerObj` at `0xA7CB50` calls `LoadBinaryParameters` at `0x575CE0`, which calls `ReadHeader` at `0x576058` and then `ReadSections`. `ReadHeader` calls `ValidateCRC` at `0x57F124`. `ParserCRC64::Validate` subtracts eight at `0x57F170` and compares the stored value at `0x57F1BC`. `GetCRC` starts at `0x57F3A0` and references the table at `0xCD5B28`. The platform HAL has corresponding `ReadHeader` at `0xE7198C`, `ReadSections` at `0xE71E70` and `ParserCRC64::Validate` at `0xE7696C`. Locations are ELF virtual addresses. Core HAL · Platform HAL
 
 Module directory entries are 32 bytes. `SensorDriverData` (hash `0xA6256B090AD345A1`) is 788 bytes and starts at data-relative `0x0`. Its `slaveInfo` starts at relative `0x14` and the register-side `exposureControlInfo` at `0x98`. The resolution descriptor is referenced at `0x170` and holds an array of 460-byte `ResolutionInformation` records. `CameraModuleData` (hash `0xB79D191EB96D7E63`) is 3846 bytes at data-relative `0x334`. The generated `Load` entry points are at `0x5A04A8` and `0x59054C` in the core. Symbol table entries are `(data-relative offset, byte length, canonical symbol ID)`. Arrays reference symbols by index and count. A record length excludes the four-byte prefix. The register record is 60 bytes including the prefix and refers to a separate u32 array for its values.
 
@@ -73,7 +73,7 @@ The crop figures are inclusive sensor-coordinate rectangles assembled from `0x32
 | Stock Android max frame duration | 260,468,750 ns | 333,386,667 ns |
 | Stock Android ISO range and max analog ISO | 100–1600, max analog 1600 | 100–1600, max analog 1600 |
 
-The line periods are `1250 / 120 MHz` and `1760 / 132 MHz`. Multiplying by the line-count limits reproduces the exposed Android ranges. Adding the vertical offset reproduces each published maximum frame duration. [Stock Camera2 dump](../01_固件与传感器快照/stock_dumpsys_media_camera.txt)
+The line periods are `1250 / 120 MHz` and `1760 / 132 MHz`. Multiplying by the line-count limits reproduces the exposed Android ranges. Adding the vertical offset reproduces each published maximum frame duration. Stock Camera2 dump
 
 | Callback / data | Rear .so | Front .so |
 |---|---:|---:|
@@ -82,7 +82,7 @@ The line periods are `1250 / 120 MHz` and `1760 / 132 MHz`. Multiplying by the l
 | `FillExposureSettings` | `0x5C94–0x6143` | `0x5C94–0x6153` |
 | Coarse table, pairs of u32 | `0x1B38` | `0x1B30` |
 
-For finite gain `G`, both callbacks implement `q = trunc(1024 × clamp(G, 1, 16))` and `A = clamp(q, 1024, 16384) / 1024`. Sensor digital Q10 is 1024 and real digital gain is 1. ISP compensation is `G / (A × D)`. `CalculateExposure` takes `x0 = output` and `x1 = input` with f32 gain and u32 line count at input offsets 0 and 4. It copies the line count unchanged. The swaps from Q10 to transmitted gain bytes occur in `FillExposureSettings`. Select the greatest threshold at or below `q` from `(1024,0x00), (2048,0x08), (4096,0x09), (8192,0x0B), (16384,0x0F)`. The front also stores `(32768,0x1F)` but the stock calculator saturates at 16384. Both compute the fine byte via unsigned integer division `(q << 7) / threshold`. Front adds 0.5 after integer division and truncates, leaving the integer quotient unchanged. At a request of 32× the output is 16× analog, 1× digital and 2× ISP. [Rear library](../01_固件与传感器快照/pulled/odm_cam/com.qti.sensor.icelandmain.so) · [Front library](../01_固件与传感器快照/pulled/odm_cam/com.qti.sensor.icelandfront.so)
+For finite gain `G`, both callbacks implement `q = trunc(1024 × clamp(G, 1, 16))` and `A = clamp(q, 1024, 16384) / 1024`. Sensor digital Q10 is 1024 and real digital gain is 1. ISP compensation is `G / (A × D)`. `CalculateExposure` takes `x0 = output` and `x1 = input` with f32 gain and u32 line count at input offsets 0 and 4. It copies the line count unchanged. The swaps from Q10 to transmitted gain bytes occur in `FillExposureSettings`. Select the greatest threshold at or below `q` from `(1024,0x00), (2048,0x08), (4096,0x09), (8192,0x0B), (16384,0x0F)`. The front also stores `(32768,0x1F)` but the stock calculator saturates at 16384. Both compute the fine byte via unsigned integer division `(q << 7) / threshold`. Front adds 0.5 after integer division and truncates, leaving the integer quotient unchanged. At a request of 32× the output is 16× analog, 1× digital and 2× ISP. Rear library · Front library
 
 | Order | Register | Value for integration code `C = 2 × L` and frame length `F` |
 |---:|---|---|
@@ -137,7 +137,7 @@ The rounded 90 fps candidates yield 89.97 fps rear and 89.93 fps front. The no-o
 - CCI selects one of four DT hardware timing profiles (standard, fast, custom, fast-plus). IDs ≥4 fail. `cam_sensor_update_i2c_info` at `0x1A1064` shifts the address right by one. `cam_cci_parse_dt_info` at `0x17AB38` consumes `hw-thigh`, `hw-tlow` and `cci-clk-src`. The fallback 37.5 MHz value is the controller input clock. The board configuration and timing dividers determine the achieved I²C rate.
 - `cam_sensor_core_power_up` at `0x1B5DA4` uses the nonzero MCLK power step to override the clock rate request and enable the clock. The rate goes through the SoC provider. The extension routes sensor power through the core and its own helper at `0x20054` calls `clk_round_rate` then `clk_set_rate`.
 - `cam_csiphy_parse_dt_info` at `0x189378` selects the platform lane register table and clocks. Lane command parsing at `0x18C028` checks count and assignment and saves settle and rate. `cam_csiphy_get_settle_count` at `0x18DD9C` derives the programmed count. The Oplus C-PHY path at `0x18CE50` selects a bandwidth threshold table row, with its last generic v2.4.0/v2.4.1 threshold at 13.68 Gbps. That threshold belongs to C-PHY register selection. The two stock sensors use D-PHY.
-- The sensor paths validate command geometry, lengths and the probed sensor ID. Neither kernel object loads the module bin in the traced paths. CSI CRC, EEPROM/OIS/ToF checks and ELF imported-symbol CRCs concern those respective interfaces. Both captured ELF section tables extend to EOF with no Linux appended module-signature trailer. [camera.ko](../01_固件与传感器快照/pulled/ko/camera.ko) · [camera_extension.ko](../01_固件与传感器快照/pulled/ko/camera_extension.ko)
+- The sensor paths validate command geometry, lengths and the probed sensor ID. Neither kernel object loads the module bin in the traced paths. CSI CRC, EEPROM/OIS/ToF checks and ELF imported-symbol CRCs concern those respective interfaces. Both captured ELF section tables extend to EOF with no Linux appended module-signature trailer. camera.ko · camera_extension.ko
 
 ## Reproduce
 
