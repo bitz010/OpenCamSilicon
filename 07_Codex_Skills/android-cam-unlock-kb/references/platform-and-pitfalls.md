@@ -1,4 +1,4 @@
-# Platform Playbooks, OC Physics & Hard Invariants (v7.0)
+# Platform Playbooks, OC Physics & Hard Invariants (v7.2)
 
 > **Scope & Verification Principle**: Every platform pattern below is a verified starting hypothesis from Qualcomm CamX and MediaTek MTK HAL3 systems — NEVER blindly assume a heuristic holds on a new ROM without verifying against the target device's own binaries and live behavior. Always enforce **Retail-Spec Floor** (never ship below official per-lens retail FPS!), **Same-Sensor Line-Rate Conservation (`L = FLL × fps`, >10% lag requires wall proof!)**, **Full-Lens × Full-Tier Dual-Track Coverage** (Front 4K, Rear Main/UW/Tele `full_res` + `4k`/`isz`/`16x9` + `1080p_hfr`, BOTH `raw` AND `video` HFR), **C-PHY vs D-PHY link units**, and **Native Bit-Depth vs `RAW16` container distinction**!
 
@@ -41,7 +41,7 @@ Every Qualcomm CamX KSU module MUST implement this exact 3-state reversible life
 ## 4. Windows, ADB, `mksh` & KernelSU Hard Invariants
 
 1. **Windows & ADB**:
-   - Keep `TEMP`/`TMP` and all workspaces strictly on `G:\` (never C:).
+   - Keep `TEMP`/`TMP` and all workspaces on a roomy workspace/data drive (avoid low-space system drives like `C:` on Windows).
    - Use binary LF stdin (`text=False`, `\n`) for `adb shell su -c sh` (Windows text stdin converts `\n` to `\r\n`!).
    - Use `scripts/cam_recon.py` read-only `adb exec-out` tar streaming for pulls (handles non-ASCII host paths via Python `tarfile` with zero device writes).
    - **Headless Camera2 Probing**: NEVER `adb install` a GUI APK (blocked by ColorOS/MIUI USB-install popups on locked screens!). Always use a headless native NDK CLI compiled with `-lcamera2ndk -lmediandk -landroid -static-libstdc++` (or KB's `cam2_oc_bench` / headless `app_process64` `.dex`) invoked via `su 1000 -c ...`.

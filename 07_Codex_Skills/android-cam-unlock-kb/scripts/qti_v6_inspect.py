@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generic Qualcomm CamX v6 Chromatix sensormodule .bin inspector, CRC64 verifier & shared-symbol auditor (v7.0).
+"""Generic Qualcomm CamX v6 Chromatix sensormodule .bin inspector, CRC64 verifier & shared-symbol auditor (v7.2).
 
-Upgrades in v7.0:
+Upgrades in v7.2:
 - Computes `symbolRefCounts` across all register tables (flags deduplicated shared `value_ref` symbols so patchers never silently corrupt unrelated registers!).
 - Preserves global interleaved register write order (`globalWriteSequence`) and separates C-PHY vs D-PHY bitrate units.
 - Explicitly fails exit code on `partialDecode == True`, `schemaSupported == False`, or `0` resolution modes.

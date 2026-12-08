@@ -1,6 +1,6 @@
 # Universal First-Principles Reverse-Engineering Thought Chain (Unknown Phone & Unknown CMOS)
 
-Use this 8-step deductive reasoning chain on ANY unfamiliar Android phone (Qualcomm or MediaTek) and ANY unfamiliar CMOS sensor brand (Sony, Samsung, SmartSens, OmniVision, GalaxyCore, Hynix). Never rely on memorized offsets or copy answers from another device!
+Use this 8-step deductive reasoning chain on ANY unfamiliar Android phone (Qualcomm or MediaTek) and ANY unfamiliar CMOS sensor brand (Sony, Samsung, SmartSens, OmniVision, GalaxyCore, Hynix). Reuse proven platform patterns and known pitfalls, but NEVER blind-paste hardcoded binary offsets or hashes from another device without verifying against the target's own pulled firmware!
 
 ---
 
@@ -74,7 +74,7 @@ Every Camera2 capability flows through a 5-layer chain. Before editing anything,
    - Qualcomm: `*.sensormodule.*.bin` (`maxAnalogGain`, `maxLineCount`, `ResolutionInformation`, `resSettings`, trailing CRC64).
    - MediaTek: kernel `imgsensor` structs / LKM overlay.
 5. **Media Codec / Recorder Gate**:
-   - Active `media_codecs_*_v2*.xml` (verified via `/proc/<pid>/maps`!).
+   - Active `media_codecs_*_v2*.xml` (traced from `/vendor/etc/media_codecs_c2.xml` / `media_codecs.xml` `<Include href=...>` chains & `ro.boot.product.vendor.sku`, since codec daemons close XML FDs right after boot parsing!).
 
 ## Step 6 — Hypothesis-Driven Single-Variable Unlock & Overclock Probing
 **Anti-Over-Conservatism Rule**: Public CMOS marketing PDFs almost always omit full register maps, dormant analog gain codes, extended FLL registers, and overclock headroom (e.g., printing only "30 fps"). Whenever live device probing is allowed (the default unlock+OC workflow), **DO NOT stop at stock baseline just because the marketing brochure says 30fps or omits register details!** Systematically run isolated, reversible single-variable silicon probes:

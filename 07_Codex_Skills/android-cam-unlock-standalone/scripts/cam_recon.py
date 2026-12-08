@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Portable Android camera recon & read-only streaming artifact puller (v7.0).
+"""Portable Android camera recon & read-only streaming artifact puller (v7.2).
 
-Upgrades in v7.0:
+Upgrades in v7.2:
 - Preserves FULL stream lists (yuv420, private, raw16, raw10, raw12, rawPrivate) — never drops 1080p/4K tiers!
 - Parses `android.control.availableHighSpeedVideoConfigurations` (HFR 1080p120/240, 4K120, etc.)
   and `android.lens.facing` (front/back/external) + exact `android.logicalMultiCamera.physicalIds`.
@@ -180,7 +180,7 @@ def _normalize_cam_id(raw_header: str) -> str:
 
 
 def summarize_dumpsys(text: str) -> dict:
-    """Exact-tag parser for Camera2 static metadata (v7.0: full sizes, HFR, facing, physical IDs)."""
+    """Exact-tag parser for Camera2 static metadata (v7.2: full sizes, HFR, facing, physical IDs, declared count)."""
     cameras = []
     cur = None
     active_tag: str | None = None

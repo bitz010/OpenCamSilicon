@@ -27,7 +27,7 @@ VALID_TIERS = {"full_res", "isz", "4k", "16x9", "binned", "1080p_hfr", "8k", "ot
 VALID_PATHS = {"raw", "video"}
 FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz"}
 PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
-PRIVACY_RE = re.compile(r"(C:\\Users\\[A-Za-z0-9._-]+|G:[/\\]x90 root|dcg16-50mp-project)", re.IGNORECASE)
+PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)", re.IGNORECASE)
 
 THOUGHT_CHAIN_PILLARS = [
     ("Phenomenon & Baseline", re.compile(r"(现象|基线|phenomenon|baseline)", re.IGNORECASE)),
@@ -268,6 +268,21 @@ def main() -> int:
                 validate_device_dir(model_dir, errors)
     else:
         errors.append("Missing `devices/` directory")
+
+    # Also verify zero broken relative markdown links in governance / docs / hardware-database / devices
+    link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+    link_docs = list(REPO_ROOT.glob("*.md")) + list((REPO_ROOT / "docs").rglob("*.md")) + \
+                list(hw_root.rglob("*.md")) + list(dev_root.rglob("*.md"))
+    for md in sorted(set(link_docs)):
+        if not md.is_file():
+            continue
+        txt = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        for m in link_re.finditer(txt):
+            tgt = m.group(1).strip().strip("<>")
+            if not tgt or tgt.startswith(("http://", "https://", "mailto:", "#")) or "<" in tgt or "*" in tgt:
+                continue
+            if not (md.parent / tgt).resolve().exists():
+                errors.append(f"BROKEN_LINK: {md.relative_to(REPO_ROOT).as_posix()} -> {tgt}")
 
     print(f"[validate_hardware_db] soc_entries={soc_count} device_entries={dev_count} errors={len(errors)}")
     for e in errors:

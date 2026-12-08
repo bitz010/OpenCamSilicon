@@ -1,7 +1,7 @@
-# Mandatory Fail-Closed Stage State Machine & 2-Pass Adversarial Audit Gate (`audit_gate.py v7.0`)
+# Mandatory Fail-Closed Stage State Machine & 2-Pass Adversarial Audit Gate (`audit_gate.py v7.2`)
 
 **DO NOT HAND-WRITE `AUDIT_SCORECARD.md`!**
-`scripts/audit_gate.py` (v7.0) is the **authoritative mechanical scorer and 2-pass adversarial red-team engine**. It re-parses raw `dumpsys_media_camera.txt` to reconcile ALL logical and physical lenses, validates every per-mode tier, checks Retail-Spec Floor & Same-Sensor Line-Rate Conservation (`L = FLL × fps`), inspects the ACTUAL final `.zip` archive (every `.sh`, every CamX v6 `.bin` full decode, complete `SHA256SUMS`), runs **Adversarial Pass 1 (`ADVERSARIAL_PASS_1.json`)** + **Adversarial Pass 2 (`ADVERSARIAL_PASS_2.json`)**, and writes `AUDIT_SCORECARD.md` itself!
+`scripts/audit_gate.py` (v7.2) is the **authoritative mechanical scorer and 2-pass adversarial red-team engine**. It re-parses raw `dumpsys_media_camera.txt` to reconcile ALL logical and physical lenses, validates every per-mode tier, checks Retail-Spec Floor & Same-Sensor Line-Rate Conservation (`L = FLL × fps`), inspects the ACTUAL final `.zip` archive (every `.sh`, every CamX v6 `.bin` full decode, complete `SHA256SUMS`), runs **Adversarial Pass 1 (`ADVERSARIAL_PASS_1.json`)** + **Adversarial Pass 2 (`ADVERSARIAL_PASS_2.json`)**, and writes `AUDIT_SCORECARD.md` itself!
 
 You are **FORBIDDEN** from finishing until `scripts/audit_gate.py` exits **`0` (`VERDICT=PASS`, `pass1=PASS`, `pass2=PASS`)**.
 
