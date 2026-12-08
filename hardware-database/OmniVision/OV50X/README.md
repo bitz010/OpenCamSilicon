@@ -141,3 +141,31 @@ Addr            M0 M1 M4 M5 M6 M7 M27  Notes
 D05B / D063     68/4C 00/0F 1D/1D 25/06 1D/1D 00/00 25/06
 D157            3C 37 8A 82 8A 3C 82
 ```
+
+---
+
+## 6. Pending Verification Targets & Hidden Register Exploration
+
+> **Verification Status**: All items in this section are **`unverified_hypothesis` / pending live-hardware experiments** — strictly separated from the static-audited facts in Sections 1–5.
+>
+> **Hardware Safety Rule**: Never blind-sweep analog bias/power pages (`0x36xx`/`0x37xx`) or OTP programming pages (`0x3Dxx`). Restrict experimental single-variable probes strictly to anchored digital/ISP/MIPI-packing registers (`0x3E81`, `0x3F1F`, `0x4745`, `0x4808`, `0x480E`, `0x4813`, `0x5002`, `0x50AE–0x50AF`, `0x62E0–0x62E1`, `0x6380–0x6382`) while logging live CSI-2 packet `DT` headers and RAW code histograms.
+
+### T1 — Extracting `HCG + LOFIC` (2-Channel Single-Exposure) on Xiaomi 17 Ultra `OV50X`
+- **Verified Baseline Fact**: Disassembly of `lofic_mode5_unity.so` (`CalculateExposure` / `FillExposureSettings`) confirms Xiaomi 17 Ultra's 43 modes contain **no stock 2-channel `HCG + LOFIC` (90fps) mode**:
+  - `0x340680D0` (`M4, 6, 7, 15, 17, 18, 26, 28, 29`): 2-channel **DCG (`HCG + LCG`)** (`M6/17/28` are `10+10` split `HCG + LCG`, sharing byte-identical 929-byte `0xFFFF` with `M4`)
+  - `0x020008010020` (`M5, 16, 27, 41`): 3-channel **DCG + LOFIC** (`14-bit DCG + 10-bit LOFIC`)
+  - `0x00380700` (`M8, 9, 10, 19, 20, 21`): 2-exposure **Stagger HDR** (dual `LC`, not LOFIC)
+- **Target Experiment A (Disable On-Chip DCG Merge on `M5`)**: Keep `M5`'s LOFIC analog timing (`0xFFFF` 929 B, `0x36AF=0x99`, `0x3B51–54`, `0x480E=0x02`, `0x3F1F=0x20`), apply the `M4→M6` digital-output delta (`0x3E81: 10→00`, `0x4745: 30→34`, `0x4808: 43→54`, `0x4813: 50→10`, `0x62E0/E1: 03/94→02/98`, `0x6380/81/82: 03/04/00→01/00/40`), test `0x5002` = `0x48` vs `0x40`, and switch CamX `M5` Stream 1 to RAW10 (`DT 0x2B`, `2.4 GHz`). Measure ratio between Stream 1 and Stream 2 (`~71×` indicates `HCG + LOFIC`; `~13×` indicates `LCG + LOFIC`). *Caveat*: Retains 3-readout `LLP=2944` (60fps ceiling).
+- **Target Experiment B (True 2-Readout 90fps `HCG + LOFIC`)**: Requires a 2-readout pixel-timing `0xFFFF` payload sourced from another `OV50X` firmware/driver that ships the official 2-channel 90fps `HCG + LOFIC` mode table.
+
+### T2 — Probing Hidden 12-bit LOFIC (`14+12` Dual Stream, e.g. Action/Gimbal `OV50X` Configs)
+- **Context**: `OV50X` officially supports `10/12/14-bit` RGB RAW, and compact camera deployments (such as `OV50X`-based gimbal cameras) use `14-bit DCG + 12-bit LOFIC` (`14+12`), whereas Xiaomi 17 Ultra only exposes `14+10`.
+- **Target Experiment**: Starting from `M5`, inspect unenumerated bit combinations of the MIPI/bit-depth cluster (`0x4813` only uses `0x10`/`0x50` across all 43 stock modes; paired with `0x4808` `0x54`/`0x43` and `0x480E` `0x00`/`0x01`/`0x02`) while monitoring live CSI-2 packet `DT` headers to check whether Stream 2 transitions from `0x2B` (RAW10) to `0x2C` (RAW12).
+
+### T3 — Probing Hidden On-Chip 3-Way Merge (14-bit PWL Companded or 16-bit Linear `DT 0x2E`)
+- **Context**: Neither OmniVision's public mobile brief (`10/12/14-bit`) nor Xiaomi 17 Ultra's 43 modes expose single-stream 3-way on-chip LOFIC merge or linear RAW16 (`DT 0x2E`). However, OmniVision's TheiaCel silicon family supports internal multi-channel merging (e.g. PWL companded single stream or high-bit-depth internal pipeline) in non-phone profiles.
+- **Target Experiment**: Starting from `M5`, single-variable test:
+  1. Unset dual-stream output (`0x3F1F: 0x20 → 0x00`) while keeping `0x480E=0x02` & `0x5002=0x7D` — check whether the single remaining stream stays plain DCG14 or switches to companded 3-way output (check RAW highlight shoulder / piecewise-linear knee in linear ramp capture).
+  2. Probe unused bits of `0x5002` (`0x40`=off, `0x75`=DCG14, `0x7D`=DCG14+LOFIC; bits 1 & 7 are unused → test `0x7F` and `0xFD`) and unenumerated `0x4813` values while logging CSI-2 `DT` (`0x2D` vs `0x2E`) and code-step histograms.
+  3. **SoC Receiver Caveat**: Even if the sensor can emit `DT 0x2E` (RAW16), verify whether the target SoC's CSID/IFE unpacker accepts `DT 0x2E` without frame drop before ruling out sensor support.
+
