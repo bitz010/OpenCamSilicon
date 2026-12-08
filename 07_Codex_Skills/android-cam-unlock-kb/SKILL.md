@@ -1,6 +1,6 @@
 ---
 name: android-cam-unlock-kb
-description: End-to-end autonomous Android camera sensor reverse-engineering, official CMOS datasheet alignment, pixel-pure overclocking, and reversible KernelSU module packaging anchored to the open-source Android Camera Unlock Knowledge Base (`<KB_ROOT>`). Enforces freeze-first independent target reverse engineering (never blindly copying old-device answers), a fail-closed 5-stage checkpoint state machine, a machine-scored audit gate (audit_gate.py), and final KB synchronization.
+description: End-to-end autonomous Android camera sensor reverse-engineering, official CMOS datasheet alignment, pixel-pure overclocking, and reversible KernelSU module packaging anchored to the open-source OpenCamSilicon Knowledge Base (`<KB_ROOT>`). Actively reuses matching SoC platform notes, device profiles, and historical thought-chain logs up front while verifying every offset, register, and firmware hash against the target device's own binaries, enforced by a fail-closed 5-stage checkpoint state machine and machine-scored audit gate (audit_gate.py).
 metadata:
   short-description: Fail-closed Android camera unlock & OC aligned with local KB
 ---
@@ -16,11 +16,13 @@ Resolve `<KB_ROOT>` in this order:
 3. Current working directory (if it contains `01_通用移植教程/`).
 4. If none of the above exists, either ask the user for their local KB clone path or run standalone using the bundled `references/` and `scripts/` without external KB files.
 
-## Non-Negotiable Execution Contract (Anti-Cheat & Weak-Model-Proof Rules)
+## Non-Negotiable Execution Contract (Reuse-First, Target-Verified & Weak-Model-Proof Rules)
 
-1. **Freeze-First Target Independence (NEVER Copy Old-Device Answers!)**
-   - You MUST complete Stages 1–3 (`01-baseline.json` → `02-inventory.json` → `03-capabilities.json`) purely from the **target device's own binaries, disassembly, and live/datasheet evidence** BEFORE opening any device-specific historical project folder in the KB!
-   - Before Stage 3 is frozen, you may ONLY consult KB **generic methodology (`01_通用移植教程\`)** and **device-agnostic tools** (such as the `cam2_oc_bench` Camera2/RAW benchmark binary). Never assume another device's offsets, register maps, gain tables, SHA-256s, or OC ceilings apply to the target device!
+1. **Reuse KB Experience Up Front — Verify Everything on Target Hardware!**
+   - The entire purpose of `<KB_ROOT>` (`hardware-database/`, `devices/`, `thought-chain.md`, `01_通用移植教程/`, `案例索引.md`) is **cross-device and same-device reuse**.
+   - As soon as you identify the target device's Brand/Model, SoC, HAL stack, or sensor chip IDs, **immediately consult matching entries in `hardware-database/<SoC_Vendor>/<SoC>/`, `devices/<Brand>/<Model>/`, sibling same-SoC/same-sensor `thought-chain.md` logs, and `01_通用移植教程/`** so you reuse proven anchors and avoid already-documented pitfalls!
+   - **Verification Guard (Never Blind-Paste Stale Offsets)**: Even on the exact same phone model, OTA firmware updates shift ELF offsets and binary layouts. Always verify every binary offset, register address, `symbolID`, CRC64, and stock SHA-256 against the **target device's own pulled firmware** and pass `audit_gate.py`.
+   - *(Only skip historical device entries if the user explicitly asks for a blind benchmark test—for blind tests, use `android-cam-unlock-standalone`.)*
 2. **Step-by-Step Fail-Closed Progression (NEVER Skip Any Gate!)**
    - Progress strictly through the 5 checkpoints in `references/audit-scorecard.md`:
      `01-baseline.json` → `02-inventory.json` → `03-capabilities.json` → `package (ZIP)` → `live-verified` (when deployed).
@@ -44,8 +46,11 @@ Resolve paths relative to this skill directory (`<SKILL_DIR>`):
 
 ## Mandatory 6-Stage Fail-Closed Workflow
 
-### Stage 0 — Read Generic Methodology Only (Before Target Freeze)
-Read ONLY `<KB_ROOT>/01_通用移植教程/README.md` and `00_逆向思维链与跨机型排障方法论.md` for generic Qualcomm vs MediaTek methodology and operational pitfalls. Do **NOT** open `案例索引.md` or any device-specific folders (`02_*`, `03_*`, `06_*`) until Stage 3 (`03-capabilities.json`) is frozen!
+### Stage 0 — Consult Matching Knowledge Base Entries Up Front
+Read `<KB_ROOT>/docs/en/README.md` (or `01_通用移植教程/README.md` + `00_逆向思维链与跨机型排障方法论.md`), and once Stage 1 reveals the target Brand/Model/SoC/Sensors, **immediately check**:
+- `<KB_ROOT>/hardware-database/<SoC_Vendor>/<SoC>/README.md` for platform invariants
+- `<KB_ROOT>/devices/<Brand>/<Model>/` (if present) and any same-SoC / same-sensor `thought-chain.md` & `unlock-recipe.md` entries
+- `<KB_ROOT>/01_通用移植教程/案例索引.md` and historical case studies (`02_*`, `06_*`, `09_*`, `10_*`) for reusable anchors and known hardware walls.
 
 ### Stage 1 — Read-Only Baseline Recon (`01-baseline.json`)
 ```powershell
@@ -53,14 +58,14 @@ Read ONLY `<KB_ROOT>/01_通用移植教程/README.md` and `00_逆向思维链与
 & <PYTHON> <SKILL_DIR>/scripts/audit_gate.py --workspace <WS> --through baseline --scope <SCOPE>
 ```
 
-### Stage 2 — Independent Binary RE & Codec Chain Audit (`02-inventory.json`)
+### Stage 2 — Binary RE & Codec Chain Audit Guided by KB Priors (`02-inventory.json`)
+- Use matching KB `thought-chain.md` & platform docs to locate key symbols/tables fast, then **independently verify on the target's pulled binaries**:
 - On Qualcomm: run `scripts/qti_v6_inspect.py --diff-modes` on every active `.sensormodule.*.bin`, disassemble every active `com.qti.sensor.*.so` via `scripts/elf_arm64_inspect.py`, and trace `/vendor/etc/media_codecs_c2.xml` / `media_codecs.xml` `<Include href=...>` chains.
 - On MediaTek: inspect `libmtkcam_metastore.so`, `libcam.halsensor*.so`, `libmtkcam_hal_core_featurepolicy.so`, and kernel `imgsensor`.
 - Write `<WS>/02-inventory.json` and pass `audit_gate.py --through inventory`.
 
 ### Stage 3 — Official CMOS + Retail Floor Alignment & Full-Tier Matrix (`03-capabilities.json`)
-Align EVERY logical & physical lens against BOTH **Retail Spec Floor** (never ship below retail FPS!) AND **CMOS Silicon Capabilities** (including Cross-Mode Line-Rate Conservation `L = FLL × fps`), write ALL 7 summary rows + complete `modes[]` per lens (Front `4k`, every Rear `full_res` + `4k`/`16x9`/`isz` + `1080p_hfr`, BOTH `raw` & `video` HFR paths) in `<WS>/03-capabilities.json`, and pass `audit_gate.py --through capabilities`.
-- Only AFTER `03-capabilities.json` passes may you open `案例索引.md` or historical KB device folders to cross-check cross-device deltas!
+Align EVERY logical & physical lens against BOTH **Retail Spec Floor** (never ship below retail FPS!) AND **CMOS Silicon Capabilities** (including Cross-Mode Line-Rate Conservation `L = FLL × fps`, cross-checking same-sensor limits already recorded in `<KB_ROOT>/devices/`), write ALL 7 summary rows + complete `modes[]` per lens (Front `4k`, every Rear `full_res` + `4k`/`16x9`/`isz` + `1080p_hfr`, BOTH `raw` & `video` HFR paths) in `<WS>/03-capabilities.json`, and pass `audit_gate.py --through capabilities`.
 
 ### Stage 4 — Single-Variable Live Probing, OC & Reversible Packaging (`--through package`)
 - Compile and reuse KB's device-agnostic `cam2_oc_bench` (`<KB_ROOT>/04_内核驱动源码/oc_work/cam2_oc_bench.cpp`, built with NDK `-O2 -std=c++17 -lcamera2ndk -lmediandk -landroid -static-libstdc++`) for live Camera2/RAW16 pixel-purity benchmarking when live probing is allowed.

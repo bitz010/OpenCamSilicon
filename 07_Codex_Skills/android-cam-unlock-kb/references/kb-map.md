@@ -2,11 +2,16 @@
 
 > Auto-resolved via `CAM_UNLOCK_KB_ROOT` env var, or `<SKILL_DIR>/../..` inside the cloned repository, or the current working directory if `01_通用移植教程/` is present.
 
-## Freeze-First Isolation Rule (MANDATORY)
-- **Before Stage 3 (`03-capabilities.json`) passes `audit_gate.py`**: ONLY read `01_通用移植教程\` generic methodology docs and reuse device-agnostic binaries (`cam2_oc_bench`). Do **NOT** read device-specific folders (`02_*`, `03_*`, `06_*`) or copy another device's offsets/register tables!
-- **After Stage 3 is frozen**: You may cross-check historical device folders to compare platform differences, avoid known pitfalls, and prepare KB synchronization in Stage 6.
+## Knowledge Reuse Rule (Reuse Priors, Verify on Target Hardware)
+- **Actively reuse `<KB_ROOT>` from Stage 0 onward**: Always look up matching SoC platform notes (`hardware-database/`), same-model or same-sensor device profiles (`devices/*/*/thought-chain.md` & `unlock-recipe.md`), and cross-platform guides (`01_通用移植教程/`, `docs/en/`) up front so you never re-discover solved pitfalls!
+- **Verify on the target firmware**: Reuse methodology, register concepts, and known hardware walls—never blind-copy another ROM's hardcoded ELF offsets, binary patch bytes, or SHA-256 checksums without re-verifying against the target phone's own pulled binaries.
 
-## Generic Methodology (`01_通用移植教程\` — Safe Before Stage 3)
+## Community Hardware Database (Check First!)
+- `hardware-database/<SoC_Vendor>/<SoC>/README.md` — SoC-level HAL stack, `maxRAWSizes` behavior, CamX/MTK invariants.
+- `devices/<Brand>/<Model>/device.json`, `capabilities.json`, `unlock-recipe.md`, `thought-chain.md` — Verified per-device hardware profiles, real OC walls, and reverse-engineering thought chains.
+- `docs/en/README.md` — English documentation portal.
+
+## Generic Methodology (`01_通用移植教程/`)
 - `README.md` — Knowledge base index and reading order.
 - `00_逆向思维链与跨机型排障方法论.md` — Cross-device reverse-engineering thought chains, Qualcomm vs MediaTek divergences, and operational pitfalls.
 - `01_传感器与内核驱动.md` — Sensor timing, PLL, registers, kernel driver integration.
@@ -21,10 +26,10 @@
 ## Device-Agnostic Reusable Tools (Safe Before Stage 3)
 - `04_内核驱动源码/oc_work/cam2_oc_bench.cpp` — Standalone arm64 Android NDK Camera2 + RAW16/RAW10 capture & pixel-purity benchmark source (compile with `-O2 -std=c++17 -lcamera2ndk -lmediandk -landroid -static-libstdc++`; measures HW_FPS, frame drops, dark floor, std, Bayer ratios, edge energy on any arm64 Android device).
 
-## Historical Device Case Archives (Consult ONLY After Stage 3 Freeze!)
-- Cross-device index: `01_通用移植教程\案例索引.md` (contains historical device metrics — DO NOT open before Stage 3 freezes!).
-- MediaTek case archive: `01_通用移植教程\09_实机完整案例_*.md`, `02_X90_Pro_项目文档与参考资料\`, `03_KSU模块与发布包\`.
-- Qualcomm case archive: `01_通用移植教程\10_实机完整案例_*.md`, `06_OnePlus_Pad3Pro_高通平台\`.
+## Historical Deep-Dive Case Archives (Reusable Reference)
+- Cross-device index: `01_通用移植教程/案例索引.md` (quick lookup of previously unlocked sensors, SoCs, and ceilings).
+- MediaTek case archive: `01_通用移植教程/09_实机完整案例_*.md`, `02_X90_Pro_项目文档与参考资料/`, `03_KSU模块与发布包/`.
+- Qualcomm case archive: `01_通用移植教程/10_实机完整案例_*.md`, `06_OnePlus_Pad3Pro_高通平台/`.
 
 ## KB Sync & Upstream PR Checklist (Stage 6 — New Device / New Release)
 1. Create or update `<KB_ROOT>/devices/<Brand>/<Model>/` following `HARDWARE_DATABASE_SCHEMA.md` with ALL 4 required files:

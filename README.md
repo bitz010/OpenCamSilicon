@@ -41,7 +41,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 | Skill | Use Case | Key Capabilities |
 |---|---|---|
 | **[android-cam-unlock-standalone](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **Zero-Dependency Standalone** | Self-contained CamX v6 binary decoder/CRC64 tool, ARM64 ELF Capstone disassembler, read-only ADB recon, and full English playbooks |
-| **[android-cam-unlock-kb](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **Connected to OpenCamSilicon KB** | Enforces freeze-first target independence (never copies old-device offsets before Stage 3 freezes), then cross-checks community archives and exports PR-ready `devices/<Brand>/<Model>/` + `thought-chain.md` in Stage 6 |
+| **[android-cam-unlock-kb](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **Connected to OpenCamSilicon KB** | Actively reuses `hardware-database/`, `devices/`, `thought-chain.md`, and cross-platform manuals up front (while verifying every offset/hash on the target device's own binaries), and exports PR-ready `devices/<Brand>/<Model>/` + `thought-chain.md` in Stage 6 |
 
 ### Quick Install
 

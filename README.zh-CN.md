@@ -42,7 +42,7 @@
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
 | **`android-cam-unlock-standalone`** | **零依赖独立开箱即用** | 不依赖任何外部知识库目录，内置高通 CamX v6 解码器、ARM64 ELF 反汇编器、只读 ADB 侦察器与全套方法论手册 |
-| **`android-cam-unlock-kb`** | **与本开源知识库联动** | 在冻结目标机 Stage 1–3 独立逆向结论前仅读通用方法论（严禁抄旧机答案），冻结后再交叉核对历史案例并在 Stage 6 同步沉淀回知识库 |
+| **`android-cam-unlock-kb`** | **与本开源知识库联动** | 开局优先检索 `hardware-database/`、`devices/`、`thought-chain.md` 与历史案例复用先验经验（同时强制在目标机自身固件上核验具体偏移与哈希，绝不盲粘），并在 Stage 6 自动生成 PR 所需的设备四件套与思维链日志 |
 
 ### 安装方式
 
