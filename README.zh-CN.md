@@ -2,6 +2,12 @@
 
 # OpenCamSilicon
 
+[![CI](https://github.com/bitz010/OpenCamSilicon/actions/workflows/validate-hardware-db.yml/badge.svg)](https://github.com/bitz010/OpenCamSilicon/actions/workflows/validate-hardware-db.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%B9%B3%E5%8F%B0-%E9%AB%98%E9%80%9A%20CamX%20%7C%20%E8%81%94%E5%8F%91%E7%A7%91%20HAL3-green.svg)](#一仓库目录结构)
+[![MCRAW 交流群](https://img.shields.io/badge/QQ%E7%BE%A4%20%7C%20MCRAW%E4%BA%A4%E6%B5%81%E7%BE%A4-785344874-12B7F5?logo=tencentqq&logoColor=white)](#五社区交流群)
+[![相机硅基实验室](https://img.shields.io/badge/QQ%E7%BE%A4%20%7C%20%E7%9B%B8%E6%9C%BA%E7%A1%85%E5%9F%BA%E5%AE%9E%E9%AA%8C%E5%AE%A4-1139551172-12B7F5?logo=tencentqq&logoColor=white)](#五社区交流群)
+
 **Android 相机传感器底层解锁、像素级超频知识库与自动化逆向 Agent Skills**
 
 > *Cross-platform (Qualcomm CamX & MediaTek HAL3) Android camera sensor reverse-engineering knowledge base, pixel-pure overclocking toolkit, and fail-closed Codex / AI Agent skills.*
@@ -87,7 +93,15 @@
 
 ---
 
-## 五、开源协议
+## 五、社区交流群
+
+- **MCRAW 交流群**：QQ 群号 `785344874`
+- **相机硅基实验室**：QQ 群号 `1139551172`
+- **提交新机型硬件数据与思维链**：请见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)
+
+---
+
+## 六、开源协议
 
 - 文档、脚本、用户态压测工具与 Codex Skills 采用 **[MIT License](LICENSE)** 开源。
 - `04_内核驱动源码/` 下的 Linux 内核可加载模块（LKM）源码额外兼容 **GPL-2.0-only**。

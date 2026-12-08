@@ -2,6 +2,12 @@
 
 # OpenCamSilicon
 
+[![CI](https://github.com/bitz010/OpenCamSilicon/actions/workflows/validate-hardware-db.yml/badge.svg)](https://github.com/bitz010/OpenCamSilicon/actions/workflows/validate-hardware-db.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Qualcomm%20CamX%20%7C%20MediaTek%20HAL3-green.svg)](#1-repository-architecture)
+[![QQ Group - MCRAW](https://img.shields.io/badge/QQ%20Group%20%7C%20MCRAW-785344874-12B7F5?logo=tencentqq&logoColor=white)](#5-community--qq-groups)
+[![QQ Group - CamSilicon Lab](https://img.shields.io/badge/QQ%20Group%20%7C%20CamSilicon%20Lab-1139551172-12B7F5?logo=tencentqq&logoColor=white)](#5-community--qq-groups)
+
 **Cross-platform Android camera sensor reverse-engineering knowledge base, community hardware database, pixel-pure overclocking toolkit, and fail-closed Codex / AI Agent skills.**
 
 > `OpenCamSilicon` unlocks the real hardware capabilities of Android CMOS image sensors—full-resolution RAW16/RAW10, in-sensor zoom (ISZ), native 14-bit DCG16, extended analog gain & long exposure, and pixel-pure high-FPS overclocking—across both **Qualcomm CamX/CHI** and **MediaTek HAL3** platforms, without flashing physical partitions.
@@ -83,7 +89,15 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 
 ---
 
-## 5. License
+## 5. Community & QQ Groups
+
+- **MCRAW Community (MCRAW 交流群)**: QQ Group `785344874`
+- **Camera Silicon Lab (相机硅基实验室)**: QQ Group `1139551172`
+- **Hardware Submissions & Discussion**: [Fork + Pull Request Guide](CONTRIBUTING.md)
+
+---
+
+## 6. License
 
 - Documentation, scripts, userspace benchmark tools, and Codex Skills are licensed under the **[MIT License](LICENSE)**.
 - Linux loadable kernel module (`.c`) source files under `04_内核驱动源码/` are additionally dual-licensed under **GPL-2.0-only** for Linux kernel module interface compatibility.
