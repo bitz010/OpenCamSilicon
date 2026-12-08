@@ -21,7 +21,7 @@
 
 ## 4. 硬件物理墙与超频边界（Hardware Walls & OC Limits）
 - IMX989 1×1 全像素行频实测天花板约 `184k lines/s`（50MP 从原厂 `15 fps` 推至 `29.99 fps`、2× ISZ `60.00 fps`、8K `43.99 fps`）；2×2 binning 4K+ 稳居 `119.90 fps`，4:3 片门全开稳居 `90.02 fps`，DCG16 14-bit 稳居 `49.96 fps`。
-- 硬件 HEVC 编码器解锁上限为 `300 Mbps / 4,608,000 blocks/s`，实录 `275.5–288.25 Mbps` 零丢帧。
+- 硬件 HEVC 编码器在 v4.0 中解锁上限为 `300 Mbps / 6,000,000 blocks/s`（覆盖 8K44 与 4:3 片门全开 90fps），实录 `275.5–288.25 Mbps` 零丢帧。
 
 ## 5. 最小验证闭环（Minimal Verification Loop）
 1. 依次单独执行 `/data/adb/modules/dcg16_50mp/dcg.sh on`、`/data/adb/modules/dcg16_50mp/dcg.sh status` 与 `/data/adb/modules/dcg16_50mp/dcg.sh off`（勿用管道符 `|` 连接），确认秒级热切换与关闭后 `DRIVERS=none`。

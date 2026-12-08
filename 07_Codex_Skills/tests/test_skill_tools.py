@@ -99,7 +99,12 @@ def make_full_multilens_workspace(
     live_ev = ws / "recon" / "live_cycle.txt"
     live_ev.write_text("on -> status -> off -> status -> on OK; map_files SHA verified\n", encoding="utf-8", newline="\n")
     cap_ev = ws / "recon" / "mode_captures.txt"
-    cap_ev.write_text("HW_FPS=60.00 frames=120 drops=0 dt_p50=16.66ms PIXEL_INTEGRITY=PASS\n", encoding="utf-8", newline="\n")
+    cap_ev.write_text(
+        "main_50mp=30.0fps main_isz14=56.0fps main_4k60=60.0fps main_1080p=240.0fps "
+        "front_full=40.0fps front_4k=30.0fps tele_full=40.0fps tele_4k=60.0fps tele_1080p=120.0fps "
+        "frames=120 drops=0 PIXEL_INTEGRITY=PASS\n",
+        encoding="utf-8", newline="\n",
+    )
 
     parsed = cam_recon.summarize_dumpsys(SYNTH_DUMPSYS)
     baseline = {
@@ -824,6 +829,19 @@ class TestSkillToolsV7(unittest.TestCase):
             res2 = run_gate(SKILL_DIRS[0], ["--workspace", str(ws), "--through", "live-verified", "--scope", "live-deploy", "--artifact", str(zp)])
             self.assertNotEqual(res2.returncode, 0)
             self.assertIn("lacks numeric frame/FPS capture measurements", res2.stdout)
+
+            # Capture log reporting only 30fps must NOT satisfy a 60fps mode claim!
+            wrong_ev = ws / "recon" / "wrong_30fps.txt"
+            wrong_ev.write_text("HW_FPS=30.00 frames=120 drops=0\n", encoding="utf-8", newline="\n")
+            for mc in v["modeCaptures"]:
+                if mc["modeId"] == "main_4k60_video":
+                    mc["evidencePath"] = "recon/wrong_30fps.txt"
+                else:
+                    mc["evidencePath"] = "recon/mode_captures.txt"
+            vp.write_text(json.dumps(v), encoding="utf-8")
+            res3 = run_gate(SKILL_DIRS[0], ["--workspace", str(ws), "--through", "live-verified", "--scope", "live-deploy", "--artifact", str(zp)])
+            self.assertNotEqual(res3.returncode, 0)
+            self.assertIn("CAPTURE_EVIDENCE_FPS_MISMATCH", res3.stdout)
 
 
 if __name__ == "__main__":

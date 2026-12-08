@@ -21,7 +21,7 @@
 
 ## 4. Hardware Walls & OC Limits
 - `IMX989` 1×1 full-res row-readout ceiling sits around `~184k lines/s` (50MP `29.99 fps` from stock `15 fps`, 2× ISZ `60.00 fps`, 8K `43.99 fps`); 2×2 binned 4K+ holds `119.90 fps`, Open-Gate 4:3 holds `90.02 fps`, and DCG16 14-bit holds `49.96 fps` median.
-- Hardware HEVC encoder unlocked to `300 Mbps / 4,608,000 blocks/s`, verified at `275.5–288.25 Mbps` with 0 encoder drops.
+- Hardware HEVC encoder unlocked to `300 Mbps / 6,000,000 blocks/s` in v4.0 (supporting 8K44 & 4:3 Open-Gate 90fps), verified at `275.5–288.25 Mbps` with 0 encoder drops.
 
 ## 5. Minimal Verification Loop
 1. Run `/data/adb/modules/dcg16_50mp/dcg.sh on`, `/data/adb/modules/dcg16_50mp/dcg.sh status`, and `/data/adb/modules/dcg16_50mp/dcg.sh off` sequentially (not piped!) to confirm instant reversible toggling (`DRIVERS=none` when off) with zero partition flashing.

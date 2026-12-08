@@ -74,7 +74,7 @@ MODULE_ROOT_FILES = ("customize.sh", "dcg.sh", "device.sh", "hot-install.sh", "m
 NDK_BIN = (
     Path(os.environ.get(
         "ANDROID_NDK_HOME",
-        Path(os.environ.get("ANDROID_HOME", "G:/Android/Sdk")) / "ndk" / "29.0.14206865",
+        Path(os.environ.get("ANDROID_HOME", Path.home() / "Android" / "Sdk")) / "ndk" / "29.0.14206865",
     )) / "toolchains/llvm/prebuilt/windows-x86_64/bin"
 )
 NOP_WORD = 0xd503201f

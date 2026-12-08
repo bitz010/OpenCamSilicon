@@ -15,4 +15,4 @@
 ## 3. HAL3 Metadata, ISP 16-bit LBIT & HEVC Bitrate Unlock
 - Exposes 17 RAW endpoints + focal-length-grouped auto-mode-switching Video endpoints in vendor metastore/logicalmodule/featurepolicy.
 - Unlocks `libccd.so` 14/16-bit LBIT path, sets `OBC=-256`, bypasses `LSC_R1/R1W/T1`, corrects `AAO pregain1>>4`, applies dual-mode Möbius `LTM_R1 / GGM` tone mapping, and fixes `TNC_TGGM_END_VAR` highlight flicker race.
-- Raises HEVC hardware encoder cap in `media_codecs_c2.xml` to `300 Mbps` / `4,608,000 blocks/s` (AVC `200 Mbps`).
+- Raises HEVC hardware encoder cap in `media_codecs_c2.xml` to `300 Mbps` / `6,000,000 blocks/s` in v4.0 (supporting 8K44 & 4:3 Open-Gate 90fps; AVC `200 Mbps`).

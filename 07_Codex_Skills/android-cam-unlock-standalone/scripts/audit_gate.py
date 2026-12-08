@@ -8,7 +8,7 @@ Closes every P0 bypass & multi-lens hardware-limit omission:
    rejects workspace-escaping paths on checkpoints, artifacts, manifests, and evidence files).
 3. Mode-Level Coverage Matrix (`modes[]` per lens in 03-capabilities.json) enforcing:
    - Front lens explicitly evaluates `4k` tier (real >=3840 dimension, or negative-evidence `not_applicable` with reason)
-   - Every Rear lens explicitly evaluates `full_res`, `crop_or_4k`, `binned`, AND `1080p_hfr` (>=1920, >=60fps)
+   - Every Rear lens explicitly evaluates `full_res`, `4k`/`16x9`/`isz`, AND `1080p_hfr` (>=1920, >=60fps)
    - Dual-track `raw` + `video` coverage (active non-N/A modes only!)
    - Retail-Spec & Stock-FPS Floor (`achievedFps`/`measuredFps` < max(retailSpecFps, stockFps) -> HARD FAIL!)
    - Native bit-depth guard (cannot claim DCG16/12-bit/14-bit purely from Android `RAW16` container or nonexistent file!)
@@ -848,11 +848,25 @@ def main() -> int:
                             pass2_findings.append(msg)
                             continue
                         mc_txt = mc_ev.read_text(encoding="utf-8", errors="replace")
-                        if not (re.search(r"(fps|hw_fps|dt_p50|frame|captured|ms|ns)", mc_txt, re.IGNORECASE) and re.search(r"\d", mc_txt)):
+                        ev_fps_vals: list[float] = []
+                        for fm in re.finditer(r"(?:hw_fps|measured_?fps|fps)\s*[=:]\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*fps\b", mc_txt, re.IGNORECASE):
+                            ev_fps_vals.append(float(fm.group(1) or fm.group(2)))
+                        for dm in re.finditer(r"(?:dt_p50|dt_ms)\s*[=:]\s*(\d+(?:\.\d+)?)\s*ms\b", mc_txt, re.IGNORECASE):
+                            dt_v = float(dm.group(1))
+                            if dt_v > 0:
+                                ev_fps_vals.append(1000.0 / dt_v)
+                        if not ev_fps_vals:
                             msg = f"06-verification.json: modeCapture evidence for {cid}.{mid} lacks numeric frame/FPS capture measurements ({mc.get('evidencePath')!r})"
                             errors.append(msg)
                             pass2_findings.append(msg)
                             continue
+                        if not any(abs(v - float(mfps)) <= max(1.5, 0.05 * float(mfps)) for v in ev_fps_vals):
+                            msg = (
+                                f"CAPTURE_EVIDENCE_FPS_MISMATCH: {cid}.{mid} claims measuredFps={mfps} "
+                                f"but {mc.get('evidencePath')!r} only reports FPS {ev_fps_vals[:5]}"
+                            )
+                            errors.append(msg)
+                            pass2_findings.append(msg)
                         # Verify measured FPS against declared achievedFps AND max(retailSpecFps, stockFps)!
                         decl_fps = mdecl.get("achievedFps")
                         if is_num(decl_fps) and abs(mfps - decl_fps) > max(1.0, 0.03 * decl_fps):

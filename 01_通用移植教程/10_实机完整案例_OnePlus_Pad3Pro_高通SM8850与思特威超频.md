@@ -81,7 +81,7 @@ Wave 2 · Wave 3A · Wave 3B · Wave 3C · Wave 3D · Wave 3E
 | 7 | 后摄粗增益表扩展撞 `.eh_frame_hdr` | 原表后沿 `0x1B60` 即 unwind 节起点。发布器把 48 B 表置于 `0x24B0`，只读 `PT_LOAD` 的 `p_filesz/p_memsz` 从 `0x24B0` 同步至 `0x24E0`，逐项检查页边界、空白和段重叠 |
 | 8 | `media.settings.xml`、`/odm/etc/camera/media_profiles.xml` 与真正消费配置的进程 | 先定位消费路径。v1.0 改 `CameraHWConfiguration.config` 与传感器容器，验收用 Camera2 真实流，原厂 XML 文件的存在只证明有该文件 |
 | 9 | `FindBestSensorMode` 的帧率匹配分支 | 原厂 CHI ELF 的 `0x4D8D54–0x4D8D60` 对帧率差执行 `fabd → fcmp → cset mi`，比较常数在 `0x4D8BD0`，该分支要求绝对差 `<0.5 fps`。前摄 `m0` 描述符与请求均为 `43 fps`，实采为 `43.636364 fps`。三列分别核对。原厂 CHI 快照 |
-| 10 | Windows `tarfile` 工作目录与沙箱 ACL | 波次脚本在 `G:\pad3pro_tmp` 打包。排查时分别检查暂存目录和发布目录的读权限，最终以磁盘 ZIP、逐文件清单及实机安装哈希确认交付版本 |
+| 10 | Windows `tarfile` 工作目录与沙箱 ACL | 波次脚本在独立 ASCII 临时目录（如 `<TEMP>/pad3pro_tmp`）打包。排查时分别检查暂存目录和发布目录的读权限，最终以磁盘 ZIP、逐文件清单及实机安装哈希确认交付版本 |
 
 [生产构建器与热切换脚本源](../06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/rebuild_pad3pro_v10.py) · Wave 3D 脚本 · Wave 3E 脚本 · v1.0 安装日志
 

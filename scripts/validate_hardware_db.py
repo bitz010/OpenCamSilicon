@@ -31,6 +31,7 @@ VALID_PATHS = {"raw", "video"}
 FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz"}
 PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
 PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)")
+SERIAL_RE = re.compile(r"(?:adb\s+-s\s+|序列号[^\n]{0,8}|serial[=:\s]+)[`\"']?(?![A-Z_]*REDACTED|SYNTH_FLAGSHIP|SERIAL|DEVICE_ID)([0-9A-Za-z]{8,20})\b", re.IGNORECASE)
 ASCII_DIR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 FPS_TOLERANCE = 0.5
 
@@ -82,13 +83,19 @@ def check_repo_hygiene(errors: list[str]) -> None:
             continue
         if p.suffix.lower() in {".md", ".json", ".py", ".sh", ".txt", ".yaml", ".yml"}:
             txt = p.read_text(encoding="utf-8", errors="replace")
-            if rel != "scripts/validate_hardware_db.py" and PRIVACY_RE.search(txt):
-                # Allow documented generic placeholders like C:\Users\<name> or C:\Users\...
-                for m in PRIVACY_RE.finditer(txt):
-                    hit = m.group(0)
-                    if not re.search(r"(<|\.\.\.|yourname|username|example)", hit, re.IGNORECASE):
-                        errors.append(f"PRIVACY_PATH_LEAK: {rel} contains workstation path ({hit!r})")
-                        break
+            if rel != "scripts/validate_hardware_db.py":
+                if PRIVACY_RE.search(txt):
+                    for m in PRIVACY_RE.finditer(txt):
+                        hit = m.group(0)
+                        if not re.search(r"(<|\.\.\.|yourname|username|example)", hit, re.IGNORECASE):
+                            errors.append(f"PRIVACY_PATH_LEAK: {rel} contains workstation path ({hit!r})")
+                            break
+                if not rel.startswith("07_Codex_Skills/tests/"):
+                    for sm in SERIAL_RE.finditer(txt):
+                        val = sm.group(1)
+                        if any(c.isdigit() for c in val) and any(c.isalpha() for c in val):
+                            errors.append(f"PRIVACY_SERIAL_LEAK: {rel} contains possible ADB serial ({val!r})")
+                            break
             if p.suffix.lower() == ".md":
                 txt_no_code = re.sub(r"```.*?```", "", txt, flags=re.S)
                 for m in link_re.finditer(txt_no_code):
