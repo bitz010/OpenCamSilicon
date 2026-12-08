@@ -10,7 +10,7 @@
 
 ### v3.9 历史验收
 
-2026-12-06 复核设备 `10AD1B16F30010T`：已升级并通过 `gpt-6.2-astra` 只读对抗复审（`APPROVED`）、`--self-test` 全量自测及 `dcg.sh off (11 相机 / 3 normal) → on (23 相机 / 16 normal)` 完整回环验收终版 **`v3.9`**（`4,428,712 B`, SHA-256 `48f4caf5f4b35799ad57ef86e73e5133c9f1e9465a3bd54b5a2c4a68d0f295e9`, `versionCode=39`），`STATE=on`，全部 **20 项载荷 `SHA256SUMS` 校验 `OK`**：
+2026-12-06 复核设备 `[REDACTED_ADB_SERIAL]`：已升级并通过 `gpt-6.2-astra` 只读对抗复审（`APPROVED`）、`--self-test` 全量自测及 `dcg.sh off (11 相机 / 3 normal) → on (23 相机 / 16 normal)` 完整回环验收终版 **`v3.9`**（`4,428,712 B`, SHA-256 `48f4caf5f4b35799ad57ef86e73e5133c9f1e9465a3bd54b5a2c4a68d0f295e9`, `versionCode=39`），`STATE=on`，全部 **20 项载荷 `SHA256SUMS` 校验 `OK`**：
 - **RAW 通道（MotionCam Pro）**：全部 **17 个独立 RAW 通道**（ID 0/1/2/3/9/11..22）冷启/运行全数通过；**ID 9 DCG16** 锁定 `scen=20 dt=0x2d pdaf_dt=0x32`，AWB 精准回归 `(0.4472, 1.0, 0.5511)`。
 - **视频流通道（`mcpro24fps` `PRIV/YUV/P010` + `300 Mbps` HEVC）**：8 焦段自动切模零冗余，`ID 9` 具备零属性 16-bit LBIT 双模压扩/`LSC` 旁路/全局 `HLR` & 零高光闪烁 & `GgmMgr` 陡峭 Log 防黑屏；`ID 0` 默认自动预览（`size_on_preview=0`）实录 **`4096×2304@120fps` (`815,013,591 B`, `2605 帧 / 21.818s`、平均吞吐 `119.40 fps`)**。
 - **原厂相机共存**：在 23 路全开且不改 APK 下，vivo 原厂相机 `SAT 0.6×–40×`、**`4K 60fps`（实录 `3840×2160`, `121 帧 / 2.016s = 60.02 fps`, `scen: 6`）**、拍照、前置全通零崩溃。

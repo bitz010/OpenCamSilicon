@@ -13,7 +13,7 @@
 3. **14-bit / DCG16 ISP Pipeline Requirements**:
    - Exposing true native 14-bit/DCG16 data (not mere 10-bit padded inside Android `RAW16` container) requires verifying native ADC/histogram levels AND aligning `libccd.so` bit-depth gates, `OBC`, `LSC` bypass, `AAO pregain`, and `LTM/GGM` tone curves on ISP video paths.
 4. **C-PHY vs D-PHY Link Bandwidth**:
-   - Sony flagship sensors on MT6985 (IMX989/IMX758/IMX663) commonly run 3-trio C-PHY (`~2.28 bits/symbol/trio` effective payload); always verify symbol-rate vs bit-rate units and cross-mode line-rate conservation (`L = FLL × fps`).
+   - Flagship sensors on MT6985 mix C-PHY and D-PHY across lenses (e.g., on vivo X90 Pro, `IMX989` runs 3-trio C-PHY at `~2.28 bits/symbol/trio` effective payload, whereas `IMX758` and `IMX663` run 4-lane D-PHY); always verify each lens's actual PHY type, symbol-rate vs bit-rate units, and cross-mode line-rate conservation (`L = FLL × fps`).
 
 ## Verified Devices
 

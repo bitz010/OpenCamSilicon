@@ -144,9 +144,13 @@ def disassemble(elf: dict, blob: bytes, spec: str) -> None:
     if spec.startswith("file:"):
         _, off_s, len_s = spec.split(":", 2)
         off, size = int(off_s, 0), int(len_s, 0)
-        va = off
         if off < 0 or size <= 0 or off + size > len(blob):
             raise ValueError(f"File range 0x{off:X}+{size} out of bounds")
+        va = off
+        for seg in elf.get("load_segments") or []:
+            if seg["offset"] <= off and (off + size) <= (seg["offset"] + seg["filesz"]):
+                va = seg["vaddr"] + (off - seg["offset"])
+                break
     elif ":" in spec:
         addr_s, len_s = spec.split(":", 1)
         va, size = int(addr_s, 0), int(len_s, 0)
@@ -175,6 +179,8 @@ def disassemble(elf: dict, blob: bytes, spec: str) -> None:
 
     if size % 4 != 0:
         raise ValueError(f"ARM64 disassembly length {size} must be a multiple of 4 bytes")
+    if off < 0 or off + size > len(blob):
+        raise ValueError(f"Mapped range 0x{off:X}+0x{size:X} extends beyond EOF ({len(blob)} bytes)")
     code = blob[off : off + size]
     md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
     decoded_bytes = 0

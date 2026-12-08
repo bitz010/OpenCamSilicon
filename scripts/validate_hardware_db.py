@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Automated CI & local validator for OpenCamSilicon hardware-database/ and devices/.
+"""Automated CI & local validator for OpenCamSilicon repository, hardware-database/, and devices/.
 
 Enforces:
 1. Required 4 files per device: device.json, capabilities.json, unlock-recipe.md, thought-chain.md
-2. Strict JSON schema, verificationStatus honesty (unverified data cannot claim live_verified),
-   retail/stock FPS floor, tier geometry (4k >= 3840, 8k >= 7000), native bit-depth proof (rejects RAW16 container),
-   and hardware-wall proof on overclocked live_verified entries.
-3. Mandatory reverse-engineering thought-chain log (`thought-chain.md`) covering all 5 reasoning sections.
-4. Matching SoC platform doc under `hardware-database/<socVendor>/<soc>/README.md`.
-5. Zero proprietary OEM binaries / raw captures / leaked personal paths.
+2. Strict JSON typing (rejects bool-as-int, list-as-tier, null modeId, non-numeric retailSpecFps),
+   honest verificationStatus (drafts/candidates may omit unknown measured fields; live_verified
+   requires >=1 live_verified mode, verificationEvidence, cameraId membership, retail/stock FPS
+   floor within 0.5 fps, tier geometry, native bit-depth proof, and overclockWalls on OC modes).
+3. Mandatory reverse-engineering thought-chain log (`thought-chain.md`) with >=5 headings covering
+   all 5 reasoning pillars.
+4. Matching SoC platform doc under `hardware-database/<socVendor>/<soc>/README.md` & ASCII paths.
+5. Repo-wide zero forbidden OEM binaries, zero personal workstation paths/ADB serials, and zero
+   broken or repo-escaping relative Markdown links.
 """
 
 from __future__ import annotations
@@ -17,17 +20,19 @@ import json
 import math
 from pathlib import Path
 import re
-import sys
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+SKIP_DIRS = {".git", "__pycache__", "staged_module"}
 VALID_STATUSES = {"unverified_draft", "offline_candidate", "live_verified"}
 VALID_FACINGS = {"back", "front", "external"}
 VALID_TIERS = {"full_res", "isz", "4k", "16x9", "binned", "1080p_hfr", "8k", "other"}
 VALID_PATHS = {"raw", "video"}
 FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz"}
 PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
-PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)", re.IGNORECASE)
+PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)")
+ASCII_DIR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+FPS_TOLERANCE = 0.5
 
 THOUGHT_CHAIN_PILLARS = [
     ("Phenomenon & Baseline", re.compile(r"(现象|基线|phenomenon|baseline)", re.IGNORECASE)),
@@ -42,34 +47,73 @@ def is_num(val: object) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
 
 
+def is_schema_v1(val: object) -> bool:
+    return type(val) is int and val == 1
+
+
 def non_empty_str(val: object) -> bool:
     return isinstance(val, str) and bool(val.strip()) and not PLACEHOLDER_RE.search(val)
 
 
-def check_forbidden_files(base: Path, errors: list[str]) -> None:
-    if not base.exists():
-        return
-    for p in base.rglob("*"):
-        if not p.is_file():
+def check_repo_hygiene(errors: list[str]) -> None:
+    """Scan entire repository for forbidden OEM binaries, leaked paths, and broken/escaping links."""
+    link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+    for p in sorted(REPO_ROOT.rglob("*")):
+        try:
+            rel_obj = p.relative_to(REPO_ROOT)
+        except Exception:
             continue
-        rel = p.relative_to(REPO_ROOT).as_posix()
+        if any(part in SKIP_DIRS for part in rel_obj.parts):
+            continue
+        try:
+            if not p.is_file():
+                continue
+        except OSError:
+            continue
+        rel = rel_obj.as_posix()
+        # Ignore local untracked leftover zip/SHA256SUMS ignored by .gitignore
+        if rel in (
+            "06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/pad3pro_cam_oc-v1.0.zip",
+            "06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/SHA256SUMS",
+        ):
+            continue
         if p.suffix.lower() in FORBIDDEN_EXTS:
             errors.append(f"FORBIDDEN_BINARY: {rel} (proprietary binaries / media captures are never allowed)")
-        elif p.suffix.lower() in {".md", ".json", ".py", ".sh", ".txt", ".yaml", ".yml"}:
+            continue
+        if p.suffix.lower() in {".md", ".json", ".py", ".sh", ".txt", ".yaml", ".yml"}:
             txt = p.read_text(encoding="utf-8", errors="replace")
-            if PRIVACY_RE.search(txt):
-                errors.append(f"PRIVACY_PATH_LEAK: {rel} contains local workstation path")
+            if rel != "scripts/validate_hardware_db.py" and PRIVACY_RE.search(txt):
+                # Allow documented generic placeholders like C:\Users\<name> or C:\Users\...
+                for m in PRIVACY_RE.finditer(txt):
+                    hit = m.group(0)
+                    if not re.search(r"(<|\.\.\.|yourname|username|example)", hit, re.IGNORECASE):
+                        errors.append(f"PRIVACY_PATH_LEAK: {rel} contains workstation path ({hit!r})")
+                        break
+            if p.suffix.lower() == ".md":
+                txt_no_code = re.sub(r"```.*?```", "", txt, flags=re.S)
+                for m in link_re.finditer(txt_no_code):
+                    tgt = m.group(1).strip().strip("<>")
+                    if not tgt or tgt.startswith(("http://", "https://", "mailto:", "#")) or "<" in tgt or "*" in tgt:
+                        continue
+                    res = (p.parent / tgt).resolve()
+                    inside = (res == REPO_ROOT or REPO_ROOT in res.parents)
+                    if not inside or not res.exists():
+                        errors.append(f"BROKEN_OR_ESCAPING_LINK: {rel} -> {tgt}")
 
 
 def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
     rel_dir = dev_dir.relative_to(REPO_ROOT).as_posix()
+    for part in dev_dir.relative_to(REPO_ROOT / "devices").parts:
+        if not ASCII_DIR_RE.fullmatch(part):
+            errors.append(f"{rel_dir}: directory segment {part!r} must use ASCII [A-Za-z0-9._-]+")
+
     required = ("device.json", "capabilities.json", "unlock-recipe.md", "thought-chain.md")
     for fname in required:
         fp = dev_dir / fname
         if not fp.is_file() or fp.stat().st_size == 0:
             errors.append(f"{rel_dir}: missing or empty required file `{fname}`")
 
-    # 1. Validate thought-chain.md (MANDATORY reverse-engineering reasoning log!)
+    # 1. Validate thought-chain.md (MANDATORY reverse-engineering reasoning log with >=5 headings!)
     tc_path = dev_dir / "thought-chain.md"
     if tc_path.is_file():
         tc_text = tc_path.read_text(encoding="utf-8", errors="replace")
@@ -77,6 +121,9 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
             errors.append(f"{rel_dir}/thought-chain.md: too short (<400 chars); must document real reverse-engineering thought chain")
         if PLACEHOLDER_RE.search(tc_text):
             errors.append(f"{rel_dir}/thought-chain.md: contains unresolved placeholder/TODO text")
+        headings = re.findall(r"(?m)^#{1,4}\s+\S+", tc_text)
+        if len(headings) < 5:
+            errors.append(f"{rel_dir}/thought-chain.md: must contain at least 5 structured section headings (found {len(headings)})")
         for label, pat in THOUGHT_CHAIN_PILLARS:
             if not pat.search(tc_text):
                 errors.append(f"{rel_dir}/thought-chain.md: missing required reasoning section `{label}`")
@@ -92,6 +139,7 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
 
     # 3. Validate device.json
     dev_data = None
+    cam_ids: set[str] = set()
     dev_path = dev_dir / "device.json"
     if dev_path.is_file():
         try:
@@ -99,13 +147,13 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         except Exception as exc:
             errors.append(f"{rel_dir}/device.json: invalid JSON ({exc})")
     if isinstance(dev_data, dict):
-        if dev_data.get("schemaVersion") != 1:
-            errors.append(f"{rel_dir}/device.json: schemaVersion must be 1")
+        if not is_schema_v1(dev_data.get("schemaVersion")):
+            errors.append(f"{rel_dir}/device.json: schemaVersion must be integer 1")
         for k in ("brand", "model", "socVendor", "soc", "halStack", "firmwareVersion"):
             if not non_empty_str(dev_data.get(k)):
                 errors.append(f"{rel_dir}/device.json: `{k}` must be a non-empty non-placeholder string")
         dstat = dev_data.get("verificationStatus")
-        if dstat not in VALID_STATUSES:
+        if not isinstance(dstat, str) or dstat not in VALID_STATUSES:
             errors.append(f"{rel_dir}/device.json: invalid verificationStatus {dstat!r}")
         tenv = dev_data.get("testEnvironment")
         if not isinstance(tenv, dict):
@@ -115,7 +163,6 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
                 if not non_empty_str(tenv.get(tk)):
                     errors.append(f"{rel_dir}/device.json: testEnvironment.{tk} missing/placeholder")
         cams = dev_data.get("cameras")
-        cam_ids: set[str] = set()
         if not isinstance(cams, list) or not cams:
             errors.append(f"{rel_dir}/device.json: `cameras` must be a non-empty list")
         else:
@@ -123,26 +170,25 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
                 if not isinstance(cam, dict):
                     errors.append(f"{rel_dir}/device.json: cameras[{idx}] must be an object")
                     continue
-                cid = str(cam.get("cameraId", "")).strip()
+                raw_cid = cam.get("cameraId")
+                cid = raw_cid.strip() if isinstance(raw_cid, str) else ""
                 if not cid or cid in cam_ids:
-                    errors.append(f"{rel_dir}/device.json: cameras[{idx}] missing or duplicate cameraId {cid!r}")
+                    errors.append(f"{rel_dir}/device.json: cameras[{idx}] missing or duplicate string cameraId {raw_cid!r}")
                 else:
                     cam_ids.add(cid)
-                if cam.get("facing") not in VALID_FACINGS:
-                    errors.append(f"{rel_dir}/device.json: cameras[{cid}].facing invalid ({cam.get('facing')!r})")
+                facing = cam.get("facing")
+                if not isinstance(facing, str) or facing not in VALID_FACINGS:
+                    errors.append(f"{rel_dir}/device.json: cameras[{cid}].facing invalid ({facing!r})")
                 for ck in ("role", "sensorModel", "nativeResolution"):
                     if not non_empty_str(cam.get(ck)):
                         errors.append(f"{rel_dir}/device.json: cameras[{cid}].{ck} missing/placeholder")
 
-        # Require matching SoC doc under hardware-database/<socVendor>/<soc>/README.md
         sv = dev_data.get("socVendor")
         sc = dev_data.get("soc")
         if non_empty_str(sv) and non_empty_str(sc):
             soc_readme = REPO_ROOT / "hardware-database" / str(sv) / str(sc) / "README.md"
             if not soc_readme.is_file() or soc_readme.stat().st_size < 100:
-                errors.append(
-                    f"{rel_dir}: missing matching SoC platform doc `hardware-database/{sv}/{sc}/README.md`"
-                )
+                errors.append(f"{rel_dir}: missing matching SoC platform doc `hardware-database/{sv}/{sc}/README.md`")
     elif dev_path.is_file():
         errors.append(f"{rel_dir}/device.json: root must be a JSON object")
 
@@ -155,10 +201,10 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         except Exception as exc:
             errors.append(f"{rel_dir}/capabilities.json: invalid JSON ({exc})")
     if isinstance(cap_data, dict):
-        if cap_data.get("schemaVersion") != 1:
-            errors.append(f"{rel_dir}/capabilities.json: schemaVersion must be 1")
+        if not is_schema_v1(cap_data.get("schemaVersion")):
+            errors.append(f"{rel_dir}/capabilities.json: schemaVersion must be integer 1")
         cstat = cap_data.get("verificationStatus")
-        if cstat not in VALID_STATUSES:
+        if not isinstance(cstat, str) or cstat not in VALID_STATUSES:
             errors.append(f"{rel_dir}/capabilities.json: invalid verificationStatus {cstat!r}")
         if isinstance(dev_data, dict) and dev_data.get("verificationStatus") == "live_verified" and cstat != "live_verified":
             errors.append(f"{rel_dir}: device.json claims `live_verified` but capabilities.json is {cstat!r}")
@@ -175,6 +221,7 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
 
         modes = cap_data.get("modes")
         has_oc = False
+        live_mode_count = 0
         if not isinstance(modes, list) or not modes:
             errors.append(f"{rel_dir}/capabilities.json: `modes` must be a non-empty list")
         else:
@@ -183,47 +230,79 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
                 if not isinstance(m, dict):
                     errors.append(f"{rel_dir}/capabilities.json: modes[{idx}] must be an object")
                     continue
-                mid = str(m.get("modeId", "")).strip()
+                raw_mid = m.get("modeId")
+                mid = raw_mid.strip() if isinstance(raw_mid, str) else ""
                 if not mid or mid in seen_mids:
-                    errors.append(f"{rel_dir}/capabilities.json: missing/duplicate modeId {mid!r}")
+                    errors.append(f"{rel_dir}/capabilities.json: modes[{idx}] missing/duplicate string modeId {raw_mid!r}")
                 else:
                     seen_mids.add(mid)
-                if m.get("tier") not in VALID_TIERS:
-                    errors.append(f"{rel_dir}/capabilities.json: {mid} invalid tier {m.get('tier')!r}")
-                if m.get("path") not in VALID_PATHS:
-                    errors.append(f"{rel_dir}/capabilities.json: {mid} invalid path {m.get('path')!r}")
+                raw_mcid = m.get("cameraId")
+                mcid = raw_mcid.strip() if isinstance(raw_mcid, str) else ""
+                if not mcid:
+                    errors.append(f"{rel_dir}/capabilities.json: {mid} missing string `cameraId`")
+                elif cam_ids and mcid not in cam_ids:
+                    errors.append(f"{rel_dir}/capabilities.json: {mid}.cameraId {mcid!r} not found in device.json cameras {sorted(cam_ids)}")
+
+                tier = m.get("tier")
+                if not isinstance(tier, str) or tier not in VALID_TIERS:
+                    errors.append(f"{rel_dir}/capabilities.json: {mid} invalid tier {tier!r}")
+                mpath = m.get("path")
+                if not isinstance(mpath, str) or mpath not in VALID_PATHS:
+                    errors.append(f"{rel_dir}/capabilities.json: {mid} invalid path {mpath!r}")
                 mst = m.get("verificationStatus")
-                if mst not in VALID_STATUSES:
+                if not isinstance(mst, str) or mst not in VALID_STATUSES:
                     errors.append(f"{rel_dir}/capabilities.json: {mid} invalid verificationStatus {mst!r}")
                 if cstat != "live_verified" and mst == "live_verified":
                     errors.append(f"{rel_dir}/capabilities.json: {mid} cannot claim `live_verified` when file status is {cstat!r}")
-                for nf in ("width", "height", "fll", "llp", "stockFps", "achievedFps"):
+                if mst == "live_verified":
+                    live_mode_count += 1
+
+                # Width & height always required; fll/llp/stockFps/achievedFps required on live_verified (nullable on draft/candidate)
+                for nf in ("width", "height"):
                     if not is_num(m.get(nf)) or m[nf] <= 0:
                         errors.append(f"{rel_dir}/capabilities.json: {mid}.{nf} must be a positive number")
+                for nf in ("fll", "llp", "stockFps", "achievedFps"):
+                    val = m.get(nf)
+                    if mst == "live_verified":
+                        if not is_num(val) or val <= 0:
+                            errors.append(f"{rel_dir}/capabilities.json: {mid}.{nf} must be a positive number for live_verified")
+                    elif val is not None and (not is_num(val) or val <= 0):
+                        errors.append(f"{rel_dir}/capabilities.json: {mid}.{nf} must be null or a positive number")
+
+                retail = m.get("retailSpecFps")
+                if retail is not None and (not is_num(retail) or retail <= 0):
+                    errors.append(f"{rel_dir}/capabilities.json: {mid}.retailSpecFps must be null or a positive number (got {retail!r})")
+
                 if is_num(m.get("width")) and is_num(m.get("height")):
                     long_edge = max(float(m["width"]), float(m["height"]))
-                    if m.get("tier") == "4k" and long_edge < 3840:
+                    if tier == "4k" and long_edge < 3840:
                         errors.append(f"{rel_dir}/capabilities.json: {mid} claims `4k` with {m['width']}x{m['height']} (<3840)")
-                    if m.get("tier") == "8k" and long_edge < 7000:
+                    if tier == "8k" and long_edge < 7000:
                         errors.append(f"{rel_dir}/capabilities.json: {mid} claims `8k` with {m['width']}x{m['height']} (<7000)")
+
                 if is_num(m.get("achievedFps")) and is_num(m.get("stockFps")):
-                    if float(m["achievedFps"]) > float(m["stockFps"]) + 0.5:
+                    if float(m["achievedFps"]) > float(m["stockFps"]) + 1e-6:
                         has_oc = True
                     if mst == "live_verified":
-                        retail = m.get("retailSpecFps")
                         floor_fps = max(float(retail) if is_num(retail) else 0.0, float(m["stockFps"]))
-                        if float(m["achievedFps"]) + 0.6 < floor_fps:
+                        if float(m["achievedFps"]) + FPS_TOLERANCE < floor_fps:
                             errors.append(
-                                f"{rel_dir}/capabilities.json: {mid} live_verified achievedFps={m['achievedFps']} < floor={floor_fps}"
+                                f"{rel_dir}/capabilities.json: {mid} live_verified achievedFps={m['achievedFps']} < floor={floor_fps} (tol={FPS_TOLERANCE})"
                             )
-                nb = str(m.get("nativeBitDepth", "")).lower()
-                if m.get("dcg") is True or any(tok in nb for tok in ("dcg16", "12-bit", "14-bit", "16-bit", "raw12", "raw14")):
+
+                nb_raw = m.get("nativeBitDepth")
+                nb = nb_raw.lower() if isinstance(nb_raw, str) else ""
+                if m.get("dcg") is True or any(tok in nb for tok in ("dcg16", "12-bit", "14-bit", "16-bit", "raw12", "raw14", "raw16")):
                     nb_ev = m.get("nativeBitDepthEvidence")
-                    nb_ev_l = str(nb_ev).lower() if isinstance(nb_ev, str) else ""
-                    if not non_empty_str(nb_ev) or ("raw16 container" in nb_ev_l and not re.search(r"\b(not|non|histogram|adc|register)\b", nb_ev_l)):
+                    nb_ev_l = nb_ev.lower() if isinstance(nb_ev, str) else ""
+                    has_real_proof = bool(re.search(r"(histogram|code[- ]?level|adc|register|lbit|dcg|seninf|dt=0x2[cde])", nb_ev_l))
+                    if not non_empty_str(nb_ev) or not has_real_proof:
                         errors.append(
-                            f"{rel_dir}/capabilities.json: {mid} claims DCG/high native bit-depth without valid `nativeBitDepthEvidence`"
+                            f"{rel_dir}/capabilities.json: {mid} claims DCG/high native bit-depth ({nb_raw!r}) without genuine sensor/histogram/register `nativeBitDepthEvidence`"
                         )
+
+        if cstat == "live_verified" and live_mode_count == 0:
+            errors.append(f"{rel_dir}/capabilities.json: `live_verified` file must contain at least one `live_verified` mode")
 
         if cstat == "live_verified" and has_oc:
             walls = cap_data.get("overclockWalls")
@@ -233,6 +312,8 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
                 for wi, w in enumerate(walls):
                     if not isinstance(w, dict) or not all(non_empty_str(w.get(k)) for k in ("cameraId", "lastCleanPoint", "firstHardwareWall", "productionTarget")):
                         errors.append(f"{rel_dir}/capabilities.json: overclockWalls[{wi}] missing required fields")
+                    elif cam_ids and w.get("cameraId").strip() not in cam_ids:
+                        errors.append(f"{rel_dir}/capabilities.json: overclockWalls[{wi}].cameraId {w.get('cameraId')!r} not in device.json cameras")
     elif cap_path.is_file():
         errors.append(f"{rel_dir}/capabilities.json: root must be a JSON object")
 
@@ -244,15 +325,19 @@ def main() -> int:
         if not (REPO_ROOT / req_root).is_file():
             errors.append(f"Missing required community governance file: {req_root}")
 
+    check_repo_hygiene(errors)
+
     hw_root = REPO_ROOT / "hardware-database"
     dev_root = REPO_ROOT / "devices"
-    check_forbidden_files(hw_root, errors)
-    check_forbidden_files(dev_root, errors)
 
     soc_count = 0
     if hw_root.is_dir():
         for vendor_dir in sorted(p for p in hw_root.iterdir() if p.is_dir()):
+            if not ASCII_DIR_RE.fullmatch(vendor_dir.name):
+                errors.append(f"hardware-database/{vendor_dir.name}: vendor dir must use ASCII [A-Za-z0-9._-]+")
             for soc_dir in sorted(p for p in vendor_dir.iterdir() if p.is_dir()):
+                if not ASCII_DIR_RE.fullmatch(soc_dir.name):
+                    errors.append(f"{soc_dir.relative_to(REPO_ROOT).as_posix()}: SoC dir must use ASCII [A-Za-z0-9._-]+")
                 soc_count += 1
                 readme = soc_dir / "README.md"
                 if not readme.is_file() or readme.stat().st_size < 100:
@@ -268,21 +353,6 @@ def main() -> int:
                 validate_device_dir(model_dir, errors)
     else:
         errors.append("Missing `devices/` directory")
-
-    # Also verify zero broken relative markdown links in governance / docs / hardware-database / devices
-    link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
-    link_docs = list(REPO_ROOT.glob("*.md")) + list((REPO_ROOT / "docs").rglob("*.md")) + \
-                list(hw_root.rglob("*.md")) + list(dev_root.rglob("*.md"))
-    for md in sorted(set(link_docs)):
-        if not md.is_file():
-            continue
-        txt = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8", errors="replace"), flags=re.S)
-        for m in link_re.finditer(txt):
-            tgt = m.group(1).strip().strip("<>")
-            if not tgt or tgt.startswith(("http://", "https://", "mailto:", "#")) or "<" in tgt or "*" in tgt:
-                continue
-            if not (md.parent / tgt).resolve().exists():
-                errors.append(f"BROKEN_LINK: {md.relative_to(REPO_ROOT).as_posix()} -> {tgt}")
 
     print(f"[validate_hardware_db] soc_entries={soc_count} device_entries={dev_count} errors={len(errors)}")
     for e in errors:

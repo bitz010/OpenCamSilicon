@@ -42,17 +42,17 @@ Every device and mode MUST declare `verificationStatus`. Unverified data can **n
   "schemaVersion": 1,
   "brand": "OnePlus",
   "model": "Pad 3 Pro",
-  "codename": "OPD2415 / PLK110",
+  "codename": "PLK110 / OP611FL1 / OPD2513",
   "socVendor": "Qualcomm",
   "soc": "SM8850",
   "halStack": "Qualcomm CamX v6 / CHI",
-  "firmwareVersion": "ColorOS 15 (Android 15)",
+  "firmwareVersion": "ColorOS 16 (Android 16)",
   "verificationStatus": "live_verified",
   "testEnvironment": {
-    "androidVersion": "15",
-    "kernelVersion": "6.6.x-android15",
+    "androidVersion": "16",
+    "kernelVersion": "6.6.x-android16",
     "rootMethod": "KernelSU",
-    "probeTool": "Headless NDK C++17 camera2ndk probe executed via su 1000"
+    "probeTool": "cam2_oc_bench (headless camera2ndk via su 1000)"
   },
   "cameras": [
     {
@@ -90,35 +90,35 @@ Every device and mode MUST declare `verificationStatus`. Unverified data can **n
   "verificationEvidence": {
     "onOffReversibleVerified": true,
     "pixelPurityChecked": true,
-    "summary": "2160 RAW16 frames verified across rear+front modes with 0 drops and clean Bayer stats"
+    "summary": "480 v1.0 acceptance frames (120 RAW + 360 YUV) + 100 v1.1 16:9 RAW16 frames verified with 0 drops and clean pixel purity"
   },
   "modes": [
     {
       "cameraId": "0",
-      "modeId": "rear_full_4x3_raw",
+      "modeId": "rear_m0_full_4x3_raw",
       "tier": "full_res",
       "path": "raw",
       "readoutGroup": "full_1x1",
       "width": 4160,
       "height": 3120,
-      "fll": 3240,
-      "llp": 2160,
+      "fll": 3200,
+      "llp": 1250,
       "nativeBitDepth": "RAW10",
       "dcg": false,
       "isz": false,
       "stockFps": 30.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 41.01,
+      "achievedFps": 42.0,
       "verificationStatus": "live_verified",
-      "notes": "VT/OP decoupled pure blanking OC"
+      "notes": "VT 120->168 MHz + FLL=3200/LLP=1250"
     }
   ],
   "overclockWalls": [
     {
       "cameraId": "0",
-      "lastCleanPoint": "41.01 fps @ 4160x3120",
-      "firstHardwareWall": "Further HTS/VTS tightening hits PGA GBW cliff",
-      "productionTarget": "41.01 fps"
+      "lastCleanPoint": "42.00 fps @ 4160x3120 (VT=168 MHz)",
+      "firstHardwareWall": "Further VT/blanking tightening hits PGA GBW pixel-purity cliff",
+      "productionTarget": "42.00 fps"
     }
   ]
 }
@@ -126,9 +126,10 @@ Every device and mode MUST declare `verificationStatus`. Unverified data can **n
 
 **Physics & Anti-Spoof Checks**:
 - `tier == "4k"` requires long edge `>= 3840`; `tier == "8k"` requires long edge `>= 7000`.
-- Every `live_verified` mode requires `achievedFps >= max(retailSpecFps, stockFps)` (0.6 fps measurement tolerance).
-- Any mode with `dcg: true` or native `12-bit`/`14-bit`/`16-bit`/`DCG16` claims MUST provide `nativeBitDepthEvidence` proving genuine sensor ADC/register/histogram bit-depth (Android `RAW16` container alone is rejected).
-- When `verificationStatus == "live_verified"` and any mode exceeds `stockFps`, `overclockWalls[]` MUST be non-empty.
+- Every `live_verified` mode requires `achievedFps >= max(retailSpecFps, stockFps)` (0.5 fps measurement tolerance). Draft (`unverified_draft`) and offline (`offline_candidate`) modes may leave unknown `fll`/`llp`/`stockFps`/`achievedFps` as `null`.
+- Every `mode.cameraId` and `overclockWalls[].cameraId` must match a declared `cameraId` in `device.json`.
+- Any mode with `dcg: true` or native `12-bit`/`14-bit`/`16-bit`/`DCG16`/`RAW16` claims MUST provide `nativeBitDepthEvidence` proving genuine sensor histogram/ADC/register/LBIT bit-depth (Android `RAW16` container alone is rejected).
+- When `verificationStatus == "live_verified"`, there must be at least one `live_verified` mode, and if any mode exceeds `stockFps`, `overclockWalls[]` MUST be non-empty.
 
 ---
 

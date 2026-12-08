@@ -144,9 +144,9 @@ The rounded 90 fps candidates yield 89.97 fps rear and 89.93 fps front. The no-o
 ~~~powershell
 $bins = (Get-ChildItem -LiteralPath '01_固件与传感器快照/pulled/odm_cam' -Filter 'com.qti.sensormodule.*.bin').FullName
 $tool = '02_逆向分析与思维链/parse_qti_sensormodule.py'
-& 'G:/Python312/python.exe' -B $tool @bins
-& 'G:/Python312/python.exe' -B $tool --registers @bins
-& 'G:/Python312/python.exe' -B $tool --exposure 32 100 3200 --json @bins
+python3 -B $tool @bins
+python3 -B $tool --registers @bins
+python3 -B $tool --exposure 32 100 3200 --json @bins
 ~~~
 
 The parser is read-only and uses Python's standard library. The JSON includes offsets, symbol IDs, decoded registers, gains and raw wire fields. The gain decoder matches SHA-256 and reads each threshold table directly from the sibling ELF, then emulates the disassembled functions. Its schema and ELF callback profiles are proven for the supplied v6 build pair.

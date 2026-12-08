@@ -98,6 +98,8 @@ def make_full_multilens_workspace(
     wall_ev.write_text('{"wall": "observed at +1 step"}\n', encoding="utf-8", newline="\n")
     live_ev = ws / "recon" / "live_cycle.txt"
     live_ev.write_text("on -> status -> off -> status -> on OK; map_files SHA verified\n", encoding="utf-8", newline="\n")
+    cap_ev = ws / "recon" / "mode_captures.txt"
+    cap_ev.write_text("HW_FPS=60.00 frames=120 drops=0 dt_p50=16.66ms PIXEL_INTEGRITY=PASS\n", encoding="utf-8", newline="\n")
 
     parsed = cam_recon.summarize_dumpsys(SYNTH_DUMPSYS)
     baseline = {
@@ -236,7 +238,12 @@ def make_full_multilens_workspace(
         "nsenter -t 1 -m -- umount /odm/etc/a\n"
         "{ flock -n 9 || exit 1; echo ok; } 9>/data/local/tmp/m.lock\n"
     )
-    customize_sh = "#!/system/bin/sh\nGOT=$(sha256sum /odm/etc/a | awk '{print $1}')\n[ \"$GOT\" = \"deadbeef\" ] || abort \"stock mismatch\"\n"
+    customize_sh = (
+        "#!/system/bin/sh\n"
+        "EXP=a94533c4ebf7cf213c432520719e0437d1a93b65ff4e102aad63c3118cd077fc\n"
+        "GOT=$(sha256sum /odm/etc/a | awk '{print $1}')\n"
+        "[ \"$GOT\" = \"$EXP\" ] || abort \"stock mismatch\"\n"
+    )
     guard_sh = "#!/system/bin/sh\nchcon --reference=/odm/etc/a /dev/m_stage/a\n" if bad_guard_sh else "#!/system/bin/sh\nexit 0\n"
 
     members: dict[str, str | bytes] = {
@@ -279,7 +286,7 @@ def make_full_multilens_workspace(
             for m in ldata["modes"]:
                 mode_caps.append({
                     "cameraId": cid, "modeId": m["modeId"],
-                    "measuredFps": m["achievedFps"], "evidencePath": "recon/live_cycle.txt",
+                    "measuredFps": m["achievedFps"], "evidencePath": "recon/mode_captures.txt",
                 })
         exp_sha = sha256((ws / "04-experiments.json").read_bytes()).hexdigest()
         caps_sha = sha256((ws / "03-capabilities.json").read_bytes()).hexdigest()
@@ -760,6 +767,63 @@ class TestSkillToolsV7(unittest.TestCase):
             self.assertIn("experimentsSha256", res.stdout)
             self.assertIn("missing live modeCapture entry", res.stdout)
             self.assertIn("tele_full_raw", res.stdout)
+
+    def test_r4_pulled_artifacts_missing_nested_phys_and_2line_durations(self) -> None:
+        # 1. Nested Physical camera static information must NOT overwrite logical camera RAW16!
+        #    AND 2-int64-per-line availableMinFrameDurations + NUL-separated alphanumeric physicalIds [65 0 66 0] must parse!
+        nested_dump = """
+== Camera HAL device device@1.1/vendor_qti/10 (v1.3) static information: ==
+      android.lens.facing (50005): byte[1]
+        [BACK ]
+      android.logicalMultiCamera.physicalIds (160000): byte[4]
+        [65 0 66 0 ]
+      android.scaler.availableStreamConfigurations (d000a): int32[4]
+        [32 4000 3000 OUTPUT ]
+      android.scaler.availableMinFrameDurations (d000b): int64[4]
+        [32 4000 ]
+        [3000 33333333 ]
+    Physical camera 2 static information:
+      android.scaler.availableStreamConfigurations (d000a): int32[4]
+        [32 1920 1080 OUTPUT ]
+"""
+        parsed = cam_recon.summarize_dumpsys(nested_dump)
+        c10 = parsed["cameras"][0]
+        self.assertEqual(c10["raw16"], ["4000x3000"])
+        self.assertEqual(c10["physicalIds"], ["A", "B"])
+        self.assertEqual(c10["minFrameDurationsNs"]["raw16"]["4000x3000"], 33333333)
+
+        # 2. pulledArtifacts.missingRequested must be caught by audit_gate Stage 1!
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            make_full_multilens_workspace(ws)
+            bp = ws / "01-baseline.json"
+            b = json.loads(bp.read_text(encoding="utf-8"))
+            b["pulledArtifacts"] = {"missingRequested": ["/vendor/lib64/camera/missing.bin"], "omittedDueToMaxPull": []}
+            bp.write_text(json.dumps(b), encoding="utf-8")
+            res = run_gate(SKILL_DIRS[0], ["--workspace", str(ws), "--through", "baseline", "--scope", "offline-readonly"])
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("missingRequested is non-empty", res.stdout)
+
+    def test_r4_missing_customize_short_report_and_non_capture_evidence_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            zp = make_full_multilens_workspace(ws, live_mode=True)
+            # Short report (<200B) must fail D10 and pass2 (never 100/100 pass2=PASS!)
+            (ws / "CAPABILITY_GAP_AND_DELIVERY.md").write_text("short", encoding="utf-8")
+            res = run_gate(SKILL_DIRS[0], ["--workspace", str(ws), "--through", "package", "--scope", "offline-readonly", "--artifact", str(zp)])
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("pass2=FAIL", res.stdout)
+            self.assertNotIn("overall=100/100", res.stdout)
+
+            # Lifecycle-only log without FPS/frame measurements must fail modeCaptures!
+            (ws / "CAPABILITY_GAP_AND_DELIVERY.md").write_text("# Delivery\n" + ("verified evidence line\n" * 20), encoding="utf-8")
+            vp = ws / "06-verification.json"
+            v = json.loads(vp.read_text(encoding="utf-8"))
+            v["modeCaptures"][0]["evidencePath"] = "recon/live_cycle.txt"
+            vp.write_text(json.dumps(v), encoding="utf-8")
+            res2 = run_gate(SKILL_DIRS[0], ["--workspace", str(ws), "--through", "live-verified", "--scope", "live-deploy", "--artifact", str(zp)])
+            self.assertNotEqual(res2.returncode, 0)
+            self.assertIn("lacks numeric frame/FPS capture measurements", res2.stdout)
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@ Every pitfall below was hit on real Android devices and solved permanently. Foll
    - Always point `TEMP`, `TMP`, staging folders, and outputs to a roomy workspace/data drive (never `C:\Users\...\AppData\Local\Temp` when `C:` is tight).
 2. **Non-ASCII / Chinese Path `adb pull` Failure**:
    - Windows `adb.exe` corrupts or fails on non-ASCII destination paths.
-   - **Rule**: Pack files on-device via `tar -czf /data/local/tmp/snap.tar.gz ...`, pull that single ASCII file into an ASCII temp folder (e.g. `<WORK_DRIVE>/tmp_cam/snap.tar.gz`), and extract using Python's `tarfile` module (which handles Unicode paths cleanly).
+   - **Rule**: Prefer `scripts/cam_recon.py`'s read-only `adb exec-out` tar streaming + Python `tarfile` extraction (zero device writes, full Unicode path support). Only if `exec-out` is unavailable, fall back to a temporary ASCII tar archive in `/data/local/tmp/` and clean it up immediately.
 3. **PowerShell Quoting with `adb shell su -c`**:
    - Nested quotes in PowerShell `adb shell "su -c '...'"` frequently break `$var` expansion or drop inner quotes.
-   - **Rule**: For anything longer than a trivial 1-liner, write a clean LF-only (`\n`) script file, `adb push` to `/data/local/tmp/run.sh`, `chmod +x`, and execute via `adb shell su -c "sh /data/local/tmp/run.sh"`. Always remove `/data/local/tmp/run.sh` afterward.
+   - **Rule**: Prefer binary LF-only stdin (`adb shell su -c sh` via Python `subprocess.run(..., input=lf_bytes, text=False)`, as implemented in `scripts/cam_recon.py`) for zero device writes. Only when interactive/multi-step device execution is required, write an LF-only script to `/data/local/tmp/run.sh`, execute it, and delete it afterward.
 4. **Python Auto-Discovery**:
    - On Windows, `python` may not be on `PATH`. Check `python`, `py -3`, `%LOCALAPPDATA%\Programs\Python\Python3*\python.exe`, or custom drive Python installs before giving up.
 5. **Windows ACLs on Created Skill/Tool Files**:

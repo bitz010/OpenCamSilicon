@@ -14,13 +14,13 @@ import shutil
 import stat
 import struct
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 import time
 import zipfile
 
 
 HERE = Path(__file__).resolve().parent
-SCRATCH = Path("G:/pad3pro_tmp" if os.name == "nt" else "/mnt/g/pad3pro_tmp")
+SCRATCH = Path(os.environ.get("PAD3PRO_TMP") or (Path(gettempdir()) / "pad3pro_tmp"))
 STOCK = HERE.parent / "01_\u56fa\u4ef6\u4e0e\u4f20\u611f\u5668\u5feb\u7167" / "pulled"
 ARCHIVE = "pad3pro_cam_oc-v1.1.zip"
 MAIN_BIN = "com.qti.sensormodule.icelandmain.bin"

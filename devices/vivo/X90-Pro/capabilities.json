@@ -4,31 +4,33 @@
   "verificationEvidence": {
     "onOffReversibleVerified": true,
     "pixelPurityChecked": true,
-    "summary": "Verified reversible dcg.sh on/off/status with zero partition flashing, 100% hot coexistence with stock camera, 4096x2304@120fps 336 frames (119.42fps, 0 drops, 1us jitter, 275.5Mbps), true 14-bit DCG16 histogram/ISP LBIT verification, and multi-lens RAW/Video captures."
+    "summary": "Production dcg16_50mp v4.0 (23 Camera2 endpoints, 7/7 rebuild_v40_oc.py --self-test PASS) live verified across 14 RAW+Video modes with reversible dcg.sh on/off/status, stock VivoCamera 13.0.51.35 hot launch (680ms, 0 crashes), and clean frame-rate / 14-bit LBIT verification."
   },
   "modes": [
     {
       "cameraId": "0",
-      "modeId": "main_50mp_remosaic_raw",
+      "endpointCameraId": "11",
+      "modeId": "main_m9_50mp_remosaic_raw",
       "tier": "full_res",
       "path": "raw",
       "readoutGroup": "full_1x1",
       "width": 8192,
       "height": 6144,
-      "fll": 6144,
+      "fll": 6220,
       "llp": 2000,
       "nativeBitDepth": "RAW10",
       "dcg": false,
       "isz": false,
-      "stockFps": 24.0,
-      "retailSpecFps": 24.0,
-      "achievedFps": 30.0,
+      "stockFps": 15.0,
+      "retailSpecFps": 15.0,
+      "achievedFps": 29.99,
       "verificationStatus": "live_verified",
-      "notes": "Full 50MP hardware remosaic RAW unlocked via metastore + LKM (~184k lines/s)"
+      "notes": "Camera2 endpoint ID 11 (IMX989 m9): stock 15fps -> v4.0 DT_P50=33.343ms (29.99fps, PASS); ~184k lines/s"
     },
     {
       "cameraId": "0",
-      "modeId": "main_4k_plus_120_video",
+      "endpointCameraId": "0",
+      "modeId": "main_m7_4k_plus_120_video",
       "tier": "4k",
       "path": "video",
       "readoutGroup": "bin_2x2_hfr",
@@ -41,13 +43,14 @@
       "isz": false,
       "stockFps": 60.0,
       "retailSpecFps": 60.0,
-      "achievedFps": 119.42,
+      "achievedFps": 119.9,
       "verificationStatus": "live_verified",
-      "notes": "4K+ 120fps pure VTS overclock via LKM mode 7 + HEVC 300Mbps unlock (0 drops, 275.5Mbps)"
+      "notes": "Camera2 endpoint ID 0 (IMX989 m7): v4.0 DT_P50=8.340ms (119.90fps, PASS); HEVC recording also verified at 119.42fps / 275.5Mbps / 0 drops"
     },
     {
       "cameraId": "0",
-      "modeId": "main_dcg16_14bit_raw_video",
+      "endpointCameraId": "9",
+      "modeId": "main_m20_dcg16_14bit_open_gate",
       "tier": "binned",
       "path": "raw",
       "readoutGroup": "dcg_14bit",
@@ -55,19 +58,20 @@
       "height": 3072,
       "fll": 3180,
       "llp": 2000,
-      "nativeBitDepth": "DCG16 (14-bit native ADC)",
-      "nativeBitDepthEvidence": "Verified native 14-bit ADC step histogram + dual-conversion-gain register injection on IMX989 mode 20 + libccd.so 14/16-bit LBIT pipeline & OBC=-256/LSC bypass.",
+      "nativeBitDepth": "14-bit DCG16",
+      "nativeBitDepthEvidence": "Verified 14-bit effective code-level histogram + dual-conversion-gain register injection on IMX989 mode 20 + libccd.so 14/16-bit LBIT pipeline & OBC=-256/LSC bypass on dedicated Camera2 endpoint ID 9.",
       "dcg": true,
       "isz": false,
       "stockFps": 30.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 30.0,
+      "achievedFps": 49.96,
       "verificationStatus": "live_verified",
-      "notes": "True 14-bit DCG16 exposed on dedicated Camera ID 9 for both RAW and 10-bit Log video"
+      "notes": "Camera2 endpoint ID 9 (IMX989 m20): v4.0 50fps tier DT_P50=20.016ms (49.96fps, RAW+YUV & Video YUV PASS); 30fps=30.0143 & 24fps=24.0004 (0 drops)"
     },
     {
       "cameraId": "0",
-      "modeId": "main_open_gate_4x3_60_video",
+      "endpointCameraId": "22",
+      "modeId": "main_m18_open_gate_4x3_90",
       "tier": "binned",
       "path": "video",
       "readoutGroup": "bin_2x2",
@@ -80,13 +84,34 @@
       "isz": false,
       "stockFps": 30.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 60.0,
+      "achievedFps": 90.02,
       "verificationStatus": "live_verified",
-      "notes": "4:3 Open-Gate mode 18 unlocked to 60fps video (up to 80fps RAW tested)"
+      "notes": "Camera2 endpoints ID 22 (RAW) & ID 0 (Video Open-Gate 4:3, IMX989 m18): v4.0 HW_FPS=90.0175 (0 drops both paths, PASS)"
+    },
+    {
+      "cameraId": "0",
+      "endpointCameraId": "15",
+      "modeId": "main_m17_8k44_raw_video",
+      "tier": "8k",
+      "path": "video",
+      "readoutGroup": "full_1x1",
+      "width": 7680,
+      "height": 4320,
+      "fll": 4400,
+      "llp": 2000,
+      "nativeBitDepth": "RAW10",
+      "dcg": false,
+      "isz": false,
+      "stockFps": 24.0,
+      "retailSpecFps": 24.0,
+      "achievedFps": 43.99,
+      "verificationStatus": "live_verified",
+      "notes": "Camera2 endpoints ID 15 (RAW) & ID 0 (Video 8K, IMX989 m17): v4.0 HW_FPS=43.9933 (0 drops, PASS)"
     },
     {
       "cameraId": "2",
-      "modeId": "tele_4x_isz_raw_video",
+      "endpointCameraId": "18",
+      "modeId": "tele_m12_4x_isz_raw",
       "tier": "isz",
       "path": "raw",
       "readoutGroup": "full_1x1",
@@ -99,13 +124,14 @@
       "isz": true,
       "stockFps": 20.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 29.89,
+      "achievedFps": 45.0,
       "verificationStatus": "live_verified",
-      "notes": "IMX758 103mm 4x ISZ + 50mm 2x unlocked from 20fps cap to 30fps"
+      "notes": "Camera2 endpoint ID 18 (IMX758 m12, 4-lane D-PHY): v4.0 HW_FPS=45.0036 (0 drops, PASS); ID 12 50MP=19.00fps, ID 2 8K24=24.0042fps"
     },
     {
       "cameraId": "3",
-      "modeId": "uw_1080p60_video",
+      "endpointCameraId": "20",
+      "modeId": "uw_m6_1080p120_raw_video",
       "tier": "1080p_hfr",
       "path": "video",
       "readoutGroup": "bin_2x2",
@@ -118,13 +144,14 @@
       "isz": false,
       "stockFps": 60.0,
       "retailSpecFps": 60.0,
-      "achievedFps": 60.0,
+      "achievedFps": 119.91,
       "verificationStatus": "live_verified",
-      "notes": "IMX663 1080p60 auto mode-switch (mode 6) verified"
+      "notes": "Camera2 endpoints ID 20 (RAW) & ID 3 (Video, IMX663 m6, 4-lane D-PHY): v4.0 HW_FPS=119.9080 / 119.9077 (0 drops, PASS)"
     },
     {
       "cameraId": "1",
-      "modeId": "front_3k60_video",
+      "endpointCameraId": "21",
+      "modeId": "front_m10_3k90_raw_video",
       "tier": "16x9",
       "path": "video",
       "readoutGroup": "bin_2x2",
@@ -137,17 +164,17 @@
       "isz": false,
       "stockFps": 30.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 60.0,
+      "achievedFps": 90.18,
       "verificationStatus": "live_verified",
-      "notes": "S5KGD2 3264x1836@60fps auto mode-switch (mode 10) verified"
+      "notes": "Camera2 endpoints ID 21 (RAW) & ID 1 (Video, S5KGD2 m10, 4-lane D-PHY): v4.0 HW_FPS=90.1846 (0 drops, PASS)"
     }
   ],
   "overclockWalls": [
     {
       "cameraId": "0",
-      "lastCleanPoint": "4096x2304 @ 119.42 fps / 8192x6144 @ 30 fps / 4096x3072 @ 80 fps RAW",
-      "firstHardwareWall": "IMX989 full-row readout ceiling (~184k lines/s in 1x1 full-res) and 3-trio C-PHY / ISP throughput wall above 4K+ 120fps",
-      "productionTarget": "4K+ 120fps video, 50MP 30fps RAW, 4:3 Open-Gate 60fps video, 14-bit DCG16 30fps"
+      "lastCleanPoint": "v4.0: 4K+ 119.90fps (m7), Open-Gate 90.02fps (m18), DCG16 14-bit 49.96fps (m20), 8K 43.99fps (m17), 50MP 29.99fps (m9), 2x ISZ 60.00fps (m12)",
+      "firstHardwareWall": "IMX989 1x1 full-row readout ceiling (~184k lines/s); 1.4x ISZ 55fps request peaked at 54.969 fastest-frame equivalent with 27.484 median; C-PHY / ISP wall above 4K+ 120fps",
+      "productionTarget": "v4.0 14-mode production matrix"
     }
   ]
 }

@@ -23,8 +23,8 @@
 - `07_对焦校准与多摄成像.md` — PDAF / actuator / multi-camera alignment.
 - `08_实测与故障定位.md` — Benchmarking, pixel-purity metrics, failure triage.
 
-## Device-Agnostic Reusable Tools (Safe Before Stage 3)
-- `04_内核驱动源码/oc_work/cam2_oc_bench.cpp` — Standalone arm64 Android NDK Camera2 + RAW16/RAW10 capture & pixel-purity benchmark source (compile with `-O2 -std=c++17 -lcamera2ndk -lmediandk -landroid -static-libstdc++`; measures HW_FPS, frame drops, dark floor, std, Bayer ratios, edge energy on any arm64 Android device).
+## Device-Agnostic Reusable Tools
+- `04_内核驱动源码/oc_work/cam2_oc_bench.cpp` — Standalone arm64 Android NDK Camera2 + RAW16/YUV capture & pixel-purity benchmark source (compile with `-O2 -std=c++17 -lcamera2ndk -lmediandk -landroid -static-libstdc++`; measures HW_FPS, frame drops, dark floor, std, Bayer ratios, edge energy on any arm64 Android device).
 
 ## Historical Deep-Dive Case Archives (Reusable Reference)
 - Cross-device index: `01_通用移植教程/案例索引.md` (quick lookup of previously unlocked sensors, SoCs, and ceilings).

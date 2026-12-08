@@ -1,4 +1,4 @@
 interface:
   display_name: "Android Camera Unlock (Standalone v7.2)"
-  short_description: "Self-contained fail-closed Android camera unlock & OC with 2-pass adversarial gate"
+  short_description: "Standalone Android camera unlock & OC with 2-pass gate"
   default_prompt: "Use $android-cam-unlock-standalone to run the v7.2 fail-closed pipeline (cam_recon -> binary RE -> full-lens/full-tier retail-floor + line-rate alignment -> reversible KSU package -> 2-pass adversarial audit_gate.py PASS) for the connected Android device."

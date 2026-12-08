@@ -29,7 +29,7 @@
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **Reversible KernelSU Module Script Templates** | Partition-safe bind-mount & `on/off/status` shell templates, WebUI, and Python rebuild scripts (source only) |
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **Reversible LKM & Headless NDK Benchmark Source** | Runtime `kprobe` register-injection LKM (`x90_dcg_helper_v4.c`) + cross-device headless `camera2ndk` pixel-purity benchmark (`oc_work/cam2_oc_bench.cpp`) |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **Focused Experimental Review Reports** | Camera2 50MP aux access analysis, DCG dark-noise review, and low-ISO PDAF optical review |
-| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **Qualcomm SM8850 Case Archive (OnePlus Pad 3 Pro)** | SmartSens SC1320CS / SC080CS CamX v6 `.sensormodule.*.bin` RE report, CRC64 patcher scripts, and physical OC walls |
+| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **Qualcomm SM8850 Case Archive (OnePlus Pad 3 Pro)** | SmartSens SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` RE report, CRC64 patcher scripts, and physical OC walls |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 26 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
 
 ---

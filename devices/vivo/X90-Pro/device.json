@@ -6,10 +6,10 @@
   "socVendor": "MediaTek",
   "soc": "MT6985",
   "halStack": "MediaTek HAL3 + V4L2 imgsensor",
-  "firmwareVersion": "OriginOS / Android (MT6985)",
+  "firmwareVersion": "OriginOS / Android 16 (SDK 36, MT6985)",
   "verificationStatus": "live_verified",
   "testEnvironment": {
-    "androidVersion": "14/15",
+    "androidVersion": "16 (SDK 36)",
     "kernelVersion": "5.15.x-android13",
     "rootMethod": "KernelSU",
     "probeTool": "cam2_oc_bench (camera2ndk) + MotionCam Pro + mcpro24fps"
@@ -25,7 +25,7 @@
       "csiPhy": "3-trio C-PHY",
       "stockMaxFps": 60,
       "retailSpecMaxFps": 60,
-      "notes": "1-inch 50MP Quad-Bayer sensor; supports 50MP remosaic, 1.4x/2x ISZ, true 14-bit DCG16, 4K+ 120fps, 4:3 Open-Gate 60/80fps"
+      "notes": "1-inch 50MP Quad-Bayer sensor; v4.0 exposes dedicated Camera2 endpoints ID 9 (DCG16 14-bit), ID 11 (50MP), ID 14 (2x ISZ), ID 15 (8K), ID 19 (1.4x ISZ), ID 22 (Open-Gate RAW)"
     },
     {
       "cameraId": "2",
@@ -34,10 +34,10 @@
       "sensorModel": "Sony IMX758",
       "chipId": "0x0758",
       "nativeResolution": "8192x6144",
-      "csiPhy": "3-trio C-PHY",
-      "stockMaxFps": 60,
+      "csiPhy": "4-lane D-PHY",
+      "stockMaxFps": 30,
       "retailSpecMaxFps": 60,
-      "notes": "50mm 2x optical portrait telephoto; 50MP + 4x ISZ unlocked; retail 4K60 headroom noted in thought-chain.md"
+      "notes": "50mm 2x optical portrait telephoto (4-lane D-PHY; C-PHY switch unsuccessful); v4.0 exposes ID 12 (50MP 19fps), ID 18 (4x ISZ 45fps), ID 2 (8K24 & 4K48)"
     },
     {
       "cameraId": "3",
@@ -46,10 +46,10 @@
       "sensorModel": "Sony IMX663",
       "chipId": "0x0663",
       "nativeResolution": "4032x3024",
-      "csiPhy": "3-trio C-PHY",
+      "csiPhy": "4-lane D-PHY",
       "stockMaxFps": 60,
       "retailSpecMaxFps": 60,
-      "notes": "17mm 0.6x ultrawide; 1080p60 + RAW60 unlocked; retail 4K60 headroom noted in thought-chain.md"
+      "notes": "17mm 0.6x ultrawide (4-lane D-PHY); v4.0 exposes ID 20/ID 3 1080p120 (119.91fps) and 4K48"
     },
     {
       "cameraId": "1",
@@ -61,7 +61,7 @@
       "csiPhy": "4-lane D-PHY",
       "stockMaxFps": 60,
       "retailSpecMaxFps": 60,
-      "notes": "32MP front sensor; 3264x1836@60fps & 32MP full-res RAW unlocked"
+      "notes": "32MP front sensor; v4.0 exposes ID 21/ID 1 3264x1836@90.18fps"
     }
   ]
 }

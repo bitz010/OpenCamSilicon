@@ -30,7 +30,7 @@
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **可逆 KernelSU 模块脚本模板（源码）** | `dcg.sh` / `customize.sh` / `hot-install.sh` / `rebuild_v40_oc.py` / WebUI 模板（零分区刷写，仅保留纯脚本文本源码，无原厂二进制） |
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **可逆 LKM 与 NDK Camera2 压测源码** | `x90_dcg_helper_v4.c`（kprobe 运行时寄存器注入）与跨机型通用无头压测源码 `oc_work/cam2_oc_bench.cpp`（`libcamera2ndk` + `libmediandk`） |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **专题实验复核文档** | Camera2 50MP 副摄机制分析、DCG 暗部噪声复核报告、低 ISO 相位对焦光学复核记录 |
-| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC080CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）与进度日志 |
+| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）与进度日志 |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **两套 v7.2 自动化逆向 Codex Skills + 回归测试** | `android-cam-unlock-standalone`（零知识库独立版）与 `android-cam-unlock-kb`（联动本知识库版）+ 26 项自动回归测试套件 |
 
 ---

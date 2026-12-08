@@ -147,15 +147,20 @@ def _parse_stream_entries(blob: str) -> dict:
 
 
 def _parse_min_durations(blob: str) -> dict[str, dict[str, int]]:
+    """Parse availableMinFrameDurations 4-tuples even when AOSP splits int64 entries across 2 lines."""
     id_to_key = {32: "raw16", 34: "private", 35: "yuv420", 36: "rawPrivate", 37: "raw10", 38: "raw12"}
     out: dict[str, dict[str, int]] = {}
-    for m in re.finditer(r"\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]", blob):
-        fmt_id, w, h, dur_ns = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
-        fkey = id_to_key.get(fmt_id, f"fmt{fmt_id}")
-        sz = f"{w}x{h}"
-        bucket = out.setdefault(fkey, {})
-        if sz not in bucket or dur_ns < bucket[sz]:
-            bucket[sz] = dur_ns
+    nums = [int(x) for x in re.findall(r"-?\d+", blob)]
+    if len(nums) >= 4:
+        for i in range(0, len(nums) - 3, 4):
+            fmt_id, w, h, dur_ns = nums[i : i + 4]
+            if w <= 0 or h <= 0 or dur_ns < 0:
+                continue
+            fkey = id_to_key.get(fmt_id, f"fmt{fmt_id}")
+            sz = f"{w}x{h}"
+            bucket = out.setdefault(fkey, {})
+            if sz not in bucket or dur_ns < bucket[sz]:
+                bucket[sz] = dur_ns
     return out
 
 
@@ -250,8 +255,8 @@ def summarize_dumpsys(text: str) -> dict:
             elif nums:
                 cur["facing"] = FACING_MAP.get(nums[0], f"unknown({nums[0]})")
         elif active_tag == "physicalIds":
-            # Distinguish NUL-separated ASCII byte arrays (`[48 0 50 0]`) from readable ID lists (`[0 2 3 ]`)!
-            if nums and 0 in nums and all(0 <= n <= 127 for n in nums) and any(48 <= n <= 57 for n in nums):
+            # Distinguish NUL-separated ASCII byte arrays (`[48 0 50 0]` or `[65 0 66 0]`) from readable ID lists (`[0 2 3 ]`)!
+            if nums and 0 in nums and all(n == 0 or 32 <= n <= 126 for n in nums) and any(n >= 48 for n in nums):
                 raw_s = bytes(nums).decode("ascii", errors="ignore")
                 ids = [x for x in raw_s.split("\x00") if x]
                 cur["physicalIds"] = ids
@@ -261,13 +266,19 @@ def summarize_dumpsys(text: str) -> dict:
         buf_lines = []
 
     tag_header_re = re.compile(r"^([A-Za-z][A-Za-z0-9_.]*)\s*\([^)]*\)\s*:")
+    in_physical_sub = False
     for raw in text.splitlines():
         line = raw.rstrip()
+        if re.match(r"^\s*(?:==\s*)?Physical camera\s+\S+\s+static information:", line, re.IGNORECASE):
+            flush_tag()
+            in_physical_sub = True
+            continue
         m_cam = re.match(r"^\s*==\s*Camera HAL device\s+(.+?)\s+static information:\s*==", line)
         if not m_cam:
             m_cam = re.match(r"^\s*Camera\s+(\S+)\s+static information:", line)
         if m_cam:
             flush_tag()
+            in_physical_sub = False
             if cur:
                 cameras.append(cur)
             raw_hdr = m_cam.group(1).strip()
@@ -295,7 +306,7 @@ def summarize_dumpsys(text: str) -> dict:
                 "exposureTimeRange": None,
             }
             continue
-        if cur is None:
+        if cur is None or in_physical_sub:
             continue
         stripped = line.strip()
         m_hdr = tag_header_re.match(stripped)
@@ -502,8 +513,8 @@ done | sort -u | head -n 200
         "cameraProcesses": providers,
         "cameraSummary": camera_summary,
         "inventoryCount": len(cam_files),
-        "inventoryFile": str(out_dir / "camera_files.txt"),
-        "dumpsysFile": str(dumpsys_path),
+        "inventoryFile": f"{out_dir.name}/camera_files.txt" if out_dir.name == "recon" else "camera_files.txt",
+        "dumpsysFile": f"{out_dir.name}/dumpsys_media_camera.txt" if out_dir.name == "recon" else "dumpsys_media_camera.txt",
         "dumpsysSha256": dumpsys_sha,
         "pulledArtifacts": pulled,
     }

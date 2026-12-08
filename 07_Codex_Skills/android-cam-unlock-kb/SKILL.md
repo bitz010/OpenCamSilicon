@@ -1,6 +1,6 @@
 ---
 name: android-cam-unlock-kb
-description: End-to-end autonomous Android camera sensor reverse-engineering, official CMOS datasheet alignment, pixel-pure overclocking, and reversible KernelSU module packaging anchored to the open-source OpenCamSilicon Knowledge Base (`<KB_ROOT>`). Actively reuses matching SoC platform notes, device profiles, and historical thought-chain logs up front while verifying every offset, register, and firmware hash against the target device's own binaries, enforced by a fail-closed 5-stage checkpoint state machine and machine-scored audit gate (audit_gate.py).
+description: End-to-end autonomous Android camera sensor reverse-engineering, official CMOS datasheet alignment, pixel-pure overclocking, and reversible KernelSU module packaging anchored to the open-source OpenCamSilicon Knowledge Base (KB_ROOT). Actively reuses matching SoC platform notes, device profiles, and historical thought-chain logs up front while verifying every offset, register, and firmware hash against the target device's own binaries, enforced by a fail-closed 5-stage checkpoint state machine and machine-scored audit gate (audit_gate.py).
 metadata:
   short-description: Fail-closed Android camera unlock & OC aligned with local KB
 ---

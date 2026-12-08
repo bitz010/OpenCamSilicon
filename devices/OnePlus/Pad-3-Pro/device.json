@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "brand": "OnePlus",
   "model": "Pad 3 Pro",
-  "codename": "OPD2415 / PLK110",
+  "codename": "PLK110 / OP611FL1 / OPD2513",
   "socVendor": "Qualcomm",
   "soc": "SM8850",
   "halStack": "Qualcomm CamX v6 / CHI",
-  "firmwareVersion": "ColorOS 15 (Android 15)",
+  "firmwareVersion": "ColorOS 16 (Android 16)",
   "verificationStatus": "live_verified",
   "testEnvironment": {
-    "androidVersion": "15",
-    "kernelVersion": "6.6.x-android15",
+    "androidVersion": "16",
+    "kernelVersion": "6.6.x-android16",
     "rootMethod": "KernelSU",
-    "probeTool": "Headless NDK C++17 camera2ndk probe executed via su 1000"
+    "probeTool": "cam2_oc_bench (headless camera2ndk executed via su 1000)"
   },
   "cameras": [
     {
@@ -25,19 +25,19 @@
       "csiPhy": "4-lane D-PHY 10-bit",
       "stockMaxFps": 30,
       "retailSpecMaxFps": 30,
-      "notes": "Single rear 13MP sensor; analog gain unlocked to 31x and long exposure to ~3.95s"
+      "notes": "13MP rear sensor; production v1.1 unlocks 32x analog gain (+2x digital = ISO 6400), 4.000s verified long exposure (30s build cap), VT 120->168 MHz, D-PHY 1324.8->1843.2 Mbps/lane"
     },
     {
       "cameraId": "1",
       "facing": "front",
       "role": "front",
-      "sensorModel": "SmartSens SC080CS",
+      "sensorModel": "SmartSens SC820CS",
       "chipId": "0xD154",
       "nativeResolution": "3264x2448",
       "csiPhy": "4-lane D-PHY 10-bit",
       "stockMaxFps": 30,
       "retailSpecMaxFps": 30,
-      "notes": "8MP front sensor; native long edge 3264 < 3840 (4K hardware not_applicable); analog gain optimal at 16x GBW limit"
+      "notes": "8MP front sensor; native long edge 3264 < 3840 (4K hardware not_applicable); VT 132->192 MHz, D-PHY 660->1320 Mbps/lane, 16x analog gain callback cap (+4x digital = ISO 6400)"
     }
   ]
 }

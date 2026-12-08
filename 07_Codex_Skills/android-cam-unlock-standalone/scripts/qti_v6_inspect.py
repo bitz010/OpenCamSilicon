@@ -15,6 +15,7 @@ from collections import Counter
 from functools import lru_cache
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -407,12 +408,21 @@ def main() -> int:
     all_ok = True
     for path in args.files:
         try:
-            if args.write_fixed_crc and args.write_fixed_crc.resolve() == path.resolve():
-                raise ValueError("--write-fixed-crc must write to a new path, never overwrite stock input in place")
+            if args.write_fixed_crc:
+                same_target = args.write_fixed_crc.resolve() == path.resolve()
+                if not same_target and args.write_fixed_crc.exists() and path.exists():
+                    try:
+                        same_target = os.path.samefile(args.write_fixed_crc, path)
+                    except OSError:
+                        same_target = False
+                if same_target:
+                    raise ValueError("--write-fixed-crc must write to a new path, never overwrite stock input in place")
             blob = path.read_bytes()
             b = CamXv6Binary(blob, strict_crc=not (args.allow_bad_crc or args.write_fixed_crc))
             drv = decode_sensor_driver(b)
             if args.write_fixed_crc:
+                if not drv.get("schemaSupported") or drv.get("partialDecode"):
+                    raise ValueError(f"Refusing --write-fixed-crc on unsupported/partial decode ({drv.get('warnings')})")
                 declared = u32(blob, 0x1C)
                 new_crc = camx_crc64(blob[:declared])
                 args.write_fixed_crc.parent.mkdir(parents=True, exist_ok=True)

@@ -34,7 +34,7 @@
 
 ### 1.2 本机最终交付形态（`v2.8` 实机验收汇总）
 
-所有数据均来自设备 `10AD1B16F30010T` 的实机 `dumpsys media.camera`、`raw_pipe` 内核/HAL 日志、`dmesg` 马达驱动日志及 MotionCam Pro 实测截屏：
+所有数据均来自设备 `[REDACTED_ADB_SERIAL]` 的实机 `dumpsys media.camera`、`raw_pipe` 内核/HAL 日志、`dmesg` 马达驱动日志及 MotionCam Pro 实测截屏：
 
 | Camera ID | 角色与通道定位 | 底层物理传感器 | 驱动 `scenario` / 模式 | Camera2 `RAW_SENSOR` | 实测预览帧率 | CFA / 有效位深 / 白电平 | ISO 范围 | 对焦实测结果 |
 |---:|---|---|---|---|---|---|---|---|
@@ -184,7 +184,7 @@
 
 ### 4.1 传感器模式选择：为什么选 `mode 9 (custom5)` 而不是 `mode 13 (custom9)`
 
-盘点内核驱动 `imgsensor.ko` 中 4 颗传感器的静态模式表（详见 [all-lens-sensor-inventory.md](../../analysis-20261117/all-lens-sensor-inventory.md)）：
+盘点内核驱动 `imgsensor.ko` 中 4 颗传感器的静态模式表（详见 all-lens-sensor-inventory.md）：
 
 | 传感器 | `mode 9 (custom5)` | `mode 13 (custom9)` | 选择结论 |
 |---|---|---|---|

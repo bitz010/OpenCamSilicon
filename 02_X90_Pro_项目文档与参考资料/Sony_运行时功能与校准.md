@@ -12,12 +12,12 @@
 
 ## 1. 从注册入口定位回调
 
-原厂文件为 AArch64 小端 ET_REL，791,984 字节，SHA-256 为 `ca0c770784ece2e76354a7d4333edf71a86500d115f3f0134bbd93de74750c64`。下文数值使用**节内偏移**。本文涉及的 `.text`、`.rodata`、`.data` 文件起点分别为 `0x25000`、`0x15dc0`、`0x1360`。例如 IMX989 测试图函数体可在文件 `0x51e58` 找到。[原厂 imgsensor.ko](../../analysis-20261117/firmware-snapshot/vendor_dlkm/lib/modules/imgsensor.ko) · [基础 BTF](../../analysis-20261117/kernel-vmlinux.btf) · [已有离线解析器](../../analysis-20261117/all-lens-sensor-inventory.py)
+原厂文件为 AArch64 小端 ET_REL，791,984 字节，SHA-256 为 `ca0c770784ece2e76354a7d4333edf71a86500d115f3f0134bbd93de74750c64`。下文数值使用**节内偏移**。本文涉及的 `.text`、`.rodata`、`.data` 文件起点分别为 `0x25000`、`0x15dc0`、`0x1360`。例如 IMX989 测试图函数体可在文件 `0x51e58` 找到。原厂 imgsensor.ko · 基础 BTF · 已有离线解析器
 
 1. `imgsensor_subdrvs` 位于 `.rodata+0xb6f8`，4 个 ABS64 指针中前三项指向 Sony。按 entry 的 `ops` 跟到 `init_ctx`。实际函数中 `ADRP/ADD` 的重定位指向本芯片 `static_ctx`，`memcpy(ctx+0x578, static_ctx, 0x188)` 后调用 `subdrv_ctx_init`。
 2. 在该 392 字节静态上下文取 `list@0x168` 和 `list_len@0x170`。BTF 类型 `subdrv_feature_control` 长 16 字节，`feature_id@0`、`func@8`。ID 名由本模块的 `ACDK_SENSOR_FEATURE_ENUM` 解出。
 3. 在 `.data` 表项的 `+8` 解析 `R_AARCH64_ABS64` 到 CFI 跳板，再取跳板 **+4** 的 `R_AARCH64_JUMP26` 到函数体。CFI 符号声明长度可跨相邻槽位，不能用整段范围确定归属。RELA 节的目标节按 `sh_info` 识别。
-4. 三颗的 `ops.feature_control` 都指向 `common_feature_control`（`.text+0x16fbc`）。`+0x58…+0xc0` 优先按长度扫描私表并调用 `func(ctx, para, len)`，未命中才进公共跳表。公共表以 ID 3002 为基数，目标为 `0x170a8 + s32(.rodata[0xae18 + 4*(id-3002)])`，适用范围 3002…3159。公共收尾可返回 0，调用返回值不能证明发生了总线写入。[注册链和场景清单](../../analysis-20261117/all-lens-sensor-inventory.json) · [已核对的公共 setter 分支](../../analysis-20261117/imgsensor-remaining-setters.md)
+4. 三颗的 `ops.feature_control` 都指向 `common_feature_control`（`.text+0x16fbc`）。`+0x58…+0xc0` 优先按长度扫描私表并调用 `func(ctx, para, len)`，未命中才进公共跳表。公共表以 ID 3002 为基数，目标为 `0x170a8 + s32(.rodata[0xae18 + 4*(id-3002)])`，适用范围 3002…3159。公共收尾可返回 0，调用返回值不能证明发生了总线写入。注册链和场景清单 · 已核对的公共 setter 分支
 
 | 芯片 | entry @ .rodata | ops @ .data | init_ctx @ .text | static_ctx @ .rodata | feature 表 @ .data |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@
 | `s_gph` → `set_group_hold` `0x2cc34` | 缓冲 `0x0104` 与布尔 1/0，缓冲逼满时先提交，fast 状态有跳过入队的分支。 | 模拟空缓冲、接近满和 fast 三种状态，检查 hold 的成对提交以及曝光、增益的相对顺序。 |
 | `s_cali` → `set_sensor_cali` `0x2cd04` | QSC 支持标志、预加载指针、大小和目标地址有效时，用 `adaptor_i2c_wr_seq_p8` 写 3072 B 到 `0x1000`，随后 `0x3206=1`。未看到对块写返回值的成功检查。 | 在模拟 EEPROM 中给首尾字节不同值，核对 `0x1000…0x1bff` 连续和使能写。空缓冲应无写。注入块写失败时单独记录是否随后仍发使能。 |
 
-**场景与帧时序。** `seamless_switch_group` 的 1 组为 2↔15，2 组为 5↔16，3 组为 0↔13。对应目标切换表长度按顺序为 46/38、50/42、50/46 个 u16，每对 u16 表示一条地址/值。`3146` 的扩帧标志会被消费，缺标志分支可记日志并继续检查。切换时 `0x0104=1`，可向缓冲加入 `0x3010=2`，再发目标表。AE 非空时复制 `0xb8` 字节，按目标 HDR 枚举走单曝光或多曝光分支。PRSH 支路（`+0x5c4…+0x620`）比较计算值与曝光值加 `0x48`，满足条件时写 `0x3056=1` 和 `0x3058/0x305a` 的高、低段。释放 hold 并记录参考 SOF 后，由本片 vsync 回调清理。验证时应分别记录入队、实际总线提交和 SOF；静态顺序不能确定图像在哪一帧稳定。[原厂切换函数反汇编](../../analysis-20261117/camera-seamless-output-followup/imx989pd2242_seamless_switch.asm) · [分组和帧描述符](../../analysis-20261117/all-lens-sensor-inventory.json)
+**场景与帧时序。** `seamless_switch_group` 的 1 组为 2↔15，2 组为 5↔16，3 组为 0↔13。对应目标切换表长度按顺序为 46/38、50/42、50/46 个 u16，每对 u16 表示一条地址/值。`3146` 的扩帧标志会被消费，缺标志分支可记日志并继续检查。切换时 `0x0104=1`，可向缓冲加入 `0x3010=2`，再发目标表。AE 非空时复制 `0xb8` 字节，按目标 HDR 枚举走单曝光或多曝光分支。PRSH 支路（`+0x5c4…+0x620`）比较计算值与曝光值加 `0x48`，满足条件时写 `0x3056=1` 和 `0x3058/0x305a` 的高、低段。释放 hold 并记录参考 SOF 后，由本片 vsync 回调清理。验证时应分别记录入队、实际总线提交和 SOF；静态顺序不能确定图像在哪一帧稳定。原厂切换函数反汇编 · 分组和帧描述符
 
 **PDAF、镜像与校准。** `pdaf_type=7`（CAMSV_QPD）。仅 scenario 9 能力为 0 且无 PDAF 描述符；其余 20 项有 `pdaf_cap=1` 和 DT `0x30`。15/16/19 同时列 VC0 和 VC1 的 PDAF 项。移植时按场景选择普通、`_2bining`、`_fullsize`、`_shdr` 四种 PD 信息对象。默认镜像 0。校准静态表 `eeprom_info` 位于 `.data+0x8b0`，仅 QSC 启用，源写地址 `0xa0`，EEPROM 地址 `0x1a3a…0x2639`。本片没有 PDC、LRC、XTALK 应用项或 DPC 私有 handler。原厂不提供逐通道测试图数据设置，详见第 7 节。
 
@@ -82,7 +82,7 @@
 
 **QSC 和 LRC 的地址。** `eeprom_info.827` 在 `.data+0x7cd8`，该项写地址 `0xac`。QSC 从 EEPROM `0x9a0b…0xa30a` 读 2304 B，写 sensor `0xc200…0xcaff`。LRC 从 EEPROM `0xa31b…0xa49a` 读 384 B，前 192 B 写 sensor `0x7e00…0x7ebf`，后 192 B 写 `0x7f00…0x7fbf`。两段目标间有空洞。PDC 与 XTALK 标志均为 0。验证以整块长度、首尾值和两半的独立摘要为准。
 
-**场景差异。** 唯一 seamless 组 1 为 scenario 0、12、13，切换表长依次 58、56、54 个 u16。`pdaf_type=2`（CAMSV），9 和 13 无 PDAF 能力和描述符。其余 12 个场景带 `VC0/DT 0x30`，12 使用 `imgsensor_pd_info_fullsize.849`，其他带 PD 的场景用 `imgsensor_pd_info.843`。从 12 切到 13 时，要同时验证 PD 流消失和主图继续。默认镜像 3。本片无 3149 或 DPC 私有 handler。[场景、VC 与尺寸](../../analysis-20261117/all-lens-sensor-inventory.json)
+**场景差异。** 唯一 seamless 组 1 为 scenario 0、12、13，切换表长依次 58、56、54 个 u16。`pdaf_type=2`（CAMSV），9 和 13 无 PDAF 能力和描述符。其余 12 个场景带 `VC0/DT 0x30`，12 使用 `imgsensor_pd_info_fullsize.849`，其他带 PD 的场景用 `imgsensor_pd_info.843`。从 12 切到 13 时，要同时验证 PD 流消失和主图继续。默认镜像 3。本片无 3149 或 DPC 私有 handler。场景、VC 与尺寸
 
 ## 4. IMX663（9 个自定义槽位）
 
@@ -98,7 +98,7 @@
 | `g_gain2reg` → `get_gain2reg.871` `0x2eb5c` | 本片反汇编为 `1024 − floor(1048576 / gain)`。 | 1×、4×、8× 依次为 `0000、0300、0380`，本片上限与 758 分开测。 |
 | `s_gph` → `set_group_hold.872` `0x2eb78` | 将 `0x0104` 和布尔值写入公共 I²C 缓冲，保留容量与 fast 条件。 | 核对开启、关闭、近满提交和 fast 跳过四种路径，防止在移植中多发或漏发 release。 |
 
-**PDAF。** `pdaf_type=5`（CAMSV_DUALPD）。20/20 个场景设 `pdaf_cap=1` 且都有 PD 信息指针；scenario 6 使用 `imgsensor_pd_info_two`，其他 19 项使用 `imgsensor_pd_info.876`。仅 14 个场景有 `VC0/DT 0x30` 的 PDAF 描述符。**1、3、4、7、8、9** 六项缺少该描述符。验收时先查询能力与 PD 几何，再按实际 scenario 检查接收端可订阅的 VC/DT。第一项通过不能替代第二项。[逐场景帧描述符](../../analysis-20261117/all-lens-sensor-inventory.json)
+**PDAF。** `pdaf_type=5`（CAMSV_DUALPD）。20/20 个场景设 `pdaf_cap=1` 且都有 PD 信息指针；scenario 6 使用 `imgsensor_pd_info_two`，其他 19 项使用 `imgsensor_pd_info.876`。仅 14 个场景有 `VC0/DT 0x30` 的 PDAF 描述符。**1、3、4、7、8、9** 六项缺少该描述符。验收时先查询能力与 PD 几何，再按实际 scenario 检查接收端可订阅的 VC/DT。第一项通过不能替代第二项。逐场景帧描述符
 
 **seamless、AWB 与校准。** `seamless_switch_support=1`，但 20 项的组号、切换表指针、长度均为零，3142 无私表项，`vsync_notify.865` 只记日志。同组查询无候选时公共函数回填 `0xff`。移植验证应得到空候选，不能承诺能切换。3085 无私表项，公共分支直接收尾，`ops.write_wb_gain=NULL` 且四个 WB 寄存器字段全零。默认镜像 0。`eeprom_num=0`、`g_cali=s_cali=NULL`，未建立本片 QSC/PDC/LRC/XTALK 写入或 DPC 控制。vivo OTP 读取、ISP 白平衡和 sensor 侧写入是不同阶段，本片 OTP 目录仍可单独移植。
 
@@ -118,7 +118,7 @@
 | `reg_addr_auto_extend` | 0 | 0 | `0350` |
 | 镜像寄存器 / 模式控制后的默认值 | `0101` / 0 | `0101` / 3 | `0101` / 0 |
 
-三颗 `reg_addr_frame_length` 均以 `0340/0341` 为高低字节，长曝光支持标志均为 1。`ae_effective_frame` 和 `frame_time_delay_frame` 均为 2。三颗静态 `dig_gain_min/max/step` 和数字增益寄存器数组均为零。989 的测试图 handler 可直接动 `020e`，其专用途径不能作通用多路数字增益已经接通的证据。每芯的模拟增益查询表均长 4040 B，1010 个 u32，尾值均为 65536；758 和 663 的有效上限仍分别为 32768 和 8192。989 的 9、11、12、13、17 场景另声明最大增益 16384；758 的 9、12、13 为 8192。接收端应测试查询上限、输入裁剪、写码和回算四项。[原厂增益写函数反汇编](../../analysis-20261117/pd2242-gain-writers.disasm.txt) · [静态上下文字段布局](../../analysis-20261117/pd2242-camera-btf-types.json)
+三颗 `reg_addr_frame_length` 均以 `0340/0341` 为高低字节，长曝光支持标志均为 1。`ae_effective_frame` 和 `frame_time_delay_frame` 均为 2。三颗静态 `dig_gain_min/max/step` 和数字增益寄存器数组均为零。989 的测试图 handler 可直接动 `020e`，其专用途径不能作通用多路数字增益已经接通的证据。每芯的模拟增益查询表均长 4040 B，1010 个 u32，尾值均为 65536；758 和 663 的有效上限仍分别为 32768 和 8192。989 的 9、11、12、13、17 场景另声明最大增益 16384；758 的 9、12、13 为 8192。接收端应测试查询上限、输入裁剪、写码和回算四项。原厂增益写函数反汇编 · 静态上下文字段布局
 
 `common_control+0x2b4…0x2bc` 取 `s_ctx.mirror` 再调 `set_mirror_flip`（`.text+0xfd58`）。在三芯采用的配置中，该函数读 `0101`，保留 bit7…2，按 0/1/2/3 合入低两位。模拟初值 `0xac` 时，989/758/663 默认结果依次应为 `ac/af/ac`。除寄存器值外，还应核对相应场景的 CFA、图像方位和 PDAF 位置。此处确认了模式控制时应用默认镜像；外部任意改变方向所需的独立私有 feature 未在三表中注册。
 
@@ -132,17 +132,17 @@
 | 读错误 | 直接返回 `0x0fffffff`；无 client 亦可走此支路 | 先置 `r=0xff`，再按上行折算为 0 |
 | 可定位的指令 | `.text+0x2cb74` 的指令字 `321c5e88` 为 `orr w8,w20,#0xffffff0`；`0x2cb9c` 装入 `0x0fffffff` | 两个实体分别在 `+0x3c`、`+0x8c` 装入 I²C 地址字节，`+0x104…+0x114` 选择返回值 |
 
-989 的高段按机器码计算，例如 `r=0xe3` 得 `0x0ffffff3`。其物理温度解释未知。758 和 663 的 0 同时可能来自正常原始零值、高半区或失败。本地 MTK IMX989 参考 C 文件使用 85/−20 的另一套阈值。三芯的验收向量均以对应固件函数为准。[原厂模块](../../analysis-20261117/firmware-snapshot/vendor_dlkm/lib/modules/imgsensor.ko) · [仅供对照的 IMX989 源码](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c)
+989 的高段按机器码计算，例如 `r=0xe3` 得 `0x0ffffff3`。其物理温度解释未知。758 和 663 的 0 同时可能来自正常原始零值、高半区或失败。本地 MTK IMX989 参考 C 文件使用 85/−20 的另一套阈值。三芯的验收向量均以对应固件函数为准。原厂模块 · 仅供对照的 IMX989 源码
 
 ### 白平衡和帧同步
 
 - **白平衡。** 989/758 实际注册 `adaptor_vivo_store_wb_gain → adaptor_vivo_write_wb_gain`。示例输入 `Gr,R,B,Gb=(512,768,1024,1280)`，预期四笔 16 位写为 `0b8e=0100、0b90=0180、0b92=0200、0b94=0280`。写函数按槽位跳过地址 0；若两个绿色地址相同，代码先对两个已右移的绿色值取均值。989/758 的四个地址彼此不同。663 的同一请求在本模块无自定义 writer。OTP 的 AWB 目录也不构成实时 AWB 写入。
 - **帧同步。** 三颗 `ops.update_sof_cnt` 都指向 `common_update_sof_cnt`（`.text+0x17bdc`），`+0x40` 更新 `ctx.sof_cnt`。三颗自己的 vsync 行为分别是清两个寄存器、清一个、只记日志。模块另有 `notify_fsync_mgr_vsync`、`notify_fsync_mgr_set_shutter`、`cb_fsync_mgr_set_framelength` 等框架函数。移植时分别记录帧号、帧长请求、实际提交和清 fast 的帧。三颗私表里都无硬件同步主从配置；3117/3118/3119 在原厂公共跳表都指向 `.text+0x177bc`。外同步引脚、电平、主从能力和多机相位误差仍未知。
-- **PDAF。** 3087/3090 分别查询模式 PD 信息及能力；3094 的 `set_pdaf`（`.text+0x1598c`）写 `ctx.pdaf_mode`。3102/3103 可走读/写调用者指定的寄存器对；3088 的 PDAF DATA 在本样本公共分派直接收尾。移植时分别比对几何结构、VC、DT、尺寸和真正收到的辅助流。三芯的 55 个场景中，52 项有能力声明，46 项带标记为 PDAF 的描述符，共 49 条描述符。[逐场景证据](../../analysis-20261117/all-lens-sensor-inventory.json) · [原厂 PDAF setter 边界](../../analysis-20261117/imgsensor-remaining-setters.md)
+- **PDAF。** 3087/3090 分别查询模式 PD 信息及能力；3094 的 `set_pdaf`（`.text+0x1598c`）写 `ctx.pdaf_mode`。3102/3103 可走读/写调用者指定的寄存器对；3088 的 PDAF DATA 在本样本公共分派直接收尾。移植时分别比对几何结构、VC、DT、尺寸和真正收到的辅助流。三芯的 55 个场景中，52 项有能力声明，46 项带标记为 PDAF 的描述符，共 49 条描述符。逐场景证据 · 原厂 PDAF setter 边界
 
 ## 6. 两种校准接口与数据来源
 
-**通用预读、芯片专用写入。** 三芯的 `g_cali` 均为 NULL。Feature 3148 经 `preload_eeprom_data`（`.text+0x15ac4`）先回填入口时的 `is_read_preload_eeprom`，需要读取时走 `read_sensor_Cali`（`0x104b8`）。它按当前 `eeprom_index` 和 104 字节描述项取支持标志、长度、源地址与缓存。989/758 各有一项，初始 `qsc_table`、`lrc_table` 以及各 preload 指针为空；有该项且无内置表时可从 EEPROM 逐字节读取。已有缓存时可复用。`common_open`（`0x167a8`）调用 `sensor_init` 后经 `ctx+0x640` 调 `s_cali`。要移植这条链，应先准备本模组数据，再允许 open 后的块写。用 mock 单独记录第一次预读、重复预读、缺缓冲和失败读；缓存标志和“已写”日志不能单独证明字节有效。两份描述的 `header_id`、`addr_header_id` 在本样本都为 0，参考源码中 `0x010b00ff@0x000b` 的配置不能沿用。[原厂 KO](../../analysis-20261117/firmware-snapshot/vendor_dlkm/lib/modules/imgsensor.ko) · [参考 EEPROM 表](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c)
+**通用预读、芯片专用写入。** 三芯的 `g_cali` 均为 NULL。Feature 3148 经 `preload_eeprom_data`（`.text+0x15ac4`）先回填入口时的 `is_read_preload_eeprom`，需要读取时走 `read_sensor_Cali`（`0x104b8`）。它按当前 `eeprom_index` 和 104 字节描述项取支持标志、长度、源地址与缓存。989/758 各有一项，初始 `qsc_table`、`lrc_table` 以及各 preload 指针为空；有该项且无内置表时可从 EEPROM 逐字节读取。已有缓存时可复用。`common_open`（`0x167a8`）调用 `sensor_init` 后经 `ctx+0x640` 调 `s_cali`。要移植这条链，应先准备本模组数据，再允许 open 后的块写。用 mock 单独记录第一次预读、重复预读、缺缓冲和失败读；缓存标志和“已写”日志不能单独证明字节有效。两份描述的 `header_id`、`addr_header_id` 在本样本都为 0，参考源码中 `0x010b00ff@0x000b` 的配置不能沿用。原厂 KO · 参考 EEPROM 表
 
 **vivo 模组 OTP 目录。** 三颗的 `get_sensor_tableinfo` 分别返回 387 B 的 `IMGSENSOR_SENSOR_TABLEINFO`，由 369 B 的 `sensorOtpInfo` 和 18 B 的 `sensorRawInfo` 组成。`imgsensor_probe` 在 `.text+0x33f8` 间接调用该回调（实体内 `+0x71c`），随后取 `psensor_tableInfo` 并调用外部 `find_OTP_by_idx`。条件路径有四个 `otp_read` 调用点。`otp_read`（`0x7098`）按设备传入的写地址右移 1，以 16 位子地址、单次至多 `0xfd` 字节读取。`g_sensor_tableinfo`（`0xd050`）可复制整张描述表。上述链说明有读取途径；三份文件中的 `otpData` 初始为空，外部供应的数据、每块 checksum 算法与单颗模组实测值未知。
 
@@ -172,7 +172,7 @@
 | 其他校准与控制 | 3030 通用校准、3116 LSC 下发表均到原厂公共收尾 `0x177bc`，三颗未覆盖。3085 在 663 也到此处。三颗的 `ops.power_on / power_off / set_shutter_and_gain / FineIntegrationExpToLineCount / LineCountToExposure` 均为空；989/758 的 `pre_stream_off` 为空。 | 保留目标 ABI 的空槽。框架上电、通用 AE、OTP 目录、ISP 处理仍应按各自路径核查。 |
 | 其余共用 ops | 三芯共用的非空槽见本表下方。差异化的 `get_id/init_ctx/vsync_notify/get_sensor_tableinfo/pre_stream_off/calculate_shutter_and_gain/write_wb_gain` 均已在分芯表内列出。 | 可依第 8 节重放所有 ops 指针。把有符号、已注册、执行有硬件动作三者分别验收。 |
 
-三芯相同的非空 ops 为 `common_open`、`common_get_info`、`common_get_resolution`、`common_feature_control`、`common_control`、`common_close`、`common_get_frame_desc`、`common_get_temp`、`common_update_sof_cnt`、`common_get_csi_param`。758/663 另共用 `common_get_imgsensor_id`。公开参考仅用于说明分歧，以上注册与原厂公共分支均由目标 KO 单独解得。[MTK IMX989 参考传感器源码](../../analysis-20261117/reference/mtk/imx989mipiraw_Sensor.c) · [参考公共层](../../analysis-20261117/reference/mtk/adaptor-subdrv-ctrl.c) · [目标固件 BTF 与模式索引](../../analysis-20261117/all-lens-sensor-inventory.json)
+三芯相同的非空 ops 为 `common_open`、`common_get_info`、`common_get_resolution`、`common_feature_control`、`common_control`、`common_close`、`common_get_frame_desc`、`common_get_temp`、`common_update_sof_cnt`、`common_get_csi_param`。758/663 另共用 `common_get_imgsensor_id`。公开参考仅用于说明分歧，以上注册与原厂公共分支均由目标 KO 单独解得。MTK IMX989 参考传感器源码 · 参考公共层 · 目标固件 BTF 与模式索引
 
 
 ## 8. 离线复算与独立自检

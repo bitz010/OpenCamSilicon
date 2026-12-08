@@ -42,17 +42,17 @@
   "schemaVersion": 1,
   "brand": "OnePlus",
   "model": "Pad 3 Pro",
-  "codename": "OPD2415",
+  "codename": "PLK110 / OP611FL1 / OPD2513",
   "socVendor": "Qualcomm",
   "soc": "SM8850",
   "halStack": "Qualcomm CamX v6 / CHI",
-  "firmwareVersion": "ColorOS 15 / Android 15 (exact build redacted if private, keep version tag)",
+  "firmwareVersion": "ColorOS 16 (Android 16)",
   "verificationStatus": "live_verified",
   "testEnvironment": {
-    "androidVersion": "15",
-    "kernelVersion": "6.6.x-android15",
+    "androidVersion": "16",
+    "kernelVersion": "6.6.x-android16",
     "rootMethod": "KernelSU",
-    "probeTool": "cam2_oc_bench / headless camera2ndk (su 1000)"
+    "probeTool": "cam2_oc_bench (headless camera2ndk via su 1000)"
   },
   "cameras": [
     {
@@ -89,35 +89,35 @@
   "verificationEvidence": {
     "onOffReversibleVerified": true,
     "pixelPurityChecked": true,
-    "summary": "2160 RAW16 frames verified across rear+front modes with 0 drops and clean Bayer stats"
+    "summary": "480 v1.0 acceptance frames (120 RAW + 360 YUV) + 100 v1.1 16:9 RAW16 frames verified with 0 drops and clean pixel purity"
   },
   "modes": [
     {
       "cameraId": "0",
-      "modeId": "rear_full_4x3_raw",
+      "modeId": "rear_m0_full_4x3_raw",
       "tier": "full_res",
       "path": "raw",
       "readoutGroup": "full_1x1",
       "width": 4160,
       "height": 3120,
-      "fll": 3240,
-      "llp": 2160,
+      "fll": 3200,
+      "llp": 1250,
       "nativeBitDepth": "RAW10",
       "dcg": false,
       "isz": false,
       "stockFps": 30.0,
       "retailSpecFps": 30.0,
-      "achievedFps": 41.01,
+      "achievedFps": 42.0,
       "verificationStatus": "live_verified",
-      "notes": "VT/OP decoupled pure blanking OC"
+      "notes": "VT 120->168 MHz + FLL=3200/LLP=1250"
     }
   ],
   "overclockWalls": [
     {
       "cameraId": "0",
-      "lastCleanPoint": "41.01 fps @ 4160x3120",
-      "firstHardwareWall": "45 fps PGA GBW cliff / frame corruption",
-      "productionTarget": "41.01 fps"
+      "lastCleanPoint": "42.00 fps @ 4160x3120 (VT=168 MHz)",
+      "firstHardwareWall": "Further VT/blanking tightening hits PGA GBW pixel-purity cliff",
+      "productionTarget": "42.00 fps"
     }
   ]
 }
@@ -125,10 +125,11 @@
 
 **核心物理与防作弊校验**：
 - 任意模式若标为 `live_verified`，则：
-  - `achievedFps` 不得低于 `max(retailSpecFps, stockFps)`（允许 0.5 fps 浮点测量误差）；
+  - `achievedFps` 不得低于 `max(retailSpecFps, stockFps)`（允许 0.5 fps 浮点测量误差）；草稿（`unverified_draft`）或离线候选（`offline_candidate`）允许将尚未实测的 `fll`/`llp`/`stockFps`/`achievedFps` 填为 `null`；
+  - `mode.cameraId` 与 `overclockWalls[].cameraId` 必须属于 `device.json` 已声明的镜头 ID；
   - `tier == "4k"` 时长边必须 `>= 3840`，`tier == "8k"` 时长边必须 `>= 7000`；
-  - 若 `dcg == true` 或 `nativeBitDepth` 声称 `12-bit`/`14-bit`/`16-bit`/`DCG16`，必须附带非空 `nativeBitDepthEvidence`（严禁仅凭 Android `RAW16` 容器宣称原生高比特）；
-  - 顶层 `verificationStatus == "live_verified"` 时，`verificationEvidence.onOffReversibleVerified` 与 `pixelPurityChecked` 必须为 `true`，且若存在超频提升（`achievedFps > stockFps`）则 `overclockWalls` 必须非空。
+  - 若 `dcg == true` 或 `nativeBitDepth` 声称 `12-bit`/`14-bit`/`16-bit`/`DCG16`/`RAW16`，必须附带包含直方图/ADC/寄存器/LBIT 实证的 `nativeBitDepthEvidence`（严禁仅凭 Android `RAW16` 容器宣称原生高比特）；
+  - 顶层 `verificationStatus == "live_verified"` 时，至少包含 1 个 `live_verified` 模式，`verificationEvidence.onOffReversibleVerified` 与 `pixelPurityChecked` 必须为 `true`，且若存在超频提升（`achievedFps > stockFps`）则 `overclockWalls` 必须非空。
 
 ---
 

@@ -88,7 +88,8 @@ Verify: `& <PYTHON> <SKILL_DIR>/scripts/audit_gate.py --workspace <WS> --through
 
 ### Checkpoint 4 — Final Package Gate + Built-In 2-Pass Adversarial Audit (`--through package`)
 - `dist/SHA256SUMS` MUST cover the final `.zip` archive AND every file member inside it (`zip:<member>`).
-- `customize.sh` MUST compare stock firmware SHA-256 against expected values and `abort`/`exit 1` on mismatch (printing `sha256sum` alone fails).
+- `customize.sh` MUST exist in the ZIP and compare stock firmware SHA-256 against expected values with `abort`/`exit 1` on mismatch (either directly or by delegating to a bundled helper script that performs the hash comparison + abort).
+- If a Qualcomm module bundles a patched `camera.qcom.core.so`, `04-experiments.json` MUST include `maxRAWSizesSingleVarTest`: `{"executedLive": true, "propertySufficient": false, "providerRestarted": true, "allCameraIdsRestored": true, "snapshots": {"A": "...", "B": "...", "A_RESTORED": "..."}, "evidencePath": "..."}`.
 - `audit_gate.py` executes full CamX v6 decoding on Qualcomm bundled `.bin`s, audits every `.sh` inside the ZIP (including conditional opt-in `service.sh` for offline candidates, `awk` early-exit `SIGPIPE`, `chcon --reference`, `exec 9>`+`flock`, `\bexec\b` tmpfs, `stop`-before-`umount`, mandatory Qualcomm reversible `maxRAWSizes=55`), AND writes input-hash-bound **`ADVERSARIAL_PASS_1.json`** + **`ADVERSARIAL_PASS_2.json`**!
 Verify:
 `& <PYTHON> <SKILL_DIR>/scripts/audit_gate.py --workspace <WS> --through package --scope <SCOPE> --artifact <WS>/dist/<module>.zip`

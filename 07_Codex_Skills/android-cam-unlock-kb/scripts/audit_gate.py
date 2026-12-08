@@ -164,17 +164,6 @@ def audit_shell_blob(name: str, raw: bytes, platform: str, scope: str, errors: l
             elif umount_m and stop_m.start() > umount_m.start() and not re.search(r"stop_provider|stop_hal", code):
                 notes.append(f"{name}: verify stop_provider runs before umount in all code paths")
 
-    if base == "customize.sh":
-        if not re.search(r"sha256", code, re.IGNORECASE):
-            errors.append(f"{name}: customize.sh missing mandatory stock firmware SHA-256 verification")
-        else:
-            has_cmp = bool(re.search(r"(!=|-ne\b|\bcase\b|\bgrep\b|\[\s*\"?\$)", code))
-            has_abort = bool(re.search(r"\b(abort|exit\s+[1-9]|return\s+[1-9])\b", code))
-            if not (has_cmp and has_abort):
-                errors.append(
-                    f"{name}: customize.sh mentions sha256 without an actual hash comparison + mismatch abort/exit guard"
-                )
-
     return code
 
 
@@ -216,12 +205,17 @@ def main() -> int:
         if not is_num(inv_cnt) or inv_cnt <= 0:
             errors.append("01-baseline.json: inventoryCount must be > 0")
         miss_req = baseline.get("missingRequested")
-        if not isinstance(miss_req, list):
-            pull_sum = baseline.get("pullSummary") or baseline.get("artifactPull")
-            if isinstance(pull_sum, dict):
+        omitted_pull = baseline.get("omittedDueToMaxPull")
+        pull_sum = baseline.get("pulledArtifacts") or baseline.get("pullSummary") or baseline.get("artifactPull")
+        if isinstance(pull_sum, dict):
+            if not isinstance(miss_req, list):
                 miss_req = pull_sum.get("missingRequested")
+            if not isinstance(omitted_pull, list):
+                omitted_pull = pull_sum.get("omittedDueToMaxPull")
         if isinstance(miss_req, list) and len(miss_req) > 0:
             errors.append(f"01-baseline.json: incomplete artifact collection — missingRequested is non-empty ({miss_req[:5]})")
+        if isinstance(omitted_pull, list) and len(omitted_pull) > 0:
+            errors.append(f"01-baseline.json: incomplete artifact collection — omittedDueToMaxPull is non-empty ({omitted_pull[:5]})")
         if platform == "qualcomm" and not baseline.get("maxRAWSizesState"):
             errors.append("01-baseline.json: missing 3-state maxRAWSizesState (UNSET/EMPTY/SET:...)")
 
@@ -463,7 +457,7 @@ def main() -> int:
                     # Native bit-depth vs RAW16 container guard (strict isinstance + path existence check!)
                     nb_raw = m.get("nativeBitDepth")
                     bit_claim = f"{mid} {nb_raw if isinstance(nb_raw, str) else ''}".lower()
-                    if any(tok in bit_claim for tok in ("dcg16", "raw12", "raw14", "12bit", "14bit")):
+                    if any(tok in bit_claim for tok in ("dcg16", "raw12", "raw14", "12bit", "14bit", "12-bit", "14-bit", "16-bit")):
                         if mst != "not_applicable":
                             nb_ev = m.get("nativeBitDepthEvidence")
                             nb_ev_path = m.get("nativeBitDepthEvidencePath")
@@ -638,10 +632,14 @@ def main() -> int:
     zip_has_core_so = False
     artifact_sha = ""
     if target_idx >= STAGES.index("package"):
+        reports_ok = True
         for req_doc in ("CAPABILITY_GAP_AND_DELIVERY.md", "THOUGHT_CHAIN_AND_PITFALLS.md"):
             p = ws / req_doc
             if not p.is_file() or p.stat().st_size < 200:
-                errors.append(f"Missing or trivially empty report: {req_doc}")
+                msg = f"Missing or trivially empty report: {req_doc}"
+                errors.append(msg)
+                pass2_findings.append(msg)
+                reports_ok = False
 
         art_resolved = resolve_evidence(ws, str(args.artifact)) if args.artifact else None
         if not art_resolved:
@@ -650,12 +648,15 @@ def main() -> int:
             artifact_sha = sha256(art_resolved.read_bytes()).hexdigest().lower()
             zip_errors_before = len(errors)
             combined_code = ""
+            customize_code = None
             with zipfile.ZipFile(art_resolved, "r") as zf:
                 names = zf.namelist()
                 if len(names) != len(set(names)):
                     errors.append(f"{args.artifact.name}: duplicate ZIP member names detected")
                 if "module.prop" not in names:
                     errors.append(f"{args.artifact.name}: missing module.prop")
+                if "customize.sh" not in names:
+                    errors.append(f"{args.artifact.name}: missing mandatory customize.sh installer with stock firmware SHA-256 verification")
                 for member in names:
                     if member.startswith("/") or ".." in Path(member).parts:
                         errors.append(f"{args.artifact.name}: unsafe member path {member!r}")
@@ -666,7 +667,10 @@ def main() -> int:
                     low = member.lower()
                     if low.endswith(".sh"):
                         zip_sh_count += 1
-                        combined_code += "\n" + audit_shell_blob(f"zip:{member}", raw, platform, args.scope, errors, notes)
+                        sh_code = audit_shell_blob(f"zip:{member}", raw, platform, args.scope, errors, notes)
+                        combined_code += "\n" + sh_code
+                        if Path(member).name == "customize.sh":
+                            customize_code = sh_code
                     if "camera.qcom.core.so" in low:
                         zip_has_core_so = True
                     if platform == "qualcomm" and "sensormodule" in low and low.endswith(".bin"):
@@ -677,6 +681,20 @@ def main() -> int:
                                 errors.append(f"zip:{member}: CamX v6 full decode failed/partial ({drv.get('warnings')})")
                         except Exception as exc:
                             errors.append(f"zip:{member}: CamX v6 validation FAILED ({exc})")
+
+                if customize_code is not None:
+                    # Accept direct SHA-256 check in customize.sh OR delegation to a bundled helper script that performs SHA-256 comparison + abort
+                    delegates_check = bool(re.search(r"(check[-_]stock|verify[-_]stock|sha256)", customize_code, re.IGNORECASE))
+                    target_blob = customize_code if re.search(r"sha256", customize_code, re.IGNORECASE) else (combined_code if delegates_check else "")
+                    if not target_blob or not re.search(r"sha256", target_blob, re.IGNORECASE):
+                        errors.append("zip:customize.sh: missing mandatory stock firmware SHA-256 verification (direct or delegated)")
+                    else:
+                        has_cmp = bool(re.search(r"(!=|-ne\b|\bcase\b|\bgrep\b|\[\s*\"?\$)", target_blob))
+                        has_abort = bool(re.search(r"\b(abort|exit\s+[1-9]|return\s+[1-9])\b", target_blob))
+                        if not (has_cmp and has_abort):
+                            errors.append(
+                                "zip:customize.sh: mentions sha256 without an actual hash comparison + mismatch abort/exit guard"
+                            )
 
                 if zip_sh_count == 0:
                     errors.append(f"{args.artifact.name}: contains 0 shell scripts")
@@ -755,14 +773,14 @@ def main() -> int:
                 if sha_files and missing_zip_sums:
                     errors.append(f"SHA256SUMS missing zip:<member> entries for {args.artifact.name}: {missing_zip_sums[:6]}")
 
-            d8_ok = not [e for e in errors[zip_errors_before:] if e.startswith("zip:") or "maxRAWSizes" in e or "camera.qcom.core.so" in e]
+            d8_ok = not [e for e in errors[zip_errors_before:] if e.startswith("zip:") or "maxRAWSizes" in e or "camera.qcom.core.so" in e or "customize.sh" in e]
             d9_ok = not [e for e in errors[zip_errors_before:] if "SHA256SUMS" in e or "CamX v6" in e or "module.prop" in e or "duplicate ZIP" in e]
             if len(errors) > zip_errors_before:
                 pass2_findings.extend(errors[zip_errors_before:])
-            d10_ok = (ws / "CAPABILITY_GAP_AND_DELIVERY.md").is_file() and (ws / "THOUGHT_CHAIN_AND_PITFALLS.md").is_file()
+            d10_ok = reports_ok
             scores["D8"] = (10 if d8_ok else 0, f"zip_shell_scripts={zip_sh_count}, core_so={zip_has_core_so}")
             scores["D9"] = (10 if d9_ok else 0, f"artifact={args.artifact.name}, full_manifest_and_bin_ok={d9_ok}")
-            scores["D10"] = (10 if d10_ok else 0, f"reports_present={d10_ok}, scope={args.scope}")
+            scores["D10"] = (10 if d10_ok else 0, f"reports_valid={d10_ok}, scope={args.scope}")
 
     # === STAGE 5: Live Verification + Hardware Walls + Artifact/Capabilities/Experiments Binding ===
     if target_idx >= STAGES.index("live-verified"):
@@ -823,8 +841,15 @@ def main() -> int:
                             pass2_findings.append(msg)
                             continue
                         mfps = mc.get("measuredFps")
-                        if not is_num(mfps) or mfps <= 0 or not resolve_evidence(ws, mc.get("evidencePath")):
+                        mc_ev = resolve_evidence(ws, mc.get("evidencePath"))
+                        if not is_num(mfps) or mfps <= 0 or not mc_ev:
                             msg = f"06-verification.json: invalid measuredFps or evidencePath for {cid}.{mid}"
+                            errors.append(msg)
+                            pass2_findings.append(msg)
+                            continue
+                        mc_txt = mc_ev.read_text(encoding="utf-8", errors="replace")
+                        if not (re.search(r"(fps|hw_fps|dt_p50|frame|captured|ms|ns)", mc_txt, re.IGNORECASE) and re.search(r"\d", mc_txt)):
+                            msg = f"06-verification.json: modeCapture evidence for {cid}.{mid} lacks numeric frame/FPS capture measurements ({mc.get('evidencePath')!r})"
                             errors.append(msg)
                             pass2_findings.append(msg)
                             continue

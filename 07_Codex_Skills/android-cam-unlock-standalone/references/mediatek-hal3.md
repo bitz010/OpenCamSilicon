@@ -24,7 +24,7 @@
    - Verify whether the sensor uses **C-PHY (trio)** or **D-PHY (lane)** on MTK SENINF, and check `mipi_pixel_rate` headroom before raising sensor PLL/OP clocks.
    - For rapid safe iteration before permanent packaging, use a small reversible LKM that patches in-memory `imgsensor` structs and restores original bytes on `rmmod`.
 4. **DCG16 / 12-bit / Full-Pixel Remosaic / ISZ Checks**:
-   - Verify sensor actually outputs 12-bit/14-bit/16-bit unpacked/packed RAW (`DT=0x2B/0x2C/0x2D`) and that MTK P1Node / SENINF / ISP pass-through does not truncate to 10-bit or clamp black level.
+   - Verify sensor actually outputs 12-bit/14-bit/16-bit unpacked/packed RAW (`DT=0x2C/0x2D/0x2E` per MIPI CSI-2 spec; note `0x2B` is RAW10!) and that MTK P1Node / SENINF / ISP pass-through does not truncate to 10-bit or clamp black level.
    - Confirm full-pixel (e.g. 50MP) and 2×/4× In-Sensor Zoom (ISZ) modes match exact active-array crop coordinates and PDAF readout modes.
 5. **Runtime Verification**:
    - Confirm `/proc/$(pidof camerahalserver)/map_files` SHA-256 matches patched `libmtkcam_metastore.so` and HAL `.so` files.
