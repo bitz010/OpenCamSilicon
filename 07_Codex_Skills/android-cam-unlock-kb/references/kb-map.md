@@ -26,13 +26,15 @@
 - MediaTek case archive: `01_通用移植教程\09_实机完整案例_*.md`, `02_X90_Pro_项目文档与参考资料\`, `03_KSU模块与发布包\`.
 - Qualcomm case archive: `01_通用移植教程\10_实机完整案例_*.md`, `06_OnePlus_Pad3Pro_高通平台\`.
 
-## KB Sync Checklist (Stage 6 — New Device / New Release)
-1. Create or update `0N_<DeviceName>_<Platform>\` with subdirs:
-   - `01_固件与传感器快照\`
-   - `02_逆向分析与思维链\`
-   - `03_KSU模块与发布包\`
-   - `04_实机压测与超频数据\`
-2. Update `01_通用移植教程\案例索引.md` with the new device row and key unlocked parameters.
-3. Add a new numbered case study `01_通用移植教程\1N_实机完整案例_<Device>.md`.
-4. Append any newly discovered platform divergences or operational pitfalls to `01_通用移植教程\00_逆向思维链与跨机型排障方法论.md`.
+## KB Sync & Upstream PR Checklist (Stage 6 — New Device / New Release)
+1. Create or update `<KB_ROOT>/devices/<Brand>/<Model>/` following `HARDWARE_DATABASE_SCHEMA.md` with ALL 4 required files:
+   - `device.json`
+   - `capabilities.json`
+   - `unlock-recipe.md`
+   - `thought-chain.md` (**MANDATORY**: reverse-engineering thought chain & pitfalls log!)
+2. Create or update `<KB_ROOT>/hardware-database/<SoC_Vendor>/<SoC>/README.md` with SoC-level platform notes and link the new device.
+3. Update `01_通用移植教程/案例索引.md` with the new device row and key unlocked parameters, and append newly discovered platform divergences or pitfalls to `01_通用移植教程/00_逆向思维链与跨机型排障方法论.md`.
+4. Validate before committing or opening an upstream Pull Request:
+   - `python scripts/validate_hardware_db.py`
+   - `python 07_Codex_Skills/tests/test_skill_tools.py`
 5. Keep ALL temporary scratch workspaces, raw `.mcraw`/`.raw` captures, and proprietary OEM binaries outside the KB repository (e.g. `<WORK_DRIVE>/tmp_cam_work/`) and clean them up after syncing.

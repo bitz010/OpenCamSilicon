@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "brand": "vivo",
+  "model": "X90 Pro",
+  "codename": "PD2242 / V2242A",
+  "socVendor": "MediaTek",
+  "soc": "MT6985",
+  "halStack": "MediaTek HAL3 + V4L2 imgsensor",
+  "firmwareVersion": "OriginOS / Android (MT6985)",
+  "verificationStatus": "live_verified",
+  "testEnvironment": {
+    "androidVersion": "14/15",
+    "kernelVersion": "5.15.x-android13",
+    "rootMethod": "KernelSU",
+    "probeTool": "cam2_oc_bench (camera2ndk) + MotionCam Pro + mcpro24fps"
+  },
+  "cameras": [
+    {
+      "cameraId": "0",
+      "facing": "back",
+      "role": "main",
+      "sensorModel": "Sony IMX989",
+      "chipId": "0x0989",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "1-inch 50MP Quad-Bayer sensor; supports 50MP remosaic, 1.4x/2x ISZ, true 14-bit DCG16, 4K+ 120fps, 4:3 Open-Gate 60/80fps"
+    },
+    {
+      "cameraId": "2",
+      "facing": "back",
+      "role": "telephoto",
+      "sensorModel": "Sony IMX758",
+      "chipId": "0x0758",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "50mm 2x optical portrait telephoto; 50MP + 4x ISZ unlocked; retail 4K60 headroom noted in thought-chain.md"
+    },
+    {
+      "cameraId": "3",
+      "facing": "back",
+      "role": "ultrawide",
+      "sensorModel": "Sony IMX663",
+      "chipId": "0x0663",
+      "nativeResolution": "4032x3024",
+      "csiPhy": "3-trio C-PHY",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "17mm 0.6x ultrawide; 1080p60 + RAW60 unlocked; retail 4K60 headroom noted in thought-chain.md"
+    },
+    {
+      "cameraId": "1",
+      "facing": "front",
+      "role": "front",
+      "sensorModel": "Samsung S5KGD2",
+      "chipId": "0x0842",
+      "nativeResolution": "6528x4896",
+      "csiPhy": "4-lane D-PHY",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "32MP front sensor; 3264x1836@60fps & 32MP full-res RAW unlocked"
+    }
+  ]
+}

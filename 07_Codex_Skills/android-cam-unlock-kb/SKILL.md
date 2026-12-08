@@ -72,5 +72,13 @@ Align EVERY logical & physical lens against BOTH **Retail Spec Floor** (never sh
 ### Stage 5 — Live Verification + Mandatory 2-Pass Adversarial Gate (`--through live-verified`)
 Verify live `on -> status -> off -> status -> on`, wait for all Camera2 IDs to re-register after provider restart, check `/proc/<pid>/map_files` SHA-256, per-mode live RAW & Video HFR captures, and real `overclockWalls`, write `06-verification.json` bound to `artifactSha256` + `capabilitiesSha256` + `experimentsSha256`, and pass `audit_gate.py --through live-verified --scope live-deploy --artifact <WS>/dist/<module>.zip` (`ADVERSARIAL_PASS_1.json` + `ADVERSARIAL_PASS_2.json` both `PASS`).
 
-### Stage 6 — Knowledge Base Sync (New Devices / New Releases)
-When onboarding a new device or cutting a new verified release, sync deliverables into `<KB_ROOT>` following `references/kb-map.md` (device folder, `案例索引.md`, new numbered case study, and new pitfalls in `00_逆向思维链与跨机型排障方法论.md`). Keep scratch workspaces and raw/OEM binary dumps outside the KB repository.
+### Stage 6 — Upstream Community Hardware DB Sync (PR-Ready Bundle + Mandatory Thought Chain)
+When onboarding a new device or cutting a new verified release, sync deliverables into `<KB_ROOT>` following `references/kb-map.md`:
+1. Generate/update the community PR-ready device folder `<KB_ROOT>/devices/<Brand>/<Model>/` containing ALL 4 required files:
+   - `device.json` (camera IDs, sensors, firmware build, `testEnvironment`, honest `verificationStatus`)
+   - `capabilities.json` (per-mode FPS/resolution/bit-depth/line-rate, `verificationEvidence`, `overclockWalls`)
+   - `unlock-recipe.md` (register/HAL/KSU methodology — ZERO OEM binaries!)
+   - **`thought-chain.md` (MANDATORY)**: synthesize from `<WS>/THOUGHT_CHAIN_AND_PITFALLS.md` covering Phenomenon & Baseline, Reverse-Engineering Anchors, Ruled-Out Paths & Pitfalls, Hardware Walls, and Minimal Verification Loop.
+2. Create/update `<KB_ROOT>/hardware-database/<SoC_Vendor>/<SoC>/README.md` with platform-level invariants and link to the new device.
+3. Update `01_通用移植教程/案例索引.md`, add numbered case study if major, and append novel cross-device pitfalls to `01_通用移植教程/00_逆向思维链与跨机型排障方法论.md`.
+4. Run `python <KB_ROOT>/scripts/validate_hardware_db.py` (must exit `0`!) before opening a Pull Request upstream. Keep scratch workspaces and raw/OEM binary dumps outside the KB repository.

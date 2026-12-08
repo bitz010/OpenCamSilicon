@@ -14,6 +14,9 @@
 
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
+| **[hardware-database/](hardware-database/)** | **社区共建 SoC 平台数据库** | 按高通/联发科等芯片代号沉淀平台共性规律（`SM8850` / `SM8550` / `MT6985` 等） |
+| **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与**必填 `thought-chain.md`（逆向思维链日志）** |
+| **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–10 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
 | **[02_X90_Pro_项目文档与参考资料/](02_X90_Pro_项目文档与参考资料/README_项目进度.md)** | **联发科天玑 9200 案例文档（vivo X90 Pro）** | IMX989 + IMX758 + IMX663 + S5KGD2 全镜头高像素/DCG16/4K120 迭代记录、问题闭环日志（ISSUES）与 Sony 传感器移植参考资料 |
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **可逆 KernelSU 模块脚本模板（源码）** | `dcg.sh` / `customize.sh` / `hot-install.sh` / `rebuild_v40_oc.py` / WebUI 模板（零分区刷写，仅保留纯脚本文本源码，无原厂二进制） |
@@ -67,7 +70,22 @@
 
 ---
 
-## 四、开源协议
+## 四、社区共建：通过 Fork + Pull Request 提交新机型（含思维链日志）
+
+`OpenCamSilicon` 采用 **上游统一维护 + 社区 Fork & PR 协作模式**：每新增一台经过验证的机型与逆向思维链，所有用户和 AI Agent（`android-cam-unlock-kb`）都会自动获得新的跨机型逆向经验。
+
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md)
+- **数据格式与校验标准**：[HARDWARE_DATABASE_SCHEMA.md](HARDWARE_DATABASE_SCHEMA.md)
+- **三类可提交内容 + 强制思维链**：
+  1. `device.json`：设备资料（传感器型号、Chip ID、Camera ID、HAL 信息、固件版本、测试环境）
+  2. `capabilities.json`：实测成果（实际帧率、分辨率、原生位深、DCG/ISZ、行频、硬件墙与验证等级，未验证数据不可标为 `live_verified`）
+  3. `unlock-recipe.md`：解锁与超频方案（寄存器差异、补丁思路与可逆方案，**严禁原厂二进制**）
+  4. `thought-chain.md`：**必填的逆向思维链与排障坑点日志**（现象 → 锚点推理 → 排除路径 → 硬件墙 → 最小验证闭环）
+- **自动 CI 校验**：每个 PR 自动触发 GitHub Actions 运行 `python scripts/validate_hardware_db.py` 与 `python 07_Codex_Skills/tests/test_skill_tools.py`。
+
+---
+
+## 五、开源协议
 
 - 文档、脚本、用户态压测工具与 Codex Skills 采用 **[MIT License](LICENSE)** 开源。
 - `04_内核驱动源码/` 下的 Linux 内核可加载模块（LKM）源码额外兼容 **GPL-2.0-only**。
