@@ -1,84 +1,87 @@
+> **Language**: **English** | [简体中文](HARDWARE_DATABASE_SCHEMA.zh-CN.md)
+
 # OpenCamSilicon Hardware Database Schema (`v1.0`)
 
-本文档定义 `OpenCamSilicon` 社区硬件数据库（`hardware-database/` 与 `devices/`）的统一目录、JSON Schema、验证等级规范与思维链日志要求，由 [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) 在本地和 GitHub Actions CI 中自动强制校验。
+This document specifies the directory layout, JSON schemas, verification tiers, and mandatory thought-chain log format enforced across `hardware-database/` and `devices/` by [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) in both local checks and GitHub Actions CI.
 
 ---
 
-## 一、目录约定
+## 1. Directory Layout
 
-### 1. 平台级数据库：`hardware-database/<SoC_Vendor>/<SoC>/`
-- `<SoC_Vendor>`：`Qualcomm`、`MediaTek`、`Samsung`、`Google`、`HiSilicon`、`Unisoc` 等。
-- `<SoC>`：标准芯片代号（如 `SM8550`、`SM8850`、`MT6985`、`MT6991`、`Exynos2400`）。
-- 必须包含 `README.md`，记录该 SoC 平台的相机 HAL 架构（如 CamX v6 / MTK HAL3）、通用解锁红线（如 `persist.vendor.camera.maxRAWSizes=55`）、ISP/CSI 已知边界及已验证机型链接。
+### SoC Platform Entries: `hardware-database/<SoC_Vendor>/<SoC>/`
+- `<SoC_Vendor>`: `Qualcomm`, `MediaTek`, `Samsung`, `Google`, `HiSilicon`, `Unisoc`, etc.
+- `<SoC>`: Standard silicon identifier (e.g., `SM8550`, `SM8850`, `MT6985`, `MT6991`, `Exynos2400`).
+- Must contain a substantive `README.md` summarizing the HAL stack, platform invariants (e.g., Qualcomm `persist.vendor.camera.maxRAWSizes=55`, CamX binary format, MTK metastore/LKM behavior), and links to verified devices.
 
-### 2. 机型级条目：`devices/<Brand>/<Model>/`
-- 路径命名使用 ASCII 字母、数字与连字符（例如 `devices/vivo/X90-Pro/`、`devices/OnePlus/Pad-3-Pro/`、`devices/Xiaomi/17-Ultra/`）。
-- **必须包含以下 4 个文件**（缺一不可）：
-  1. `device.json` — 设备资料、固件版本、测试环境与全镜头传感器/Camera ID 清单
-  2. `capabilities.json` — 全镜头 × 全挡位实测成果、RAW/Video 双轨参数、行频与硬件墙记录
-  3. `unlock-recipe.md` — 解锁与超频方案（寄存器/模式表/HAL/LKM 思路，禁止上传原厂二进制）
-  4. `thought-chain.md` — **强制要求：逆向思维链与排障坑点日志**
+### Device Entries: `devices/<Brand>/<Model>/`
+- Use ASCII letters, digits, and hyphens for directory names (e.g., `devices/vivo/X90-Pro/`, `devices/OnePlus/Pad-3-Pro/`, `devices/Xiaomi/17-Ultra/`).
+- **Must contain all 4 files**:
+  1. `device.json` — Hardware metadata, firmware build, test environment, and complete sensor/Camera ID inventory
+  2. `capabilities.json` — Per-lens / per-mode benchmark matrix, RAW/Video paths, bit-depth, line-rate parameters, and hardware walls
+  3. `unlock-recipe.md` — Unlock & overclock methodology (register diffs, HAL/CamX/LKM approach; **zero OEM binaries**)
+  4. `thought-chain.md` — **Mandatory reverse-engineering thought chain & pitfalls log**
 
 ---
 
-## 二、验证状态分级（防未验证数据污染上游）
+## 2. Verification Status Tiers (Fail-Closed Honesty)
 
-每台设备及每条模式都必须显式标注 `verificationStatus`，**CI 禁止未经验证的数据直接标为 `live_verified`**：
+Every device and mode MUST declare `verificationStatus`. Unverified data can **never** claim `live_verified`:
 
-| 状态值 | 含义 | 允许合并条件 |
+| Status | Meaning | Merge Requirements |
 |---|---|---|
-| `unverified_draft` | 仅初步记录/待验证线索 | 需注明来源与待测项，绝不可标为已确认 |
-| `offline_candidate` | 已完成原厂二进制解码/反汇编与理论推演 | 需在 `thought-chain.md` 附二进制偏移/寄存器依据 |
-| `live_verified` | 已在实机完成完整开关与逐模式像素级验证 | 必须具备完整 `firmwareVersion`、`testEnvironment`、`verificationEvidence`、`overclockWalls`，且 `achievedFps >= max(retailSpecFps, stockFps)` |
+| `unverified_draft` | Preliminary notes or hypothesis | Clearly labeled unverified; cannot claim confirmed results |
+| `offline_candidate` | Decoded/disassembled from target firmware | Backed by binary/register reasoning in `thought-chain.md` |
+| `live_verified` | Live-verified on hardware with reversible toggle | Requires `firmwareVersion`, `testEnvironment`, `verificationEvidence` (`onOffReversibleVerified: true` & `pixelPurityChecked: true`), `overclockWalls` (when overclocked), and `achievedFps >= max(retailSpecFps, stockFps)` |
 
 ---
 
-## 三、`device.json` 字段规范
+## 3. `device.json` Specification
 
 ```json
 {
   "schemaVersion": 1,
   "brand": "OnePlus",
   "model": "Pad 3 Pro",
-  "codename": "OPD2415",
+  "codename": "OPD2415 / PLK110",
   "socVendor": "Qualcomm",
   "soc": "SM8850",
   "halStack": "Qualcomm CamX v6 / CHI",
-  "firmwareVersion": "ColorOS 15 / Android 15 (exact build redacted if private, keep version tag)",
+  "firmwareVersion": "ColorOS 15 (Android 15)",
   "verificationStatus": "live_verified",
   "testEnvironment": {
     "androidVersion": "15",
     "kernelVersion": "6.6.x-android15",
     "rootMethod": "KernelSU",
-    "probeTool": "cam2_oc_bench / headless camera2ndk (su 1000)"
+    "probeTool": "Headless NDK C++17 camera2ndk probe executed via su 1000"
   },
   "cameras": [
     {
       "cameraId": "0",
       "facing": "back",
       "role": "main",
-      "sensorModel": "SC1320CS",
+      "sensorModel": "SmartSens SC1320CS",
       "chipId": "0xC658",
       "nativeResolution": "4160x3120",
       "csiPhy": "4-lane D-PHY 10-bit",
       "stockMaxFps": 30,
       "retailSpecMaxFps": 30,
-      "notes": "Single rear sensor on tablet"
+      "notes": "Single rear 13MP sensor"
     }
   ]
 }
 ```
 
-**必填校验**：
+**Mandatory checks**:
 - `schemaVersion == 1`
-- `brand`, `model`, `socVendor`, `soc`, `halStack`, `firmwareVersion` 均为非空非占位字符串
-- `verificationStatus` 属于 `{unverified_draft, offline_candidate, live_verified}`
-- `testEnvironment` 必须含 `androidVersion`、`rootMethod`、`probeTool`
-- `cameras` 为非空数组，每颗镜头含 `cameraId`、`facing` (`back`/`front`/`external`)、`role`、`sensorModel`、`nativeResolution`
+- Non-empty, non-placeholder strings for `brand`, `model`, `socVendor`, `soc`, `halStack`, `firmwareVersion`
+- Valid `verificationStatus` in `{unverified_draft, offline_candidate, live_verified}`
+- `testEnvironment` includes `androidVersion`, `rootMethod`, `probeTool`
+- Non-empty `cameras[]` with unique `cameraId`, valid `facing` (`back`/`front`/`external`), `role`, `sensorModel`, `nativeResolution`
+- Matching platform doc exists at `hardware-database/<socVendor>/<soc>/README.md`
 
 ---
 
-## 四、`capabilities.json` 字段规范
+## 4. `capabilities.json` Specification
 
 ```json
 {
@@ -114,28 +117,27 @@
     {
       "cameraId": "0",
       "lastCleanPoint": "41.01 fps @ 4160x3120",
-      "firstHardwareWall": "45 fps PGA GBW cliff / frame corruption",
+      "firstHardwareWall": "Further HTS/VTS tightening hits PGA GBW cliff",
       "productionTarget": "41.01 fps"
     }
   ]
 }
 ```
 
-**核心物理与防作弊校验**：
-- 任意模式若标为 `live_verified`，则：
-  - `achievedFps` 不得低于 `max(retailSpecFps, stockFps)`（允许 0.5 fps 浮点测量误差）；
-  - `tier == "4k"` 时长边必须 `>= 3840`，`tier == "8k"` 时长边必须 `>= 7000`；
-  - 若 `dcg == true` 或 `nativeBitDepth` 声称 `12-bit`/`14-bit`/`16-bit`/`DCG16`，必须附带非空 `nativeBitDepthEvidence`（严禁仅凭 Android `RAW16` 容器宣称原生高比特）；
-  - 顶层 `verificationStatus == "live_verified"` 时，`verificationEvidence.onOffReversibleVerified` 与 `pixelPurityChecked` 必须为 `true`，且若存在超频提升（`achievedFps > stockFps`）则 `overclockWalls` 必须非空。
+**Physics & Anti-Spoof Checks**:
+- `tier == "4k"` requires long edge `>= 3840`; `tier == "8k"` requires long edge `>= 7000`.
+- Every `live_verified` mode requires `achievedFps >= max(retailSpecFps, stockFps)` (0.6 fps measurement tolerance).
+- Any mode with `dcg: true` or native `12-bit`/`14-bit`/`16-bit`/`DCG16` claims MUST provide `nativeBitDepthEvidence` proving genuine sensor ADC/register/histogram bit-depth (Android `RAW16` container alone is rejected).
+- When `verificationStatus == "live_verified"` and any mode exceeds `stockFps`, `overclockWalls[]` MUST be non-empty.
 
 ---
 
-## 五、`thought-chain.md`（强制逆向思维链与排障日志规范）
+## 5. `thought-chain.md` Specification (Mandatory)
 
-每个贡献的机型目录下都**必须**包含非空的 `thought-chain.md`，且必须包含以下 5 个核心章节（CI 自动检查关键词与正文长度）：
+Every device directory MUST include a substantive `thought-chain.md` (`>= 400` chars, zero placeholders) covering all **5 reasoning pillars**:
 
-1. **`## 1. 现象与基线诊断`（Phenomenon & Baseline）**：原厂 Camera2 / dumpsys / 零售规格与传感器硬件实力的差距在哪里。
-2. **`## 2. 逆向锚点与推理过程`（Reverse-Engineering Anchors & Deduction）**：从哪些固件文件、符号、结构体、寄存器或内核回调定位出真正生效的控制链。
-3. **`## 3. 排除的路径与踩坑记录`（Ruled-Out Paths & Pitfalls）**：试过哪些行不通的路径、遇到什么坑（如共享 `symbolID`、`FindBestSensorMode` 取整误选、`maxRAWSizes` 属性、C-PHY/D-PHY、SIGPIPE 等）以及如何根治。
-4. **`## 4. 硬件物理墙与超频边界`（Hardware Walls & OC Limits）**：实测或推演出的极限点在哪里、撞到了哪类物理墙（PGA GBW / CSI 带宽 / VTS/HTS / 暗底噪声 / 散热）。
-5. **`## 5. 最小验证闭环`（Minimal Verification Loop）**：其他人如何复现你的检测、开关回退与像素级验证。
+1. **`## 1. Phenomenon & Baseline`**: Gap between stock Camera2 / retail specs and CMOS silicon capabilities.
+2. **`## 2. Reverse-Engineering Anchors & Deduction`**: Exact binaries, symbols, structs, registers, or kernel callbacks that control the active pipeline.
+3. **`## 3. Ruled-Out Paths & Pitfalls`**: Dead ends eliminated and real traps encountered (e.g., shared `symbolID`, `FindBestSensorMode` rounded-FPS collisions, `maxRAWSizes`, `SIGPIPE`, SELinux/tmpfs `noexec`).
+4. **`## 4. Hardware Walls & OC Limits`**: Real physical ceilings reached (PGA GBW, CSI link bandwidth, line-rate `L = FLL × fps`, dark floor, thermal).
+5. **`## 5. Minimal Verification Loop`**: Reproducible steps to toggle on/off, verify rollback, and measure pixel purity.

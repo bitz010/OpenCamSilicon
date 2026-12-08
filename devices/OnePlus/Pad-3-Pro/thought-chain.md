@@ -1,25 +1,27 @@
+> **Language**: **English** | [简体中文](thought-chain.zh-CN.md)
+
 # OnePlus Pad 3 Pro — Reverse-Engineering Thought Chain & Pitfalls Log
 
-## 1. 现象与基线诊断（Phenomenon & Baseline）
-- 原厂状态下，OnePlus Pad 3 Pro（高通 SM8850）后摄 `SC1320CS (0xC658)` 与前摄 `SC080CS (0xD154)` 在 Camera2 中均被限制在 `30 fps`、极少数 RAW16 尺寸、保守模拟增益与短曝光上限。
-- 实测前摄硬件有效像素为 `3264x2448`（长边 `< 3840`），确认前摄物理上不支持原生 4K，后续矩阵将其明确归为硬件物理边界而非遗漏。
+## 1. Phenomenon & Baseline
+- Out of the box on ColorOS 15 (Android 15, Qualcomm SM8850), both rear `SmartSens SC1320CS (0xC658)` and front `SmartSens SC080CS (0xD154)` are capped in Camera2 at `30 fps`, minimal RAW16 output sizes, conservative analog gain, and short max exposure.
+- Hardware verification confirms the front sensor's native active array is `3264x2448` (long edge `< 3840`), proving native 4K on the front lens is physically impossible (`not_applicable`) rather than a software omission.
 
-## 2. 逆向锚点与推理过程（Reverse-Engineering Anchors & Deduction）
-- **RAW 尺寸锁定位**：在直接反汇编 `camera.qcom.core.so` 之前，先对高通 CamX 常见属性 `persist.vendor.camera.maxRAWSizes=55` 做单变量 A/B/A 实测；重启 `vendor.camera-provider` 并等待全部 Camera ID 重新注册后，后摄直接多出 4 组 RAW16、前摄多出 3 组 RAW16，证明无需二进制补丁 `camera.qcom.core.so`。
-- **传感器模式与增益锚点**：使用 `qti_v6_inspect.py` 解码 CamX v6 `*.sensormodule.*.bin`（校验尾部 CRC64），直接拿到每个分辨率模式的 `LLP/FLL`、`outputPixelClockHz`、`csiLaneCount`、I2C 寄存器写序列及 `exposureControlInfo`；配合 `elf_arm64_inspect.py` 反汇编 `com.qti.sensor.*.so` 确认曝光/增益回调限制。
-- **无头实机压测**：由于 ColorOS 锁屏状态下 `adb install` 会触发交互确认弹窗阻塞自动化，改用 NDK C++17 静态链接 `libstdc++` 编译无头 `camera2ndk` CLI，通过 `su 1000`（`AID_SYSTEM` 自带 `CAMERA` 权限）直接采集 `SENSOR_TIMESTAMP` 与 RAW16 像素纯净度统计（暗底、标准差、Bayer 通道比、卡死行）。
+## 2. Reverse-Engineering Anchors & Deduction
+- **RAW Size Unlock Anchor**: Before touching `camera.qcom.core.so`, we ran a live single-variable A/B/A probe on Qualcomm CamX property `persist.vendor.camera.maxRAWSizes=55`. Restarting `vendor.camera-provider` and waiting for all Camera2 IDs to re-register immediately exposed 4 RAW16 sizes on rear and 3 RAW16 sizes on front—proving binary patching `camera.qcom.core.so` was completely unnecessary.
+- **Sensor Mode & Exposure Anchor**: Decoding `com.qti.sensormodule.*.bin` with `qti_v6_inspect.py` (with full CRC64 verification) yielded exact per-mode `LLP/FLL`, `outputPixelClockHz`, `csiLaneCount`, ordered I2C register writes, and `exposureControlInfo`. Disassembling `com.qti.sensor.*.so` via `elf_arm64_inspect.py` confirmed driver callback bounds for gain and line count.
+- **Headless Live Probing**: Because ColorOS blocks `adb install` with interactive USB-install prompts on a locked screen, we compiled a standalone NDK C++17 `camera2ndk` probe (`-static-libstdc++`) and executed it directly via `su 1000` (`AID_SYSTEM`, which holds `android.permission.CAMERA` headlessly) to measure `SENSOR_TIMESTAMP` FPS and RAW16 pixel-purity metrics (`mean`, `std`, dark floor, Bayer ratios, stuck rows).
 
-## 3. 排除的路径与踩坑记录（Ruled-Out Paths & Pitfalls）
-- **踩坑 1：CamX v6 共享 `symbolID` 就地修改污染其他模式**：在独立盲测合包阶段，最初就地覆盖某个模式的 `FLL/LLP` 值符号，导致共享该 `symbolID` 的另一个模式的输出尺寸/裁剪寄存器被静默改坏（画面截断为 1/4）。根治：在解码阶段统计 `sharedValueSymbolRefCounts`，凡 `refcount > 1` 严禁就地改写，一律在文件尾部追加新值符号并重指向。
-- **踩坑 2：`FindBestSensorMode` 四舍五入帧率误选模式**：两个相邻模式若 `frameRate` 取整后碰撞，CamX 会选错低分辨率或慢模式，导致合包后帧率回退 >15%。根治：采用下取整/错开整数帧率，并建立“合包回退 >15% 强制二分排查”门禁。
-- **踩坑 3：`dumpsys media.camera | head` 触发 `SIGPIPE`**：管道提前关闭会导致 `vendor.camera-provider` 异常重启；改为完整读至 EOF 后再离线解析。
-- **踩坑 4：`tmpfs` 默认 `noexec` 与 `chcon --reference`**：Android Toybox 不支持 `chcon --reference`，且 `noexec` 导致 `dlopen` 加载 `com.qti.sensor.*.so` 失败；改为显式 `exec` 挂载 + `stat -c %C` 提取上下文。
+## 3. Ruled-Out Paths & Pitfalls
+- **Pitfall 1 — CamX v6 Shared `symbolID` In-Place Mutation Bug**: Multiple I2C register writes across different modes share the same value `symbolID` (`refcount > 1`). Mutating a shared `FLL`/`LLP` symbol in place silently corrupted output-size/crop registers in another mode (1/4 frame truncation). **Fix**: Track `sharedValueSymbolRefCounts` during decode; whenever `refcount > 1`, append a fresh value symbol and re-point only the target write.
+- **Pitfall 2 — `FindBestSensorMode` Rounded-FPS Collision**: Adjacent modes whose floating-point `frameRate` values round to the same integer cause CamX to select the wrong sensor mode, producing a `>15%` merged FPS regression. **Fix**: Use non-colliding floor/exact FPS targets and enforce a mandatory bisect whenever merged FPS drops `>15%` below single-variable clean limits.
+- **Pitfall 3 — `dumpsys media.camera | head` `SIGPIPE` Crash**: Early-closing stdout on `dumpsys media.camera` crashes/restarts `vendor.camera-provider`. Always drain `dumpsys` to EOF before parsing.
+- **Pitfall 4 — `tmpfs` `noexec` & Toybox `chcon --reference`**: Android Toybox lacks `chcon --reference`, and default `noexec` on `tmpfs` breaks `dlopen` for bound `.so` files. Always mount staging `tmpfs` with explicit `exec` and clone SELinux contexts via `stat -c %C` + `chcon`.
 
-## 4. 硬件物理墙与超频边界（Hardware Walls & OC Limits）
-- **后摄 `SC1320CS`**：通过消隐压缩（保持像素级纯净）推至 `4160x3120 @ 41.01 fps`、`4160x2336 @ 55.02 fps`、`2104x1560 @ 59.02 fps`、`1920x1080 @ 58.02 fps`；继续收紧行时序会撞到思特威 PGA GBW（增益带宽积）物理墙，出现暗底畸变与行噪恶化。
-- **前摄 `SC080CS`**：推至 `3264x2448 @ 43.29 fps`、`3264x1840 @ 58.03 fps`、`1632x1224 @ 59.48 fps`，模拟增益在 `16x` 处达到 GBW 最优天花板。
+## 4. Hardware Walls & OC Limits
+- **Rear `SC1320CS`**: Clean pure-blanking overclock reaches `4160x3120 @ 41.01 fps`, `4160x2336 @ 55.02 fps`, `2104x1560 @ 59.02 fps`, and `1920x1080 @ 58.02 fps` with `31x` analog gain and `3952 ms` max exposure. Pushing HTS/VTS tighter hits the SmartSens PGA gain-bandwidth (GBW) cliff, causing dark-floor and row-noise degradation.
+- **Front `SC080CS`**: Clean limits reach `3264x2448 @ 43.29 fps`, `3264x1840 @ 58.03 fps`, and `1632x1224 @ 59.48 fps`, with analog gain optimal at `16x` before GBW saturation.
 
-## 5. 最小验证闭环（Minimal Verification Loop）
-1. 校验 ZIP 成员与模块内 CamX v6 `.bin` 尾部 CRC64 100% 合法。
-2. 实机执行 `on -> status -> off -> status -> on`，核对 `/proc/<pid>/map_files` 映射 SHA-256 与关闭后 `persist.vendor.camera.maxRAWSizes` 还原为 `UNSET`。
-3. 以 `su 1000` 运行无头 `camera2ndk` 探针对前后摄全部 7 个模式连续采集 2,160 帧 RAW16，确认 0 丢帧、实测 FPS 与声明一致且暗底/Bayer 通道统计纯净。
+## 5. Minimal Verification Loop
+1. Verify all ZIP members and recomputed CamX v6 `.bin` CRC64 checksums offline.
+2. Execute live `on -> status -> off -> status -> on`, verify `/proc/<pid>/map_files` SHA-256 matches patched overlays when `on`, and confirm `persist.vendor.camera.maxRAWSizes` returns to clean `UNSET` when `off`.
+3. Capture 2,160 continuous RAW16 frames across all 7 rear + front modes via `su 1000` headless `camera2ndk` probe; confirm 0 frame drops, measured FPS matching declared targets, and pixel-pure Bayer statistics.

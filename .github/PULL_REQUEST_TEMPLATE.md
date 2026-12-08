@@ -1,38 +1,38 @@
-## 贡献类型（Contribution Type）
+## Contribution Type / 贡献类型
 
-- [ ] 新增机型条目（`devices/<Brand>/<Model>/`）
-- [ ] 更新已有设备实测成果 / 解锁方案
-- [ ] 新增或补充 SoC 平台共性文档（`hardware-database/<SoC_Vendor>/<SoC>/`）
-- [ ] 改进通用逆向教程、工具链或 Codex Skills（`01_*` / `07_Codex_Skills/`）
-
----
-
-## 设备与环境信息（Device & Test Metadata）
-
-- **设备品牌与型号（Brand / Model）**：
-- **SoC 平台（SoC Vendor / SoC）**：
-- **固件与 Android 版本（Firmware / OS Build）**：
-- **测试环境（Root / 压测工具 / 温度或供电条件）**：
-- **验证状态（Verification Status）**：`unverified_draft` / `offline_candidate` / `live_verified`
+- [ ] New device entry / 新增机型条目 (`devices/<Brand>/<Model>/`)
+- [ ] Update verified results or unlock recipe / 更新实测成果或解锁方案
+- [ ] Add or expand SoC platform doc / 新增或补充 SoC 平台文档 (`hardware-database/<SoC_Vendor>/<SoC>/`)
+- [ ] Improve generic guides, tooling, or Codex Skills / 改进通用教程、工具链或 Skills (`docs/`, `01_*`, `07_Codex_Skills/`)
 
 ---
 
-## 变更摘要（Summary）
+## Device & Environment Metadata / 设备与测试环境
 
-- **解锁/实测核心成果**：（如分辨率、实际帧率、RAW 位深、DCG/ISZ、模拟增益/长曝光等）
-- **关键逆向思维链要点（必填，同步记录于 `thought-chain.md`）**：
-  - 现象与原厂卡点：
-  - 排除的错误路径 / 踩坑：
-  - 撞到的真实硬件墙：
+- **Brand & Model / 品牌与型号**:
+- **SoC Vendor & SoC / 芯片平台**:
+- **Firmware & OS Build / 固件与系统版本**:
+- **Test Environment / 测试环境** *(Root method, probe tool, thermal/power notes)*:
+- **Verification Status / 验证状态**: `unverified_draft` / `offline_candidate` / `live_verified`
 
 ---
 
-## 合并前自检清单（Mandatory Checklist）
+## Summary & Thought-Chain Highlights / 变更摘要与思维链要点
 
-- [ ] 已包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与 **必填的 `thought-chain.md`（逆向思维链日志）**
-- [ ] 所有数据均已如实标注 `verificationStatus`（未经实机验证的内容未标记为 `live_verified`）
-- [ ] 未包含任何原厂私有二进制（`.so` / `.bin` / `.ko` / `.zip` / `.apk`）或大体积原始样片（`.mcraw` / `.raw` / `.dng`）
-- [ ] 已脱敏设备序列号、个人账号与本机绝对路径
-- [ ] 已在本地通过自动校验：
+- **Key Unlocked Capabilities / 核心成果** *(FPS, resolution, native bit-depth, DCG/ISZ, gain/exposure)*:
+- **Reverse-Engineering Thought Chain Summary / 逆向思维链摘要** *(also recorded in `thought-chain.md`)*:
+  - Phenomenon & stock bottleneck / 现象与原厂卡点:
+  - Ruled-out paths & pitfalls / 排除的路径与踩坑:
+  - Hardware wall reached / 撞到的真实硬件墙:
+
+---
+
+## Pre-Merge Checklist / 合并前必检清单
+
+- [ ] Includes `device.json`, `capabilities.json`, `unlock-recipe.md`, and **mandatory `thought-chain.md`**
+- [ ] `verificationStatus` is honestly labeled (unverified entries are NOT marked `live_verified`)
+- [ ] Zero proprietary OEM binaries (`.so`/`.bin`/`.ko`/`.zip`/`.apk`) or raw captures (`.mcraw`/`.raw`/`.dng`)
+- [ ] Device serials, personal accounts, and local workstation paths have been scrubbed
+- [ ] Local CI validation passes cleanly:
   - `python scripts/validate_hardware_db.py`
   - `python 07_Codex_Skills/tests/test_skill_tools.py`
