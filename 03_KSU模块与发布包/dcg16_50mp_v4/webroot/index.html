@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>IMX989 DCG</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="device">vivo X90 Pro</p>
+      <h1>IMX989 DCG</h1>
+    </header>
+    <section class="controls" aria-label="DCG 控制">
+      <div class="readout" aria-live="polite">
+        <span class="light" aria-hidden="true"></span>
+        <strong id="state">正在读取</strong>
+      </div>
+      <p id="detail" class="detail" role="status"></p>
+      <div class="modes">
+        <button type="button" data-command="on" aria-pressed="false" disabled>开启 DCG</button>
+        <button type="button" data-command="off" aria-pressed="false" disabled>关闭 DCG</button>
+      </div>
+      <button type="button" data-command="restart" class="restart" disabled>热启动 MotionCam</button>
+    </section>
+    <p class="note">开启后传感器输出 14-bit DCG16（16x 最小模拟增益，白电平 15408 / 黑电平 64），建议使用手动曝光。关闭 DCG 会恢复原厂相机链路，操作前请先停止录制。</p>
+  </main>
+</body>
+</html>

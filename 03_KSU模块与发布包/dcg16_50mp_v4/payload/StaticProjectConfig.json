@@ -1,0 +1,11 @@
+{
+    "version":"1",
+    "addSupportedPictureSizes":["jp.naver.line.android", 1280, 720, "com.ltfs.lti.ltfs", 640, 480, "com.zerowire.pec.h5", 2400, 1352],
+    "Top3rdSatAPP": [
+        "com.tencent.mm|com.ss.android.ugc.aweme|com.eg.android.AlipayGphone|com.tencent.mobileqq|com.taobao.taobao|com.baidu.homework|com.xunmeng.pinduoduo|com.smile.gifmaker|com.alibaba.android.rimet|com.ss.android.ugc.aweme.lite|com.kuaishou.nebula|com.yitong.mbank.psbc|com.chinaunicom.zst|com.newchinalife.opensale"
+    ],
+	"Is3rdSatMode":[1],
+	"auxCameraPackageList": [
+        "com.android.nfc|com.motioncam.pro|com.motioncam.ultra|lv.mcprotector.mcpro24fps"
+    ]
+}

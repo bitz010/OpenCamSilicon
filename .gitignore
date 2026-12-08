@@ -1,0 +1,39 @@
+# Raw captures & media dumps (multi-GB)
+*.mcraw
+*.raw
+*.dng
+*.mp4
+*.mkv
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Compiled & proprietary OEM binaries (never commit OEM blobs!)
+*.so
+*.ko
+*.o
+*.bc
+*.bin
+*.zip
+*.tar
+*.tar.gz
+*.gz
+*.apk
+*.dex
+
+# Temp workspaces, logs & device backups
+tmp/
+staged_module/
+pulled/
+pulled_files/
+device-backups/
+patched_so/
+screenshots_legacy/
+*.trace
+*.log
+*.lock
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db

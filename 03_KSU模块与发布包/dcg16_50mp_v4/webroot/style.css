@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, Roboto, "Noto Sans SC", sans-serif;
+  background: #171a1f;
+  color: #f2f5f6;
+}
+
+body { margin: 0; }
+
+main {
+  width: min(100%, 33rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 9vw, 4.5rem) 1.25rem 2rem;
+}
+
+.device, .note, .detail { color: #acb8c4; }
+.device { margin: 0 0 .45rem; font-size: .9rem; }
+h1 { font-size: clamp(2.1rem, 9vw, 3.2rem); letter-spacing: -.04em; margin: 0 0 1.45rem; }
+
+.controls {
+  padding: 1.1rem;
+  border: 1px solid #3d4651;
+  border-radius: 1rem;
+  background: #20252c;
+}
+
+.readout { display: flex; gap: .65rem; align-items: center; min-height: 1.5rem; }
+.light { width: .6rem; height: .6rem; border-radius: 50%; background: #9caabc; }
+[data-state="on"] .light { background: #9afabf; box-shadow: 0 0 .75rem #6fdfa881; }
+.detail { min-height: 1.35rem; margin: .35rem 0 1rem; font-size: .875rem; line-height: 1.5; }
+.detail[data-error="true"] { color: #ffc2ad; }
+
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+
+button {
+  min-height: 3rem;
+  padding: .55rem .45rem;
+  border: 1px solid #556475;
+  border-radius: .65rem;
+  background: #293340;
+  color: #f2f5f6;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+button[aria-pressed="true"] { background: #a6efc4; color: #13251d; border-color: #a6efc4; }
+button:disabled:not([aria-pressed="true"]) { opacity: .45; }
+button:focus-visible { outline: 2px solid #a6efc4; outline-offset: 3px; }
+.restart { width: 100%; margin-top: .55rem; background: transparent; }
+.note { margin: 1rem .05rem; font-size: .8rem; line-height: 1.6; }

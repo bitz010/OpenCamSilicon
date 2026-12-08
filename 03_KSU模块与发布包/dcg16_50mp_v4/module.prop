@@ -1,0 +1,6 @@
+id=dcg16_50mp
+name=vivo X90 Pro DCG16 + Full-Lens High-Res/High-FPS + 4K+120fps + Stock Camera Compat (KSU)
+version=v4.0
+versionCode=400
+author=reverse-engineering
+description=All-in-one vivo X90 Pro (MT6985): 17 RAW IDs for MotionCam Pro; focal-consolidated video routing (ID 0/1/3); ID 9 DCG16 16-bit LBIT ISP pipeline with dual-mode LTM/GGM companding (k=2.0 Rec.709 / k=8.0 Log), ID 9-only LSC_R1/R1W/T1 bypass (zero purple/green shading rings at any shutter/curve lift), AAO pregain1>>4 (0.02 EV AE/AWB parity), global Log hardware HLR unlock (HLR_R1/R1W/T1 + ID 9 94.05% ceiling cal) & global MTK TNC_TGGM_END_VAR highlight-flicker fix & global GgmMgr steep-Log tonemap slope clamp (fixes mS-Log3 3800% black screen on all lenses); stock vivo Camera 4K60 sensor-mode fix (SAT 0.6x-40x); 2240x1260 Auto preview for mcpro24fps 4K+120; zero-drop 4K+ 120fps 300Mbps HEVC; reversible dcg.sh on/off. Full-lens OC metadata, Tele 8K24 and 4K48 routing, and 6M HEVC blocks/s.

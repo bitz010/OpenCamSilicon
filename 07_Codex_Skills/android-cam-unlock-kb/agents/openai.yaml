@@ -1,0 +1,4 @@
+interface:
+  display_name: "Android Camera Unlock (KB v7.0)"
+  short_description: "Fail-closed Android camera unlock & OC with 2-pass adversarial gate and KB sync"
+  default_prompt: "Use $android-cam-unlock-kb to run the v7.0 freeze-first fail-closed pipeline (cam_recon -> independent binary RE -> full-lens/full-tier retail-floor + line-rate alignment -> reversible KSU package -> 2-pass adversarial audit_gate.py PASS -> KB sync) for the connected Android device."
