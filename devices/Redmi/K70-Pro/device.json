@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "brand": "Redmi",
+  "model": "K70 Pro",
+  "codename": "manet / 23117RK66C",
+  "socVendor": "Qualcomm",
+  "soc": "SM8650",
+  "halStack": "Qualcomm CamX / CHI (camera device@1.1/vendor_qti)",
+  "firmwareVersion": "HyperOS 3 (Android 16) 16V816OS3.0.306.0.WNMCNXM",
+  "verificationStatus": "live_verified",
+  "testEnvironment": {
+    "androidVersion": "16",
+    "rootMethod": "KernelSU",
+    "probeTool": "cam2_oc_bench (camera2ndk, su 1000) for fps/drops/pixel; kernel CCI debugfs register read (camera/cci/cci0,cci1) for main/tele/ultra/video fll/llp; kernel tracepoint camera/cam_i2c_write_log_event for front fll/llp; ffprobe of native video for 4K60/120/240 frame rates"
+  },
+  "cameras": [
+    {
+      "cameraId": "0",
+      "facing": "back",
+      "role": "main",
+      "sensorModel": "OmniVision OVX8000 (OFILM module)",
+      "chipId": "0x5650",
+      "nativeResolution": "4096x3072 binned (native 50MP)",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "14-bit RGGB; ISO 50-3188; max exposure about 1.0s; Camera2 RAW16 4096x3072 and 4096x2304; HFR 1080p 120/240 and 720p 240/480; sensor_id 0x5650, slave_addr 0x20"
+    },
+    {
+      "cameraId": "1",
+      "facing": "back",
+      "role": "tele",
+      "sensorModel": "OmniVision OV50D40 (OFILM module)",
+      "nativeResolution": "4096x3072 binned (native 50MP)",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "10-bit BGGR; ISO 50-3100; max exposure about 1.0s; Camera2 RAW16 4096x3072; HFR 1080p 120/240 and 720p 120/240"
+    },
+    {
+      "cameraId": "2",
+      "facing": "back",
+      "role": "ultra",
+      "sensorModel": "OmniVision OV13B10 (OFILM module)",
+      "nativeResolution": "4000x3000",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "10-bit BGGR; ISO 50-775; max exposure about 1.0s; Camera2 RAW16 4000x3000; sensor_id 0x0d42, slave_addr 0x6c"
+    },
+    {
+      "cameraId": "3",
+      "facing": "front",
+      "role": "front",
+      "sensorModel": "OmniVision OV16A1Q (Sunny module)",
+      "nativeResolution": "2304x1728 binned (native 16MP)",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "10-bit BGGR; ISO 50-801; max exposure about 0.295s; Camera2 RAW16 2304x1728 and 2304x1296; measured HW_FPS 30.01 (0 drops, PIXEL_INTEGRITY PASS)"
+    }
+  ]
+}
