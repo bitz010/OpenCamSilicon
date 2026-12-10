@@ -8,7 +8,7 @@ Welcome to the English documentation gateway for **OpenCamSilicon**. All core re
 
 ## 1. Core Reverse-Engineering Playbooks (English)
 
-These concise, battle-tested engineering manuals distill the full 11-chapter knowledge base into directly actionable cross-platform references:
+These concise, battle-tested engineering manuals distill the full 12-chapter knowledge base into directly actionable cross-platform references:
 
 | Guide | Topic |
 |---|---|
@@ -48,4 +48,4 @@ These concise, battle-tested engineering manuals distill the full 11-chapter kno
   - `audit_gate.py` — Authoritative fail-closed v7.2 stage gate & 2-pass adversarial scorer
 - **Cross-Device Headless NDK Camera2 Benchmark**: [cam2_oc_bench.cpp](../../04_内核驱动源码/oc_work/cam2_oc_bench.cpp) (compile with Android NDK `-O2 -std=c++17 -lcamera2ndk -lmediandk -landroid -static-libstdc++` and run via `su 1000`)
 - **Automated PR Validator**: [scripts/validate_hardware_db.py](../../scripts/validate_hardware_db.py)
-- **Complete Chinese Deep-Dive Textbook (Chapters 00–10)**: [01_通用移植教程/README.md](../../01_通用移植教程/README.md)
+- **Complete Chinese Deep-Dive Textbook (Chapters 00–11)**: [01_通用移植教程/README.md](../../01_通用移植教程/README.md)

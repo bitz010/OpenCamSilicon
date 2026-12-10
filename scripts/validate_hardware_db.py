@@ -18,8 +18,11 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
+import posixpath
 import re
+from urllib.parse import unquote
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -58,14 +61,26 @@ def non_empty_str(val: object) -> bool:
 
 def check_repo_hygiene(errors: list[str]) -> None:
     """Scan entire repository for forbidden OEM binaries, leaked paths, and broken/escaping links."""
-    link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
-    for p in sorted(REPO_ROOT.rglob("*")):
-        try:
-            rel_obj = p.relative_to(REPO_ROOT)
-        except Exception:
-            continue
-        if any(part in SKIP_DIRS for part in rel_obj.parts):
-            continue
+    destination = r"(<[^>\r\n]*>|(?:[^\s()]|\([^()\r\n]*\))+)"
+    title = r"""(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'|\([^()\r\n]*\)))?"""
+    link_re = re.compile(rf"(?<!!)\[[^]\r\n]+\]\([ \t]*{destination}{title}[ \t]*\)")
+    reference_re = re.compile(rf"^ {{0,3}}\[[^]\r\n]+\]:[ \t]*{destination}{title}[ \t]*$", re.M)
+    external_re = re.compile(r"^(?:https?:|mailto:|ftp:|//)", re.I)
+    fence_re = re.compile(r"^ {0,3}(~{3,}|```+)[^\n]*\n.*?(?:^ {0,3}\1[\x60~]*[ \t]*$|\Z)", re.M | re.S)
+    inline_code_re = re.compile(r"(`+)[^\r\n]+?\1")
+    exact_paths = {"."}
+    files = []
+    for folder, dirs, names in os.walk(REPO_ROOT):
+        dirs[:] = [name for name in dirs if name not in SKIP_DIRS]
+        parent = Path(folder)
+        exact_paths.update((parent / name).relative_to(REPO_ROOT).as_posix() for name in dirs)
+        for name in names:
+            if name not in SKIP_DIRS:
+                exact_paths.add((parent / name).relative_to(REPO_ROOT).as_posix())
+                files.append(parent / name)
+
+    for p in sorted(files):
+        rel_obj = p.relative_to(REPO_ROOT)
         try:
             if not p.is_file():
                 continue
@@ -97,14 +112,30 @@ def check_repo_hygiene(errors: list[str]) -> None:
                             errors.append(f"PRIVACY_SERIAL_LEAK: {rel} contains possible ADB serial ({val!r})")
                             break
             if p.suffix.lower() == ".md":
-                txt_no_code = re.sub(r"```.*?```", "", txt, flags=re.S)
-                for m in link_re.finditer(txt_no_code):
-                    tgt = m.group(1).strip().strip("<>")
-                    if not tgt or tgt.startswith(("http://", "https://", "mailto:", "#")) or "<" in tgt or "*" in tgt:
+                txt_no_code = inline_code_re.sub("", fence_re.sub("", txt))
+                targets = link_re.findall(txt_no_code) + reference_re.findall(txt_no_code)
+                for tgt in targets:
+                    tgt = tgt.removeprefix("<").removesuffix(">")
+                    if external_re.match(tgt):
                         continue
-                    res = (p.parent / tgt).resolve()
-                    inside = (res == REPO_ROOT or REPO_ROOT in res.parents)
-                    if not inside or not res.exists():
+                    target_path = unquote(re.split(r"[?#]", tgt, maxsplit=1)[0])
+                    if "\\" in tgt or "\\" in target_path:
+                        errors.append(f"INVALID_BACKSLASH_LINK: {rel} -> {tgt}")
+                        continue
+                    if not target_path:
+                        continue
+                    if re.match(r"^[A-Za-z]:", target_path) or target_path.lower().startswith("file:"):
+                        errors.append(f"BROKEN_OR_ESCAPING_LINK: {rel} -> {tgt}")
+                        continue
+                    normalized = posixpath.normpath(posixpath.join(rel_obj.parent.as_posix(), target_path))
+                    if normalized == ".." or normalized.startswith(("../", "/")):
+                        errors.append(f"BROKEN_OR_ESCAPING_LINK: {rel} -> {tgt}")
+                        continue
+                    if normalized not in exact_paths:
+                        errors.append(f"BROKEN_OR_CASE_MISMATCH_LINK: {rel} -> {tgt}")
+                        continue
+                    res = (p.parent / target_path).resolve()
+                    if not res.is_relative_to(REPO_ROOT) or not res.exists():
                         errors.append(f"BROKEN_OR_ESCAPING_LINK: {rel} -> {tgt}")
 
 

@@ -50,7 +50,7 @@ Resolve paths relative to this skill directory (`<SKILL_DIR>`):
 Read `<KB_ROOT>/docs/en/README.md` (or `01_通用移植教程/README.md` + `00_逆向思维链与跨机型排障方法论.md`), and once Stage 1 reveals the target Brand/Model/SoC/Sensors, **immediately check**:
 - `<KB_ROOT>/hardware-database/<SoC_Vendor>/<SoC>/README.md` for platform invariants
 - `<KB_ROOT>/devices/<Brand>/<Model>/` (if present) and any same-SoC / same-sensor `thought-chain.md` & `unlock-recipe.md` entries
-- `<KB_ROOT>/01_通用移植教程/案例索引.md` and historical case studies (`02_*`, `06_*`, `09_*`, `10_*`) for reusable anchors and known hardware walls.
+- `<KB_ROOT>/01_通用移植教程/案例索引.md` and historical case studies (`02_*`, `06_*`, `08_*`, `09_*`, `10_*`, `11_*`) for reusable anchors and known hardware walls.
 
 ### Stage 1 — Read-Only Baseline Recon (`01-baseline.json`)
 ```powershell

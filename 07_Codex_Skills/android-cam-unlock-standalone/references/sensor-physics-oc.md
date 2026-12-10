@@ -25,6 +25,11 @@ Never guess sensor limits from vague memory or copy register maps from another p
 6. **Live Silicon Single-Variable Probing (Empirical Ground Truth)**:
    - Probe ONE variable at a time (blanking, OP, VT, analog gain, FLL wrap) and verify via actual RAW/YUV readback timestamps, black floor, brightness/noise scaling, and native bit-depth distribution.
 
+### LOFIC & Physical Dual-Gain (`DCG`) vs PGA-Assisted `DCG16` Verification
+
+- **Physical DCG and total gain.** Switching floating-diffusion (FD) capacitance gives a physical HCG/LCG conversion-gain ratio of about 4× on OV50X. PGA-assisted `DCG16` combines the FD ratio with an analog PGA multiplier programmed via `com.qti.sensor.*.so` for 16× total gain. Confirm the gain programming in sensor `.so` disassembly and verify the dark-frame noise floor across a gain sweep before attributing any ratio to the FD.
+- **LOFIC and 14+12 linear fusion.** LOFIC adds a separate lateral overflow capacitor readout to HCG+LCG for highlight headroom. Measure the black pedestal and dark noise in each RAW14/RAW12 stream, then match the dark floors in a common linear domain before fusion. Preserve shadow code steps during quantization and retain the overflow channel's highlight headroom.
+
 ## 2. Core CMOS Timing Equations (Verify Clock-to-Pixel Units First!)
 
 - **Frame rate**:

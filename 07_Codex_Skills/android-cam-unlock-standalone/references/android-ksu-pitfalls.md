@@ -71,3 +71,5 @@ Every pitfall below was hit on real Android devices and solved permanently. Foll
      `sha256sum /proc/$(pidof <camera_provider>)/map_files/*` (matching your patched `.so` SHA-256) AND confirm unlocked capabilities in `dumpsys media.camera`.
 10. **Clean Idempotency & Rollback Test**:
     - Every module MUST pass `on -> status -> off -> status -> on -> status` cleanly with zero leftover mounts, zero `EBUSY` warnings, and exact property restore (`persist.vendor.camera.maxRAWSizes` on Qualcomm).
+11. **CamX Offline Log Bloat & Cleanup Check.** Audit `/data/vendor/camera/offlinelog/` for accumulated debug dumps. Set `enableTxtLogging=0`, `offlineLogNumber=0`, `xiaomiBinLogNumber=0`, and `xiaomiBinConfigLogNumber=0` in `camxoverridesettings.txt`. Clear existing debug dumps as needed and verify the directory stays small after capture.
+12. **Non-Blocking KSU WebUI / Floating Overlay Control.** Run HAL restarts asynchronously. Poll the module's actual state and config files, clear loading indicators when the operation succeeds or fails, and preserve user mode selections across upgrades.

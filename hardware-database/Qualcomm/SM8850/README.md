@@ -22,6 +22,7 @@
 ## Verified Devices
 
 - [OnePlus Pad 3 Pro](../../../devices/OnePlus/Pad-3-Pro/device.json) (`live_verified`)
+- [Xiaomi 17 Ultra](../../../devices/Xiaomi/17-Ultra/device.json) (`live_verified`)
 
 
 ---
@@ -32,3 +33,4 @@
 3. **Adreno 840 SPIR-V Compiler**: Compute shaders (`linear16.comp`) must be flat-inlined with zero `OpFunctionCall` and zero `OpBitFieldUExtract` to prevent odd-lane miscompilation.
 4. **CamX Offline Log Bloat**: Set `enableTxtLogging=0`, `offlineLogNumber=0`, `xiaomiBinLogNumber=0`, `xiaomiBinConfigLogNumber=0` to prevent 20–100+ GB of 50 MB `MiAECDebug_*.log` files under `/data/vendor/camera/offlinelog/`.
 5. **ODM Linker Namespace**: Custom HAL providers loaded by `/odm/bin/hw/vendor.qti.camera.provider-service_64` must link against `-lnativewindow -lvulkan -lbinder_ndk -llog -ldl` (never `-landroid`).
+6. **`exposeXiaomiFullSizeForQCFA=1` dual-branch skip.** In `camera.qcom.core.so`, both Front and Rear branches can skip `org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations (82200002)` and omit `16320x12288` in `xiaomi.scaler.availableStreamConfigurations (81ba0000)`, causing Stock Camera to fall back from 200MP to 50MP. The Xiaomi 17 Ultra fix NOPs both branches on the verified build (`0x568ee0` Front, `0x5690a8` Rear). Verify both tags and the full-size entry in `dumpsys media.camera`. [Verified device findings](../../../devices/Xiaomi/17-Ultra/thought-chain.md)

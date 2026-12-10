@@ -23,6 +23,14 @@ Every Qualcomm CamX KSU module MUST implement this exact 3-state reversible life
 - **On `off` / `uninstall`**: Restore `SET:<val>` via `resetprop -n`, or delete via `resetprop --delete` when `UNSET`, remove state file, then restart `vendor.camera-provider`.
 - **Post-Restart Readiness Wait**: NEVER trust `init.svc.vendor.camera-provider=running` alone — CameraService may still report `0 cameras`! Poll `dumpsys media.camera | awk '/static information:/ {c++} END {print c+0}'` (drained to EOF!) until expected camera count registers (timeout ~15s).
 
+### Flagship SM8850 / Dual-IFE / LOFIC-DCG & Custom Provider Invariants
+
+- **Dual-branch `82200002` skip with `exposeXiaomiFullSizeForQCFA=1`.** In `camera.qcom.core.so`, enabling this setting can skip population on both Front and Rear branches, dropping `org.codeaurora.qcamera3.quadra_cfa.availableStreamConfigurations (82200002)` and the `16320x12288` entries in `xiaomi.scaler.availableStreamConfigurations (81ba0000)`. Stock Camera can silently fall back from 200MP to 50MP. After enabling it, verify both tags and the full-size entries in `dumpsys media.camera`. If retaining the setting, patch both skip branches and recheck the metadata.
+- **Dual-IFE width ceiling on SM8850.** A single IFE/IPP is limited to `14016 px`. Stock CamX splits 200MP (`16320x12288`) across two IFE stripes. Keep `camera.qcom.sm8850.so` stock. Spoofing `16384` breaks stock dual-IFE 200MP, and third-party `OpMode 0x0` still overflows CSID.
+- **Keep `enableFullsizeQuadRaw=0` for dual-stream RAW.** Setting it to `1` zeros the lower half (`y >= height/2`) in dual-stream RAW14+RAW12 modes such as OV50X LOFIC+DCG.
+- **Custom ODM provider and Adreno 840 SPIR-V.** Providers loaded by `/odm/bin/hw/vendor.qti.camera.provider-service_64` must link only against ODM-namespace libraries (`-lnativewindow -lvulkan -lbinder_ndk -llog -ldl`). Exclude `-landroid`. Flat-inline RAW fusion compute shaders and verify zero `OpFunctionCall` and zero `OpBitFieldUExtract` instructions to prevent odd-lane miscompilation.
+- **CamX offline log bloat.** Set `enableTxtLogging=0`, `offlineLogNumber=0`, `xiaomiBinLogNumber=0`, and `xiaomiBinConfigLogNumber=0` in `camxoverridesettings.txt` to prevent 20–100+ GB of 50 MB `MiAECDebug_*.log` files under `/data/vendor/camera/offlinelog/`.
+
 ## 3. Sensor Overclocking Physics & Stock-Baseline Pixel-Purity Gate
 
 1. **Fundamental Timing Equations (Verify Pixel-Clock Units First!)**:

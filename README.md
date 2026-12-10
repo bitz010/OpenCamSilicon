@@ -24,14 +24,14 @@
 | **[devices/](devices/)** | **Community Device Hardware Database (PR Standard)** | Per-device `device.json`, `capabilities.json`, `unlock-recipe.md`, and **mandatory `thought-chain.md`** reverse-engineering logs |
 | **[docs/en/](docs/en/README.md)** | **English Documentation Portal** | English architecture index, cross-platform reverse-engineering playbooks, and benchmark summaries |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **Local & GitHub Actions PR Gate** | Enforces schema validity, honest verification tiers, zero OEM binaries, and mandatory `thought-chain.md` reasoning logs |
-| **[01_通用移植教程/](01_通用移植教程/README.md)** | **Full 11-Chapter Cross-Platform Manual (ZH)** | Deep-dive chapters 00–10 covering Sensor I2C/PLL, CSI-2/C-PHY/D-PHY, HAL3/CamX, 50MP/ISZ, DCG16, HFR/SMVR, and complete flagship blueprints |
+| **[01_通用移植教程/](01_通用移植教程/README.md)** | **Full 12-Chapter Cross-Platform Manual (ZH)** | Deep-dive chapters 00–11 covering Sensor I2C/PLL, CSI-2/C-PHY/D-PHY, HAL3/CamX, 50MP/ISZ, DCG16/LOFIC, HFR/SMVR, and complete flagship blueprints |
 | **[02_X90_Pro_项目文档与参考资料/](02_X90_Pro_项目文档与参考资料/README_项目进度.md)** | **MediaTek MT6985 Case Archive (vivo X90 Pro)** | IMX989 + IMX758 + IMX663 + S5KGD2 iteration logs, issue closures, and Sony sensor porting references |
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **Reversible KernelSU Module Script Templates** | Partition-safe bind-mount & `on/off/status` shell templates, WebUI, and Python rebuild scripts (source only) |
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **Reversible LKM & Headless NDK Benchmark Source** | Runtime `kprobe` register-injection LKM (`x90_dcg_helper_v4.c`) + cross-device headless `camera2ndk` pixel-purity benchmark (`oc_work/cam2_oc_bench.cpp`) |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **Focused Experimental Review Reports** | Camera2 50MP aux access analysis, DCG dark-noise review, and low-ISO PDAF optical review |
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **Qualcomm SM8850 Case Archive (OnePlus Pad 3 Pro)** | SmartSens SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` RE report, CRC64 patcher scripts, and physical OC walls |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **Qualcomm SM8850 Flagship Case #3 (Xiaomi 17 Ultra)** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps Vulkan Provider, Adreno 840 flat-inline SPIR-V, all-lens 50MP/200MP dual-IFE preservation, Apple-rounded floating overlay & 120+ sensor register atlas |
-| **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 26 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
+| **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 28 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
 
 ---
 
@@ -77,7 +77,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
   2. `capabilities.json` — Verified FPS, resolutions, native bit-depth (rejects `RAW16` container spoofing), DCG/ISZ, line rates, and hardware walls
   3. `unlock-recipe.md` — Register diffs, HAL/CamX/LKM methodology, and reversible KSU instructions (**zero OEM binaries**)
   4. **`thought-chain.md` (Mandatory)** — Reverse-engineering thought chain & pitfalls log (`Phenomenon → Anchors & Deduction → Ruled-Out Paths & Pitfalls → Hardware Walls → Minimal Verification Loop`)
-- **Automated CI Gate**: Every Pull Request is validated automatically by GitHub Actions (`validate_hardware_db.py` + 26-test Skill suite). Unverified entries cannot claim `live_verified`.
+- **Automated CI Gate**: Every Pull Request is validated automatically by GitHub Actions (`validate_hardware_db.py` + 28-test Skill suite). Unverified entries cannot claim `live_verified`.
 
 ---
 

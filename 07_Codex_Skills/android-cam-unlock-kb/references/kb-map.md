@@ -32,6 +32,7 @@
 - Cross-device index: `01_通用移植教程/案例索引.md` (quick lookup of previously unlocked sensors, SoCs, and ceilings).
 - MediaTek case archive: `01_通用移植教程/09_实机完整案例_*.md`, `02_X90_Pro_项目文档与参考资料/`, `03_KSU模块与发布包/`.
 - Qualcomm case archive: `01_通用移植教程/10_实机完整案例_*.md`, `06_OnePlus_Pad3Pro_高通平台/`.
+- Xiaomi 17 Ultra SM8850 flagship case: `01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md` and `08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/`. Covers OV50X LOFIC+DCG16 fusion, all-lens unlock, and stock dual-IFE 200MP preservation.
 
 ## KB Sync & Upstream PR Checklist (Stage 6 — New Device / New Release)
 1. Create or update `<KB_ROOT>/devices/<Brand>/<Model>/` following `HARDWARE_DATABASE_SCHEMA.md` with ALL 4 required files:
