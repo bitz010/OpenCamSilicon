@@ -1,0 +1,3268 @@
+{
+ "totalDrivers": 45,
+ "commonRegsAcrossSensors": [
+  {
+   "addr": "0x300A",
+   "sensorCount": 25,
+   "topNames": [
+    "OV64A40_REG_CHIP_ID",
+    "OV01A10_REG_CHIP_ID",
+    "OV02C10_REG_CHIP_ID",
+    "OV08X40_REG_CHIP_ID"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2659",
+    "ov2680",
+    "ov2685",
+    "ov2732",
+    "ov2740",
+    "ov4689",
+    "ov5640"
+   ]
+  },
+  {
+   "addr": "0x380E",
+   "sensorCount": 25,
+   "topNames": [
+    "OV64A40_REG_TIMINGS_VTS_MID",
+    "OV01A10_REG_VTS",
+    "OV02C10_REG_VTS",
+    "OV08X40_REG_VTS"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2659",
+    "ov2680",
+    "ov2685",
+    "ov2732",
+    "ov2740",
+    "ov4689",
+    "ov5640"
+   ]
+  },
+  {
+   "addr": "0x3500",
+   "sensorCount": 23,
+   "topNames": [
+    "OV64A40_REG_MEC_LONG_EXPO",
+    "OV08X40_REG_EXPOSURE",
+    "OV13858_REG_EXPOSURE",
+    "OV13B10_REG_EXPOSURE"
+   ],
+   "sampleSensors": [
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2680",
+    "ov2685",
+    "ov2732",
+    "ov2740",
+    "ov4689",
+    "ov5640",
+    "ov5647",
+    "ov5648",
+    "ov5670"
+   ]
+  },
+  {
+   "addr": "0x0100",
+   "sensorCount": 21,
+   "topNames": [
+    "OV01A10_REG_MODE_SELECT",
+    "OV02C10_REG_STREAM_CONTROL",
+    "OV05C10_MAX_DIG_GAIN",
+    "OV08X40_REG_MODE_SELECT"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov05c10",
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2659",
+    "ov2680",
+    "ov2732",
+    "ov2740",
+    "ov5647",
+    "ov5648"
+   ]
+  },
+  {
+   "addr": "0x380C",
+   "sensorCount": 18,
+   "topNames": [
+    "OV01A10_REG_HTS",
+    "OV02C10_REG_HTS",
+    "OV08X40_REG_HTS",
+    "REG_TIMING_HTS_H"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov08x40",
+    "ov2659",
+    "ov2680",
+    "ov2732",
+    "ov2740",
+    "ov4689",
+    "ov5640",
+    "ov5647",
+    "ov5648",
+    "ov5670"
+   ]
+  },
+  {
+   "addr": "0x7FFF",
+   "sensorCount": 14,
+   "topNames": [
+    "OV02E10_VTS_MAX",
+    "OV08D10_VTS_MAX",
+    "OV08X40_VTS_MAX",
+    "OV13858_VTS_MAX"
+   ],
+   "sampleSensors": [
+    "ov02e10",
+    "ov08d10",
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2685",
+    "ov2732",
+    "ov4689",
+    "ov5675",
+    "ov5695",
+    "ov8856",
+    "ov8858"
+   ]
+  },
+  {
+   "addr": "0x3508",
+   "sensorCount": 9,
+   "topNames": [
+    "OV01A10_REG_ANALOG_GAIN",
+    "OV02C10_REG_ANALOG_GAIN",
+    "OV08X40_REG_ANALOG_GAIN",
+    "OV13858_REG_ANALOG_GAIN"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov08x40",
+    "ov13858",
+    "ov13b10",
+    "ov2740",
+    "ov5670",
+    "ov5675",
+    "ov8856"
+   ]
+  },
+  {
+   "addr": "0xFFFF",
+   "sensorCount": 8,
+   "topNames": [
+    "OV01A10_VTS_MAX",
+    "OV02C10_VTS_MAX",
+    "OV05C10_VTS_MAX",
+    "OV5670_VTS_MAX"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov05c10",
+    "ov5670",
+    "ov5693",
+    "ov6211",
+    "ov7251",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3810",
+   "sensorCount": 7,
+   "topNames": [
+    "OV01A10_REG_X_WIN",
+    "OV02C10_ISP_X_WIN_CONTROL",
+    "OV2680_REG_ISP_X_WIN",
+    "OV4689_REG_H_WIN_OFF"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov2680",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3812",
+   "sensorCount": 7,
+   "topNames": [
+    "OV01A10_REG_Y_WIN",
+    "OV02C10_ISP_Y_WIN_CONTROL",
+    "OV2680_REG_ISP_Y_WIN",
+    "OV4689_REG_V_WIN_OFF"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov2680",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x4800",
+   "sensorCount": 7,
+   "topNames": [
+    "OV5640_REG_MIPI_CTRL00",
+    "OV5645_MIPI_CTRL00",
+    "OV5647_REG_MIPI_CTRL00",
+    "OV5648_MIPI_CTRL0_REG"
+   ],
+   "sampleSensors": [
+    "ov5640",
+    "ov5645",
+    "ov5647",
+    "ov5648",
+    "ov5693",
+    "ov8865",
+    "ov9282"
+   ]
+  },
+  {
+   "addr": "0x0103",
+   "sensorCount": 6,
+   "topNames": [
+    "OV2680_REG_SOFT_RESET",
+    "OV5647_SW_RESET",
+    "OV5648_SW_RESET_REG",
+    "OV5693_SW_RESET_REG"
+   ],
+   "sampleSensors": [
+    "ov2680",
+    "ov2740",
+    "ov5647",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3501",
+   "sensorCount": 6,
+   "topNames": [
+    "OV01A10_REG_EXPOSURE",
+    "OV02C10_REG_EXPOSURE",
+    "OV5640_REG_AEC_PK_EXPOSURE_MED",
+    "OV5648_EXPOSURE_CTRL_H_REG"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov5640",
+    "ov5648",
+    "ov7251",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x350A",
+   "sensorCount": 6,
+   "topNames": [
+    "OV01A10_REG_DIGITAL_GAIN_B",
+    "OV02C10_REG_DIGITAL_GAIN",
+    "OV2732_REG_DIGITAL_GAIN",
+    "OV5675_REG_DIGITAL_GAIN"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov2732",
+    "ov5675",
+    "ov8856",
+    "ov9734"
+   ]
+  },
+  {
+   "addr": "0x300B",
+   "sensorCount": 5,
+   "topNames": [
+    "REG_SC_CHIP_ID_L",
+    "OV5645_CHIP_ID_LOW",
+    "OV5648_CHIP_ID_L_REG",
+    "OV7251_CHIP_ID_LOW"
+   ],
+   "sampleSensors": [
+    "ov2659",
+    "ov5645",
+    "ov5648",
+    "ov7251",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3208",
+   "sensorCount": 5,
+   "topNames": [
+    "REG_GROUP_ACCESS",
+    "OV2740_REG_GROUP_ACCESS",
+    "OV5648_GROUP_ACCESS_REG",
+    "OV5675_REG_GROUP_ACCESS"
+   ],
+   "sampleSensors": [
+    "ov2659",
+    "ov2740",
+    "ov5648",
+    "ov5675",
+    "ov9734"
+   ]
+  },
+  {
+   "addr": "0x3800",
+   "sensorCount": 5,
+   "topNames": [
+    "OV01A10_REG_X_ADDR_START",
+    "OV4689_REG_H_CROP_START",
+    "OV5648_CROP_START_X_H_REG",
+    "OV5693_CROP_START_X_REG"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3802",
+   "sensorCount": 5,
+   "topNames": [
+    "OV01A10_REG_Y_ADDR_START",
+    "OV4689_REG_V_CROP_START",
+    "OV5648_CROP_START_Y_H_REG",
+    "OV5693_CROP_START_Y_REG"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3804",
+   "sensorCount": 5,
+   "topNames": [
+    "OV01A10_REG_X_ADDR_END",
+    "OV4689_REG_H_CROP_END",
+    "OV5648_CROP_END_X_H_REG",
+    "OV5693_CROP_END_X_REG"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3806",
+   "sensorCount": 5,
+   "topNames": [
+    "OV01A10_REG_Y_ADDR_END",
+    "OV4689_REG_V_CROP_END",
+    "OV5648_CROP_END_Y_H_REG",
+    "OV5693_CROP_END_Y_REG"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov4689",
+    "ov5648",
+    "ov5693",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x380F",
+   "sensorCount": 5,
+   "topNames": [
+    "OV64A40_REG_TIMINGS_VTS_LOW",
+    "REG_TIMING_VTS_L",
+    "OV5648_VTS_L_REG",
+    "OV8865_VTS_L_REG"
+   ],
+   "sampleSensors": [
+    "ov2659",
+    "ov5648",
+    "ov64a40",
+    "ov64a40_rpi",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x4503",
+   "sensorCount": 5,
+   "topNames": [
+    "OV01A10_REG_TEST_PATTERN",
+    "OV02C10_REG_TEST_PATTERN",
+    "OV13858_REG_TEST_PATTERN",
+    "OV5675_REG_TEST_PATTERN"
+   ],
+   "sampleSensors": [
+    "ov01a10",
+    "ov02c10",
+    "ov13858",
+    "ov5675",
+    "ov5695"
+   ]
+  },
+  {
+   "addr": "0x0301",
+   "sensorCount": 4,
+   "topNames": [
+    "OV64A40_PLL1_PRE_DIV0",
+    "OV13858_REG_PLL1_CTRL_1",
+    "OV8865_PLL_CTRL1_REG"
+   ],
+   "sampleSensors": [
+    "ov13858",
+    "ov64a40",
+    "ov64a40_rpi",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x0303",
+   "sensorCount": 4,
+   "topNames": [
+    "OV64A40_PLL1_PRE_DIV",
+    "OV13858_REG_PLL1_CTRL_3",
+    "OV8865_PLL_CTRL3_REG"
+   ],
+   "sampleSensors": [
+    "ov13858",
+    "ov64a40",
+    "ov64a40_rpi",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x0304",
+   "sensorCount": 4,
+   "topNames": [
+    "OV64A40_PLL1_MULTIPLIER",
+    "OV13858_REG_PLL1_CTRL_4",
+    "OV8865_PLL_CTRL4_REG"
+   ],
+   "sampleSensors": [
+    "ov13858",
+    "ov64a40",
+    "ov64a40_rpi",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3502",
+   "sensorCount": 4,
+   "topNames": [
+    "OV5640_REG_AEC_PK_EXPOSURE_LO",
+    "OV5648_EXPOSURE_CTRL_L_REG",
+    "OV7251_AEC_EXPO_2",
+    "OV8865_EXPOSURE_CTRL_L_REG"
+   ],
+   "sampleSensors": [
+    "ov5640",
+    "ov5648",
+    "ov7251",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3811",
+   "sensorCount": 4,
+   "topNames": [
+    "OV08X40_REG_H_WIN_OFFSET",
+    "OV13B10_REG_H_WIN_OFFSET",
+    "OV5648_OFFSET_X_L_REG",
+    "OV8865_OFFSET_X_L_REG"
+   ],
+   "sampleSensors": [
+    "ov08x40",
+    "ov13b10",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3813",
+   "sensorCount": 4,
+   "topNames": [
+    "OV08X40_REG_V_WIN_OFFSET",
+    "OV13B10_REG_V_WIN_OFFSET",
+    "OV5648_OFFSET_Y_L_REG",
+    "OV8865_OFFSET_Y_L_REG"
+   ],
+   "sampleSensors": [
+    "ov08x40",
+    "ov13b10",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x5080",
+   "sensorCount": 4,
+   "topNames": [
+    "OV13B10_REG_TEST_PATTERN",
+    "OV2685_REG_TEST_PATTERN",
+    "OV2732_REG_TEST_PATTERN",
+    "OV9734_REG_TEST_PATTERN"
+   ],
+   "sampleSensors": [
+    "ov13b10",
+    "ov2685",
+    "ov2732",
+    "ov9734"
+   ]
+  },
+  {
+   "addr": "0x030D",
+   "sensorCount": 3,
+   "topNames": [
+    "OV13858_REG_PLL2_CTRL_D",
+    "OV8865_PLL_CTRLD_REG",
+    "OV9282_REG_PLL_CTRL_0D"
+   ],
+   "sampleSensors": [
+    "ov13858",
+    "ov8865",
+    "ov9282"
+   ]
+  },
+  {
+   "addr": "0x0320",
+   "sensorCount": 3,
+   "topNames": [
+    "OV64A40_PLL2_SEL_BAK_SA1",
+    "OV13B10_VTS_120FPS"
+   ],
+   "sampleSensors": [
+    "ov13b10",
+    "ov64a40",
+    "ov64a40_rpi"
+   ]
+  },
+  {
+   "addr": "0x3018",
+   "sensorCount": 3,
+   "topNames": [
+    "OV5648_MIPI_SC_CTRL0_REG",
+    "OV5670_MIPI_SC_CTRL0_REG",
+    "OV8865_MIPI_SC_CTRL0_REG"
+   ],
+   "sampleSensors": [
+    "ov5648",
+    "ov5670",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x3022",
+   "sensorCount": 3,
+   "topNames": [
+    "OV13858_REG_MIPI_SC_CTRL1",
+    "OV5648_MIPI_SC_CTRL2_REG",
+    "OV8865_MIPI_SC_CTRL2_REG"
+   ],
+   "sampleSensors": [
+    "ov13858",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x380D",
+   "sensorCount": 3,
+   "topNames": [
+    "REG_TIMING_HTS_L",
+    "OV5648_HTS_L_REG",
+    "OV8865_HTS_L_REG"
+   ],
+   "sampleSensors": [
+    "ov2659",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x4814",
+   "sensorCount": 3,
+   "topNames": [
+    "OV5647_REG_MIPI_CTRL14",
+    "OV5648_MIPI_CTRL14_REG",
+    "OV8865_MIPI_CTRL14_REG"
+   ],
+   "sampleSensors": [
+    "ov5647",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x4837",
+   "sensorCount": 3,
+   "topNames": [
+    "OV5640_REG_PCLK_PERIOD",
+    "OV5648_MIPI_PCLK_PERIOD_REG",
+    "OV8865_MIPI_PCLK_PERIOD_REG"
+   ],
+   "sampleSensors": [
+    "ov5640",
+    "ov5648",
+    "ov8865"
+   ]
+  },
+  {
+   "addr": "0x50C1",
+   "sensorCount": 3,
+   "topNames": [
+    "OV64A40_REG_TEST_PATTERN",
+    "OV08X40_REG_TEST_PATTERN"
+   ],
+   "sampleSensors": [
+    "ov08x40",
+    "ov64a40",
+    "ov64a40_rpi"
+   ]
+  }
+ ],
+ "drivers": [
+  {
+   "sensor": "ov01a10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 26,
+   "uniqueTableRegs": 103,
+   "totalTableWrites": 104,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x560141"
+   ],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV01A10_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV01A10_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV01A10_REG_VTS": "0x380E",
+     "OV01A10_VTS_DEF": "0x0700",
+     "OV01A10_VTS_MAX": "0xFFFF",
+     "OV01A10_VTS_MIN": "0x0380"
+    },
+    "timing_llp_hts": {
+     "OV01A10_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV01A10_REG_EXPOSURE": "0x3501"
+    },
+    "gain_ana": {
+     "OV01A10_REG_ANALOG_GAIN": "0x3508"
+    },
+    "gain_dig": {
+     "OV01A10_REG_DIGITAL_GAIN_B": "0x350A",
+     "OV01A10_REG_DIGITAL_GAIN_GB": "0x3510",
+     "OV01A10_REG_DIGITAL_GAIN_GR": "0x3513",
+     "OV01A10_REG_DIGITAL_GAIN_R": "0x3516"
+    },
+    "crop_window": {
+     "OV01A10_REG_X_ADDR_END": "0x3804",
+     "OV01A10_REG_X_ADDR_START": "0x3800",
+     "OV01A10_REG_X_OUTPUT_SIZE": "0x3808",
+     "OV01A10_REG_X_WIN": "0x3810",
+     "OV01A10_REG_Y_ADDR_END": "0x3806",
+     "OV01A10_REG_Y_ADDR_START": "0x3802",
+     "OV01A10_REG_Y_OUTPUT_SIZE": "0x380A",
+     "OV01A10_REG_Y_WIN": "0x3812"
+    },
+    "test_pattern": {
+     "OV01A10_REG_TEST_PATTERN": "0x4503"
+    }
+   },
+   "topPages": {
+    "0x37xx": 25,
+    "0x36xx": 18,
+    "0x03xx": 12,
+    "0x40xx": 9,
+    "0x38xx": 7,
+    "0x48xx": 7,
+    "0x3Cxx": 5,
+    "0x30xx": 3,
+    "0x43xx": 3,
+    "0x50xx": 3,
+    "0x49xx": 2,
+    "0x4Bxx": 2,
+    "0x45xx": 2,
+    "0x01xx": 1,
+    "0x35xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0103",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0306",
+    "0x0308",
+    "0x0309",
+    "0x030C",
+    "0x0322",
+    "0x0323",
+    "0x0324",
+    "0x0325"
+   ]
+  },
+  {
+   "sensor": "ov02a10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "1600x1200"
+   ],
+   "buckets": {
+    "timing_fll_vts": {
+     "OV02A10_VTS_MAX": "0x209F"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov02c10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 15,
+   "uniqueTableRegs": 220,
+   "totalTableWrites": 236,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x560243"
+   ],
+   "resolutions": [
+    "1928x1092"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV02C10_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV02C10_REG_STREAM_CONTROL": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV02C10_REG_VTS": "0x380E",
+     "OV02C10_VTS_MAX": "0xFFFF"
+    },
+    "timing_llp_hts": {
+     "OV02C10_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV02C10_REG_EXPOSURE": "0x3501"
+    },
+    "gain_ana": {
+     "OV02C10_REG_ANALOG_GAIN": "0x3508"
+    },
+    "gain_dig": {
+     "OV02C10_REG_DIGITAL_GAIN": "0x350A"
+    },
+    "crop_window": {
+     "OV02C10_ISP_X_WIN_CONTROL": "0x3810",
+     "OV02C10_ISP_Y_WIN_CONTROL": "0x3812"
+    },
+    "test_pattern": {
+     "OV02C10_REG_TEST_PATTERN": "0x4503"
+    }
+   },
+   "topPages": {
+    "0x39xx": 48,
+    "0x38xx": 37,
+    "0x37xx": 36,
+    "0x40xx": 16,
+    "0x30xx": 12,
+    "0x36xx": 11,
+    "0x35xx": 9,
+    "0x48xx": 9,
+    "0x03xx": 7,
+    "0x4Dxx": 7,
+    "0x45xx": 6,
+    "0x52xx": 5,
+    "0x50xx": 4,
+    "0x3Cxx": 3,
+    "0x43xx": 3
+   },
+   "allTableRegsSample": [
+    "0x0301",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0313",
+    "0x0316",
+    "0x031C"
+   ]
+  },
+  {
+   "sensor": "ov02e10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 1,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x450256"
+   ],
+   "resolutions": [
+    "1928x1088"
+   ],
+   "buckets": {
+    "timing_fll_vts": {
+     "OV02E10_VTS_MAX": "0x7FFF"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov05c10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 3,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x430556"
+   ],
+   "resolutions": [
+    "2800x1576"
+   ],
+   "buckets": {
+    "timing_fll_vts": {
+     "OV05C10_VTS_MAX": "0xFFFF"
+    },
+    "gain_dig": {
+     "OV05C10_MAX_DIG_GAIN": "0x0100"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov08d10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x5608"
+   ],
+   "resolutions": [
+    "1632x1224",
+    "3264x2448",
+    "3280x2460"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV08D10_CHIP_ID": "0x5608"
+    },
+    "timing_fll_vts": {
+     "OV08D10_VTS_MAX": "0x7FFF"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov08x40",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 29,
+   "uniqueTableRegs": 613,
+   "totalTableWrites": 986,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x300a",
+    "0x560858"
+   ],
+   "resolutions": [
+    "1928x1088",
+    "1928x1208",
+    "3856x2176",
+    "3856x2416"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV08X40_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV08X40_REG_AO_STANDBY": "0x1000",
+     "OV08X40_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV08X40_REG_VTS": "0x380E",
+     "OV08X40_VTS_30FPS": "0x09C4",
+     "OV08X40_VTS_BIN_30FPS": "0x115C",
+     "OV08X40_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV08X40_HTS_30FPS": "0x0280",
+     "OV08X40_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV08X40_REG_EXPOSURE": "0x3500",
+     "OV08X40_REG_SHORT_EXPOSURE": "0x3540"
+    },
+    "gain_ana": {
+     "OV08X40_ANA_GAIN_MAX": "0x07C0",
+     "OV08X40_REG_ANALOG_GAIN": "0x3508"
+    },
+    "crop_window": {
+     "OV08X40_REG_H_WIN_OFFSET": "0x3811",
+     "OV08X40_REG_V_WIN_OFFSET": "0x3813"
+    },
+    "test_pattern": {
+     "OV08X40_REG_SHORT_TEST_PATTERN": "0x53C1",
+     "OV08X40_REG_TEST_PATTERN": "0x50C1"
+    },
+    "flip_mirror": {
+     "OV08X40_REG_MIRROR": "0x3821",
+     "OV08X40_REG_VFLIP": "0x3820"
+    }
+   },
+   "topPages": {
+    "0x40xx": 117,
+    "0x49xx": 77,
+    "0x38xx": 56,
+    "0x34xx": 44,
+    "0x03xx": 33,
+    "0x37xx": 31,
+    "0x39xx": 31,
+    "0x3Axx": 30,
+    "0x30xx": 25,
+    "0x43xx": 23,
+    "0x35xx": 22,
+    "0x45xx": 20,
+    "0x36xx": 15,
+    "0x3Bxx": 13,
+    "0x3Fxx": 9
+   },
+   "allTableRegsSample": [
+    "0x0103",
+    "0x0300",
+    "0x0301",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0306",
+    "0x0307",
+    "0x0308",
+    "0x0309",
+    "0x0310",
+    "0x0311",
+    "0x0312",
+    "0x0313",
+    "0x0314",
+    "0x0315",
+    "0x0316",
+    "0x0320",
+    "0x0321",
+    "0x0323",
+    "0x0324",
+    "0x0325",
+    "0x0326",
+    "0x0327",
+    "0x0329",
+    "0x032A",
+    "0x032B",
+    "0x032C",
+    "0x032D",
+    "0x032E",
+    "0x032F",
+    "0x0350",
+    "0x0360"
+   ]
+  },
+  {
+   "sensor": "ov13858",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 30,
+   "uniqueTableRegs": 188,
+   "totalTableWrites": 752,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x00d855",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1056x784",
+    "2112x1188",
+    "2112x1568",
+    "4224x3136"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV13858_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV13858_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV13858_REG_VTS": "0x380E",
+     "OV13858_VTS_30FPS": "0x0C8E",
+     "OV13858_VTS_60FPS": "0x0648",
+     "OV13858_VTS_MAX": "0x7FFF"
+    },
+    "exposure_cit": {
+     "OV13858_EXPOSURE_DEFAULT": "0x0640",
+     "OV13858_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV13858_ANA_GAIN_MAX": "0x1FFF",
+     "OV13858_REG_ANALOG_GAIN": "0x3508"
+    },
+    "pll_clock": {
+     "OV13858_REG_PLL1_CTRL_0": "0x0300",
+     "OV13858_REG_PLL1_CTRL_1": "0x0301",
+     "OV13858_REG_PLL1_CTRL_2": "0x0302",
+     "OV13858_REG_PLL1_CTRL_3": "0x0303",
+     "OV13858_REG_PLL1_CTRL_4": "0x0304",
+     "OV13858_REG_PLL1_CTRL_5": "0x0305",
+     "OV13858_REG_PLL2_CTRL_12": "0x0312",
+     "OV13858_REG_PLL2_CTRL_B": "0x030B",
+     "OV13858_REG_PLL2_CTRL_C": "0x030C",
+     "OV13858_REG_PLL2_CTRL_D": "0x030D",
+     "OV13858_REG_PLL2_CTRL_E": "0x030E",
+     "OV13858_REG_PLL2_CTRL_F": "0x030F"
+    },
+    "mipi_phy": {
+     "OV13858_REG_MIPI_SC_CTRL0": "0x3016",
+     "OV13858_REG_MIPI_SC_CTRL1": "0x3022"
+    },
+    "test_pattern": {
+     "OV13858_REG_TEST_PATTERN": "0x4503"
+    }
+   },
+   "topPages": {
+    "0x38xx": 30,
+    "0x53xx": 30,
+    "0x36xx": 26,
+    "0x37xx": 26,
+    "0x40xx": 16,
+    "0x3Cxx": 13,
+    "0x50xx": 7,
+    "0x4Dxx": 6,
+    "0x35xx": 5,
+    "0x48xx": 5,
+    "0x51xx": 4,
+    "0x54xx": 4,
+    "0x30xx": 3,
+    "0x45xx": 3,
+    "0x52xx": 3
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov13b10",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 19,
+   "uniqueTableRegs": 133,
+   "totalTableWrites": 416,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x300a",
+    "0x560d42"
+   ],
+   "resolutions": [
+    "1364x768",
+    "2080x1170",
+    "2104x1560",
+    "4160x2340",
+    "4160x3120",
+    "4208x3120"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV13B10_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV13B10_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV13B10_REG_VTS": "0x380E",
+     "OV13B10_VTS_120FPS": "0x0320",
+     "OV13B10_VTS_30FPS": "0x0C7C",
+     "OV13B10_VTS_60FPS": "0x063E",
+     "OV13B10_VTS_MAX": "0x7FFF"
+    },
+    "exposure_cit": {
+     "OV13B10_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV13B10_ANA_GAIN_MAX": "0x07C0",
+     "OV13B10_REG_ANALOG_GAIN": "0x3508"
+    },
+    "crop_window": {
+     "OV13B10_REG_H_WIN_OFFSET": "0x3811",
+     "OV13B10_REG_V_WIN_OFFSET": "0x3813"
+    },
+    "test_pattern": {
+     "OV13B10_REG_TEST_PATTERN": "0x5080"
+    }
+   },
+   "topPages": {
+    "0x38xx": 29,
+    "0x37xx": 22,
+    "0x36xx": 19,
+    "0x3Cxx": 13,
+    "0x40xx": 13,
+    "0x03xx": 8,
+    "0x48xx": 7,
+    "0x50xx": 7,
+    "0x35xx": 5,
+    "0x30xx": 4,
+    "0x45xx": 3,
+    "0x31xx": 2,
+    "0x01xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0103",
+    "0x0303",
+    "0x0305",
+    "0x0321",
+    "0x0323",
+    "0x0324",
+    "0x0325",
+    "0x0326",
+    "0x0327"
+   ]
+  },
+  {
+   "sensor": "ov2640",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov2659",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 118,
+   "uniqueTableRegs": 80,
+   "totalTableWrites": 193,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "1024x768",
+    "1280x1024",
+    "1280x720",
+    "1600x1200",
+    "640x480",
+    "800x600"
+   ],
+   "buckets": {
+    "chip_id": {
+     "REG_SC_CHIP_ID_H": "0x300A",
+     "REG_SC_CHIP_ID_L": "0x300B"
+    },
+    "mode_select": {
+     "REG_SOFTWARE_STANDBY": "0x0100"
+    },
+    "group_hold": {
+     "REG_GROUP_ACCESS": "0x3208",
+     "REG_GROUP_ADDRESS_00": "0x3200",
+     "REG_GROUP_ADDRESS_01": "0x3201",
+     "REG_GROUP_ADDRESS_02": "0x3202",
+     "REG_GROUP_ADDRESS_03": "0x3203"
+    },
+    "timing_fll_vts": {
+     "REG_TIMING_VTS_H": "0x380E",
+     "REG_TIMING_VTS_L": "0x380F"
+    },
+    "timing_llp_hts": {
+     "REG_TIMING_HTS_H": "0x380C",
+     "REG_TIMING_HTS_L": "0x380D"
+    },
+    "pll_clock": {
+     "REG_SC_CLKRST0": "0x301A",
+     "REG_SC_CLKRST1": "0x301B",
+     "REG_SC_CLKRST2": "0x301C",
+     "REG_SC_CLKRST3": "0x301D",
+     "REG_SC_PLL_CTRL0": "0x3003",
+     "REG_SC_PLL_CTRL1": "0x3004",
+     "REG_SC_PLL_CTRL2": "0x3005",
+     "REG_SC_PLL_CTRL3": "0x3006"
+    },
+    "blc_pedestal": {
+     "REG_DENOISE_OFFSET1": "0x506A",
+     "REG_DENOISE_OFFSET2": "0x506B",
+     "REG_SHARPENMT_OFFSET1": "0x5066",
+     "REG_SHARPENMT_OFFSET2": "0x5067"
+    }
+   },
+   "topPages": {
+    "0x50xx": 49,
+    "0x3Axx": 16,
+    "0x36xx": 7,
+    "0x37xx": 7,
+    "0x47xx": 1
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov2680",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 28,
+   "uniqueTableRegs": 26,
+   "totalTableWrites": 26,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x2680"
+   ],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV2680_CHIP_ID": "0x2680",
+     "OV2680_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV2680_REG_SOFT_RESET": "0x0103",
+     "OV2680_REG_STREAM_CTRL": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV2680_REG_TIMING_VTS": "0x380E"
+    },
+    "timing_llp_hts": {
+     "OV2680_REG_TIMING_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV2680_REG_EXPOSURE_PK": "0x3500"
+    },
+    "pll_clock": {
+     "OV2680_REG_PLL_MULTIPLIER": "0x3081"
+    },
+    "crop_window": {
+     "OV2680_REG_ISP_X_WIN": "0x3810",
+     "OV2680_REG_ISP_Y_WIN": "0x3812",
+     "OV2680_REG_X_WIN": "0x5704",
+     "OV2680_REG_Y_WIN": "0x5706"
+    }
+   },
+   "topPages": {
+    "0x37xx": 8,
+    "0x57xx": 6,
+    "0x36xx": 3,
+    "0x40xx": 3,
+    "0x48xx": 2,
+    "0x30xx": 1,
+    "0x35xx": 1,
+    "0x46xx": 1,
+    "0x50xx": 1
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov2685",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 11,
+   "uniqueTableRegs": 100,
+   "totalTableWrites": 100,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x2685",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1600x1200"
+   ],
+   "buckets": {
+    "chip_id": {
+     "CHIP_ID": "0x2685",
+     "OV2685_REG_CHIP_ID": "0x300A"
+    },
+    "timing_fll_vts": {
+     "OV2685_REG_VTS": "0x380E",
+     "OV2685_VTS_MAX": "0x7FFF"
+    },
+    "exposure_cit": {
+     "OV2685_REG_EXPOSURE": "0x3500"
+    },
+    "test_pattern": {
+     "OV2685_REG_TEST_PATTERN": "0x5080"
+    }
+   },
+   "topPages": {
+    "0x38xx": 25,
+    "0x37xx": 14,
+    "0x3Axx": 12,
+    "0x30xx": 11,
+    "0x36xx": 8,
+    "0x52xx": 8,
+    "0x50xx": 6,
+    "0x35xx": 4,
+    "0x40xx": 4,
+    "0x48xx": 3,
+    "0x01xx": 2,
+    "0x43xx": 2,
+    "0x46xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103"
+   ]
+  },
+  {
+   "sensor": "ov2732",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 13,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x002732"
+   ],
+   "resolutions": [
+    "1920x1080"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV2732_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV2732_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV2732_REG_VTS": "0x380E",
+     "OV2732_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV2732_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV2732_REG_EXPOSURE": "0x3500"
+    },
+    "gain_dig": {
+     "OV2732_DIGITAL_GAIN_DEFAULT": "0x0400",
+     "OV2732_DIGITAL_GAIN_MAX": "0x3FFF",
+     "OV2732_REG_DIGITAL_GAIN": "0x350A"
+    },
+    "test_pattern": {
+     "OV2732_REG_TEST_PATTERN": "0x5080"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov2735",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "1920x1080",
+    "1936x1096"
+   ],
+   "buckets": {
+    "timing_fll_vts": {
+     "OV2735_FRAME_LENGTH_MAX": "0x0FFF"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov2740",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 16,
+   "uniqueTableRegs": 140,
+   "totalTableWrites": 312,
+   "dynamicWriteRegs": [
+    "0x0103"
+   ],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x2740",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1932x1092"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV2740_CHIP_ID": "0x2740",
+     "OV2740_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV2740_REG_MODE_SELECT": "0x0100"
+    },
+    "group_hold": {
+     "OV2740_REG_GROUP_ACCESS": "0x3208"
+    },
+    "timing_fll_vts": {
+     "OV2740_REG_VTS": "0x380E"
+    },
+    "timing_llp_hts": {
+     "OV2740_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV2740_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV2740_REG_ANALOG_GAIN": "0x3508"
+    },
+    "test_pattern": {
+     "OV2740_REG_TEST_PATTERN": "0x5040"
+    }
+   },
+   "topPages": {
+    "0x38xx": 35,
+    "0x37xx": 24,
+    "0x36xx": 19,
+    "0x43xx": 13,
+    "0x35xx": 12,
+    "0x40xx": 7,
+    "0x03xx": 6,
+    "0x30xx": 5,
+    "0x45xx": 5,
+    "0x50xx": 5,
+    "0x48xx": 3,
+    "0x31xx": 3,
+    "0x3Fxx": 1,
+    "0x46xx": 1,
+    "0x59xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0302",
+    "0x0303",
+    "0x030A",
+    "0x030D",
+    "0x030E",
+    "0x0312"
+   ]
+  },
+  {
+   "sensor": "ov4689",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 31,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x004688"
+   ],
+   "resolutions": [
+    "2688x1520"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV4689_REG_CHIP_ID": "0x300A"
+    },
+    "timing_fll_vts": {
+     "OV4689_REG_VTS": "0x380E",
+     "OV4689_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV4689_HTS_MAX": "0x7FFF",
+     "OV4689_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV4689_REG_EXPOSURE": "0x3500"
+    },
+    "gain_dig": {
+     "OV4689_DIG_GAIN_DEFAULT": "0x0800",
+     "OV4689_DIG_GAIN_MAX": "0x7FFF",
+     "OV4689_REG_DIG_GAIN": "0x352A"
+    },
+    "crop_window": {
+     "OV4689_REG_H_CROP_END": "0x3804",
+     "OV4689_REG_H_CROP_START": "0x3800",
+     "OV4689_REG_H_WIN_OFF": "0x3810",
+     "OV4689_REG_V_CROP_END": "0x3806",
+     "OV4689_REG_V_CROP_START": "0x3802",
+     "OV4689_REG_V_WIN_OFF": "0x3812"
+    },
+    "test_pattern": {
+     "OV4689_REG_TEST_PATTERN": "0x5040"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov5640",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 70,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x300a"
+   ],
+   "resolutions": [
+    "1024x768",
+    "1280x720",
+    "1920x1080",
+    "1952x1088",
+    "2592x1944",
+    "2624x1456",
+    "2624x1944",
+    "2624x1952",
+    "640x480",
+    "720x480",
+    "720x576"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5640_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV5640_REG_JPG_MODE_SELECT": "0x4713"
+    },
+    "timing_fll_vts": {
+     "OV5640_REG_AEC_PK_VTS": "0x350C",
+     "OV5640_REG_TIMING_VTS": "0x380E"
+    },
+    "timing_llp_hts": {
+     "OV5640_REG_TIMING_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV5640_REG_AEC_PK_EXPOSURE_HI": "0x3500",
+     "OV5640_REG_AEC_PK_EXPOSURE_LO": "0x3502",
+     "OV5640_REG_AEC_PK_EXPOSURE_MED": "0x3501"
+    },
+    "pll_clock": {
+     "OV5640_REG_PCLK_PERIOD": "0x4837",
+     "OV5640_REG_SC_PLL_CTRL0": "0x3034",
+     "OV5640_REG_SC_PLL_CTRL1": "0x3035",
+     "OV5640_REG_SC_PLL_CTRL2": "0x3036",
+     "OV5640_REG_SC_PLL_CTRL3": "0x3037"
+    },
+    "mipi_phy": {
+     "OV5640_REG_IO_MIPI_CTRL00": "0x300E",
+     "OV5640_REG_MIPI_CTRL00": "0x4800"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov5645",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 13,
+   "uniqueTableRegs": 271,
+   "totalTableWrites": 374,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "1280x960",
+    "1920x1080",
+    "2592x1944"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5645_CHIP_ID_HIGH": "0x300A",
+     "OV5645_CHIP_ID_LOW": "0x300B"
+    },
+    "mipi_phy": {
+     "OV5645_IO_MIPI_CTRL00": "0x300E",
+     "OV5645_MIPI_CTRL00": "0x4800"
+    }
+   },
+   "topPages": {
+    "0x58xx": 62,
+    "0x51xx": 31,
+    "0x38xx": 27,
+    "0x53xx": 23,
+    "0x3Axx": 18,
+    "0x54xx": 17,
+    "0x36xx": 16,
+    "0x37xx": 13,
+    "0x30xx": 10,
+    "0x3Cxx": 7,
+    "0x50xx": 7,
+    "0x35xx": 6,
+    "0x48xx": 6,
+    "0x55xx": 6,
+    "0x56xx": 4
+   },
+   "allTableRegsSample": [
+    "0x0601"
+   ]
+  },
+  {
+   "sensor": "ov5647",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 20,
+   "uniqueTableRegs": 89,
+   "totalTableWrites": 189,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x5647"
+   ],
+   "resolutions": [
+    "1296x972",
+    "1920x1080",
+    "1928x1080",
+    "2560x1920",
+    "2592x1944",
+    "640x480"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5647_CHIP_ID": "0x5647"
+    },
+    "mode_select": {
+     "OV5647_SW_RESET": "0x0103",
+     "OV5647_SW_STANDBY": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV5647_REG_VTS": "0x380E"
+    },
+    "timing_llp_hts": {
+     "OV5647_HTS_MAX": "0x1FFF",
+     "OV5647_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV5647_REG_EXPOSURE": "0x3500"
+    },
+    "mipi_phy": {
+     "OV5647_REG_MIPI_CTRL00": "0x4800",
+     "OV5647_REG_MIPI_CTRL14": "0x4814"
+    }
+   },
+   "topPages": {
+    "0x38xx": 19,
+    "0x3Axx": 14,
+    "0x30xx": 12,
+    "0x37xx": 10,
+    "0x36xx": 10,
+    "0x35xx": 6,
+    "0x50xx": 3,
+    "0x3Fxx": 3,
+    "0x40xx": 3,
+    "0x01xx": 2,
+    "0x48xx": 2,
+    "0x31xx": 1,
+    "0x5Axx": 1,
+    "0x3Cxx": 1,
+    "0x3Bxx": 1
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103"
+   ]
+  },
+  {
+   "sensor": "ov5648",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 275,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV5648_CHIP_ID_H_REG": "0x300A",
+     "OV5648_CHIP_ID_L_REG": "0x300B"
+    },
+    "mode_select": {
+     "OV5648_SW_RESET_REG": "0x0103",
+     "OV5648_SW_STANDBY_REG": "0x0100"
+    },
+    "group_hold": {
+     "OV5648_GROUP_ACCESS_REG": "0x3208",
+     "OV5648_GROUP_ADR0_REG": "0x3200",
+     "OV5648_GROUP_ADR1_REG": "0x3201",
+     "OV5648_GROUP_ADR2_REG": "0x3202",
+     "OV5648_GROUP_ADR3_REG": "0x3203",
+     "OV5648_GROUP_LEN0_REG": "0x3204",
+     "OV5648_GROUP_LEN1_REG": "0x3205",
+     "OV5648_GROUP_LEN2_REG": "0x3206",
+     "OV5648_GROUP_LEN3_REG": "0x3207"
+    },
+    "timing_fll_vts": {
+     "OV5648_VTS_H_REG": "0x380E",
+     "OV5648_VTS_L_REG": "0x380F"
+    },
+    "timing_llp_hts": {
+     "OV5648_HTS_H_REG": "0x380C",
+     "OV5648_HTS_L_REG": "0x380D"
+    },
+    "exposure_cit": {
+     "OV5648_EXPOSURE_CTRL_HH_REG": "0x3500",
+     "OV5648_EXPOSURE_CTRL_H_REG": "0x3501",
+     "OV5648_EXPOSURE_CTRL_L_REG": "0x3502",
+     "OV5648_EXPOSURE_MAX_50_H_REG": "0x3A14",
+     "OV5648_EXPOSURE_MAX_50_L_REG": "0x3A15",
+     "OV5648_EXPOSURE_MAX_60_H_REG": "0x3A02",
+     "OV5648_EXPOSURE_MAX_60_L_REG": "0x3A03",
+     "OV5648_EXPOSURE_MIN_REG": "0x3A01"
+    },
+    "gain_dig": {
+     "OV5648_GAINF_DIG_GAIN_REG": "0x5A41"
+    },
+    "pll_clock": {
+     "OV5648_MIPI_CLK_POST_MIN_H_REG": "0x4820",
+     "OV5648_MIPI_CLK_POST_MIN_L_REG": "0x4821",
+     "OV5648_MIPI_CLK_POST_MIN_UI_REG": "0x482E",
+     "OV5648_MIPI_CLK_PREPARE_MIN_H_REG": "0x481E",
+     "OV5648_MIPI_CLK_PREPARE_MIN_L_REG": "0x481F",
+     "OV5648_MIPI_CLK_PREPARE_MIN_UI_REG": "0x482D",
+     "OV5648_MIPI_CLK_TRAIL_MIN_H_REG": "0x4822",
+     "OV5648_MIPI_CLK_TRAIL_MIN_L_REG": "0x4823",
+     "OV5648_MIPI_CLK_TRAIL_MIN_UI_REG": "0x482F",
+     "OV5648_MIPI_CLK_ZERO_MIN_H_REG": "0x481C",
+     "OV5648_MIPI_CLK_ZERO_MIN_L_REG": "0x481D",
+     "OV5648_MIPI_CLK_ZERO_MIN_UI_REG": "0x482C",
+     "OV5648_MIPI_PCLK_PERIOD_REG": "0x4837",
+     "OV5648_MIPI_SNR_PCLK_DIV_REG": "0x4843",
+     "OV5648_PLLS_BYPASS_REG": "0x303A",
+     "OV5648_PLLS_CTRL_REG": "0x303C",
+     "OV5648_PLLS_DIV_REG": "0x303D",
+     "OV5648_PLLS_MUL_REG": "0x303B",
+     "OV5648_PLL_BYPASS_REG": "0x3039",
+     "OV5648_PLL_CTRL0_REG": "0x3034",
+     "OV5648_PLL_CTRL1_REG": "0x3035",
+     "OV5648_PLL_DEBUG_REG": "0x3038",
+     "OV5648_PLL_DIV_REG": "0x3037",
+     "OV5648_PLL_MUL_REG": "0x3036"
+    },
+    "crop_window": {
+     "OV5648_AVG_WINDOW_X_H_REG": "0x5684",
+     "OV5648_AVG_WINDOW_X_L_REG": "0x5685",
+     "OV5648_AVG_WINDOW_Y_H_REG": "0x5686",
+     "OV5648_AVG_WINDOW_Y_L_REG": "0x5687",
+     "OV5648_CROP_END_X_H_REG": "0x3804",
+     "OV5648_CROP_END_X_L_REG": "0x3805",
+     "OV5648_CROP_END_Y_H_REG": "0x3806",
+     "OV5648_CROP_END_Y_L_REG": "0x3807",
+     "OV5648_CROP_START_X_H_REG": "0x3800",
+     "OV5648_CROP_START_X_L_REG": "0x3801",
+     "OV5648_CROP_START_Y_H_REG": "0x3802",
+     "OV5648_CROP_START_Y_L_REG": "0x3803",
+     "OV5648_ISP_MAN_WIN_OFFSET_X_H_REG": "0x500C",
+     "OV5648_ISP_MAN_WIN_OFFSET_X_L_REG": "0x500D",
+     "OV5648_ISP_MAN_WIN_OFFSET_Y_H_REG": "0x500E",
+     "OV5648_ISP_MAN_WIN_OFFSET_Y_L_REG": "0x500F",
+     "OV5648_ISP_MAN_WIN_OUTPUT_X_H_REG": "0x5010",
+     "OV5648_ISP_MAN_WIN_OUTPUT_X_L_REG": "0x5011",
+     "OV5648_ISP_MAN_WIN_OUTPUT_Y_H_REG": "0x5012",
+     "OV5648_ISP_MAN_WIN_OUTPUT_Y_L_REG": "0x5013",
+     "OV5648_ISP_WINDOW_MAN_REG": "0x5988",
+     "OV5648_ISP_WINDOW_START_X_H_REG": "0x5980",
+     "OV5648_ISP_WINDOW_START_X_L_REG": "0x5981",
+     "OV5648_ISP_WINDOW_START_Y_H_REG": "0x5982",
+     "OV5648_ISP_WINDOW_START_Y_L_REG": "0x5983",
+     "OV5648_ISP_WINDOW_WIN_X_H_REG": "0x5984",
+     "OV5648_ISP_WINDOW_WIN_X_L_REG": "0x5985",
+     "OV5648_ISP_WINDOW_WIN_Y_H_REG": "0x5986",
+     "OV5648_ISP_WINDOW_WIN_Y_L_REG": "0x5987"
+    },
+    "mipi_phy": {
+     "OV5648_MIPI_CTRL0_REG": "0x4800",
+     "OV5648_MIPI_CTRL14_REG": "0x4814",
+     "OV5648_MIPI_CTRL1_REG": "0x4801",
+     "OV5648_MIPI_CTRL2_REG": "0x4802",
+     "OV5648_MIPI_CTRL3_REG": "0x4803",
+     "OV5648_MIPI_CTRL4_REG": "0x4804",
+     "OV5648_MIPI_CTRL5_REG": "0x4805",
+     "OV5648_MIPI_DT_SPKT_REG": "0x4815",
+     "OV5648_MIPI_HS_EXIT_MIN_H_REG": "0x4828",
+     "OV5648_MIPI_HS_EXIT_MIN_L_REG": "0x4829",
+     "OV5648_MIPI_HS_EXIT_MIN_UI_REG": "0x4832",
+     "OV5648_MIPI_HS_PREPARE_MIN_H_REG": "0x4826",
+     "OV5648_MIPI_HS_PREPARE_MIN_L_REG": "0x4827",
+     "OV5648_MIPI_HS_PREPARE_MIN_UI_REG": "0x4831",
+     "OV5648_MIPI_HS_TRAIL_MIN_UI_REG": "0x482B",
+     "OV5648_MIPI_HS_TRAIN_MIN_H_REG": "0x481A",
+     "OV5648_MIPI_HS_TRAIN_MIN_L_REG": "0x481B",
+     "OV5648_MIPI_HS_ZERO_MIN_H_REG": "0x4818",
+     "OV5648_MIPI_HS_ZERO_MIN_L_REG": "0x4819",
+     "OV5648_MIPI_HS_ZERO_MIN_UI_REG": "0x482A",
+     "OV5648_MIPI_LPX_P_MIN_H_REG": "0x4824",
+     "OV5648_MIPI_LPX_P_MIN_L_REG": "0x4825",
+     "OV5648_MIPI_LPX_P_MIN_UI_REG": "0x4830",
+     "OV5648_MIPI_LP_GPIO_REG": "0x483B",
+     "OV5648_MIPI_MAX_FRAME_COUNT_H_REG": "0x4810",
+     "OV5648_MIPI_MAX_FRAME_COUNT_L_REG": "0x4811",
+     "OV5648_MIPI_PHY0_REG": "0x3016",
+     "OV5648_MIPI_PHY1_REG": "0x3017",
+     "OV5648_MIPI_REG_MAX_H_REG": "0x4835",
+     "OV5648_MIPI_REG_MAX_L_REG": "0x4836",
+     "OV5648_MIPI_REG_MIN_H_REG": "0x4833",
+     "OV5648_MIPI_REG_MIN_L_REG": "0x4834",
+     "OV5648_MIPI_SC_CTRL0_REG": "0x3018",
+     "OV5648_MIPI_SC_CTRL1_REG": "0x3019",
+     "OV5648_MIPI_SC_CTRL2_REG": "0x3022",
+     "OV5648_MIPI_WKUP_DLY_REG": "0x4838",
+     "OV5648_STROBE_WIDTH_HH_REG": "0x3B0B",
+     "OV5648_STROBE_WIDTH_H_REG": "0x3B0C"
+    },
+    "blc_pedestal": {
+     "OV5648_BLC_CTRL0_REG": "0x4000",
+     "OV5648_BLC_CTRL1_REG": "0x4001",
+     "OV5648_BLC_CTRL2_REG": "0x4002",
+     "OV5648_BLC_CTRL3_REG": "0x4003",
+     "OV5648_BLC_CTRL5_REG": "0x4005",
+     "OV5648_BLC_LEVEL_REG": "0x4009",
+     "OV5648_BLC_LINE_NUM_REG": "0x4004",
+     "OV5648_ISP_MAN_OFFSET_X_H_REG": "0x5008",
+     "OV5648_ISP_MAN_OFFSET_X_L_REG": "0x5009",
+     "OV5648_ISP_MAN_OFFSET_Y_H_REG": "0x500A",
+     "OV5648_ISP_MAN_OFFSET_Y_L_REG": "0x500B",
+     "OV5648_OFFSET_X_H_REG": "0x3810",
+     "OV5648_OFFSET_X_L_REG": "0x3811",
+     "OV5648_OFFSET_Y_H_REG": "0x3812",
+     "OV5648_OFFSET_Y_L_REG": "0x3813"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov5670",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 15,
+   "uniqueTableRegs": 274,
+   "totalTableWrites": 1586,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x005670",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1280x720",
+    "1296x972",
+    "2560x1440",
+    "2592x1944",
+    "2600x1952",
+    "648x486"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5670_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV5670_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV5670_REG_VTS": "0x380E",
+     "OV5670_VTS_30FPS": "0x0808",
+     "OV5670_VTS_MAX": "0xFFFF"
+    },
+    "timing_llp_hts": {
+     "OV5670_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV5670_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV5670_REG_ANALOG_GAIN": "0x3508"
+    },
+    "mipi_phy": {
+     "OV5670_MIPI_SC_CTRL0_REG": "0x3018"
+    },
+    "test_pattern": {
+     "OV5670_REG_TEST_PATTERN": "0x4303",
+     "OV5670_REG_TEST_PATTERN_CTRL": "0x4320"
+    }
+   },
+   "topPages": {
+    "0x38xx": 40,
+    "0x37xx": 39,
+    "0x40xx": 30,
+    "0x36xx": 26,
+    "0x3Cxx": 21,
+    "0x57xx": 21,
+    "0x30xx": 17,
+    "0x03xx": 14,
+    "0x35xx": 13,
+    "0x50xx": 10,
+    "0x45xx": 8,
+    "0x5Axx": 7,
+    "0x3Bxx": 5,
+    "0x48xx": 4,
+    "0x5Bxx": 4
+   },
+   "allTableRegsSample": [
+    "0x0300",
+    "0x0301",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0306",
+    "0x030A",
+    "0x030B",
+    "0x030C",
+    "0x030D",
+    "0x030E",
+    "0x030F",
+    "0x0312"
+   ]
+  },
+  {
+   "sensor": "ov5675",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 18,
+   "uniqueTableRegs": 138,
+   "totalTableWrites": 306,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x300a",
+    "0x5675"
+   ],
+   "resolutions": [
+    "1296x972",
+    "2592x1944"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5675_CHIP_ID": "0x5675",
+     "OV5675_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV5675_REG_MODE_SELECT": "0x0100"
+    },
+    "group_hold": {
+     "OV5675_REG_GROUP_ACCESS": "0x3208"
+    },
+    "timing_fll_vts": {
+     "OV5675_REG_VTS": "0x380E",
+     "OV5675_VTS_30FPS": "0x07E4",
+     "OV5675_VTS_30FPS_MIN": "0x07E4",
+     "OV5675_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV5675_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV5675_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV5675_REG_ANALOG_GAIN": "0x3508"
+    },
+    "gain_dig": {
+     "OV5675_REG_DIGITAL_GAIN": "0x350A"
+    },
+    "test_pattern": {
+     "OV5675_REG_TEST_PATTERN": "0x4503"
+    }
+   },
+   "topPages": {
+    "0x38xx": 26,
+    "0x57xx": 21,
+    "0x37xx": 19,
+    "0x36xx": 17,
+    "0x3Cxx": 13,
+    "0x40xx": 10,
+    "0x48xx": 8,
+    "0x35xx": 6,
+    "0x5Bxx": 5,
+    "0x03xx": 4,
+    "0x45xx": 3,
+    "0x01xx": 2,
+    "0x30xx": 1,
+    "0x31xx": 1,
+    "0x50xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103",
+    "0x0300",
+    "0x0302",
+    "0x0303",
+    "0x030D"
+   ]
+  },
+  {
+   "sensor": "ov5693",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 28,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x5690"
+   ],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV5693_CHIP_ID": "0x5690",
+     "OV5693_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV5693_SW_RESET_REG": "0x0103",
+     "OV5693_SW_STREAM_REG": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV5693_TIMING_MAX_VTS": "0xFFFF",
+     "OV5693_TIMING_VTS_REG": "0x380E"
+    },
+    "timing_llp_hts": {
+     "OV5693_TIMING_HTS_REG": "0x380C"
+    },
+    "exposure_cit": {
+     "OV5693_EXPOSURE_CTRL_REG": "0x3500"
+    },
+    "crop_window": {
+     "OV5693_CROP_END_X_REG": "0x3804",
+     "OV5693_CROP_END_Y_REG": "0x3806",
+     "OV5693_CROP_START_X_REG": "0x3800",
+     "OV5693_CROP_START_Y_REG": "0x3802"
+    },
+    "mipi_phy": {
+     "OV5693_MIPI_CTRL00_REG": "0x4800"
+    },
+    "test_pattern": {
+     "OV5693_TEST_PATTERN_REG": "0x5E00"
+    },
+    "blc_pedestal": {
+     "OV5693_OFFSET_START_X_REG": "0x3810",
+     "OV5693_OFFSET_START_Y_REG": "0x3812"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov5695",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 11,
+   "uniqueTableRegs": 163,
+   "totalTableWrites": 442,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x005695",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1280x720",
+    "1296x972",
+    "1920x1080",
+    "2592x1944",
+    "640x480"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV5695_REG_CHIP_ID": "0x300A"
+    },
+    "timing_fll_vts": {
+     "OV5695_REG_VTS": "0x380E",
+     "OV5695_VTS_MAX": "0x7FFF"
+    },
+    "exposure_cit": {
+     "OV5695_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV5695_REG_ANALOG_GAIN": "0x3509"
+    },
+    "test_pattern": {
+     "OV5695_REG_TEST_PATTERN": "0x4503"
+    }
+   },
+   "topPages": {
+    "0x36xx": 31,
+    "0x38xx": 30,
+    "0x57xx": 21,
+    "0x37xx": 20,
+    "0x35xx": 14,
+    "0x03xx": 13,
+    "0x30xx": 6,
+    "0x5Bxx": 5,
+    "0x3Cxx": 4,
+    "0x40xx": 4,
+    "0x31xx": 3,
+    "0x48xx": 3,
+    "0x01xx": 2,
+    "0x3Fxx": 2,
+    "0x45xx": 2
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103",
+    "0x0300",
+    "0x0301",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0307",
+    "0x030B",
+    "0x030C",
+    "0x030D",
+    "0x030E",
+    "0x030F",
+    "0x0312"
+   ]
+  },
+  {
+   "sensor": "ov6211",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 10,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x6710"
+   ],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV6211_CHIP_ID": "0x6710",
+     "OV6211_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV6211_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV6211_REG_VTS": "0x380E",
+     "OV6211_VTS_MAX": "0xFFFF"
+    },
+    "exposure_cit": {
+     "OV6211_REG_EXPOSURE": "0x3500"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov64a40",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 34,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [
+    "0x0078"
+   ],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x566441"
+   ],
+   "resolutions": [
+    "1920x1080",
+    "2312x1736",
+    "3840x2160",
+    "4624x3472",
+    "7712x4352",
+    "8000x6000",
+    "8048x6032",
+    "9248x6944",
+    "9280x6976"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV64A40_REG_CHIP_ID": "0x300A"
+    },
+    "timing_fll_vts": {
+     "OV64A40_REG_TIMINGS_VTS_HIGH": "0x3840",
+     "OV64A40_REG_TIMINGS_VTS_LOW": "0x380F",
+     "OV64A40_REG_TIMINGS_VTS_MID": "0x380E"
+    },
+    "exposure_cit": {
+     "OV64A40_REG_MEC_LONG_EXPO": "0x3500"
+    },
+    "gain_ana": {
+     "OV64A40_ANA_GAIN_MAX": "0x07FF"
+    },
+    "pll_clock": {
+     "OV64A40_PLL1_MULTIPLIER": "0x0304",
+     "OV64A40_PLL1_M_DIV": "0x0307",
+     "OV64A40_PLL1_PRE_DIV": "0x0303",
+     "OV64A40_PLL1_PRE_DIV0": "0x0301",
+     "OV64A40_PLL2_DACPREDIV": "0x032E",
+     "OV64A40_PLL2_DIVDAC": "0x0329",
+     "OV64A40_PLL2_DIVSP": "0x032D",
+     "OV64A40_PLL2_MULTIPLIER": "0x0324",
+     "OV64A40_PLL2_PRE_DIV": "0x0323",
+     "OV64A40_PLL2_PRE_DIV0": "0x0326",
+     "OV64A40_PLL2_SEL_BAK_SA1": "0x0320"
+    },
+    "test_pattern": {
+     "OV64A40_REG_TEST_PATTERN": "0x50C1"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov7251",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 24,
+   "uniqueTableRegs": 127,
+   "totalTableWrites": 377,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "640x480"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV7251_CHIP_ID_HIGH": "0x300A",
+     "OV7251_CHIP_ID_LOW": "0x300B"
+    },
+    "mode_select": {
+     "OV7251_SC_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV7251_TIMING_MAX_VTS": "0xFFFF",
+     "OV7251_TIMING_VTS_REG": "0x380E"
+    },
+    "exposure_cit": {
+     "OV7251_AEC_EXPO_0": "0x3500",
+     "OV7251_AEC_EXPO_1": "0x3501",
+     "OV7251_AEC_EXPO_2": "0x3502"
+    },
+    "pll_clock": {
+     "OV7251_PLL1_DIVIDER_REG": "0x30B1",
+     "OV7251_PLL1_MIPI_DIV_REG": "0x30B5",
+     "OV7251_PLL1_MULT_REG": "0x30B3",
+     "OV7251_PLL1_PIX_DIV_REG": "0x30B0",
+     "OV7251_PLL1_PRE_DIV_REG": "0x30B4",
+     "OV7251_PLL2_ADC_DIV_REG": "0x309B",
+     "OV7251_PLL2_DIVIDER_REG": "0x309D",
+     "OV7251_PLL2_MULT_REG": "0x3099",
+     "OV7251_PLL2_PRE_DIV_REG": "0x3098",
+     "OV7251_PLL2_SYS_DIV_REG": "0x309A"
+    }
+   },
+   "topPages": {
+    "0x38xx": 30,
+    "0x36xx": 20,
+    "0x3Bxx": 19,
+    "0x30xx": 13,
+    "0x3Cxx": 12,
+    "0x37xx": 8,
+    "0x48xx": 5,
+    "0x40xx": 4,
+    "0x4Axx": 4,
+    "0x43xx": 3,
+    "0x35xx": 2,
+    "0x46xx": 2,
+    "0x50xx": 2,
+    "0x01xx": 1,
+    "0x31xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0103"
+   ]
+  },
+  {
+   "sensor": "ov7640",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 0,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov7670",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 0,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov772x",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov7740",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 0,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov8856",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 21,
+   "uniqueTableRegs": 204,
+   "totalTableWrites": 1180,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x00885a",
+    "0x300a"
+   ],
+   "resolutions": [
+    "1632x1224",
+    "1640x1232",
+    "3264x2448",
+    "3280x2464"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV8856_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV8856_REG_MODE_SELECT": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV8856_REG_VTS": "0x380E",
+     "OV8856_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV8856_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV8856_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV8856_REG_ANALOG_GAIN": "0x3508"
+    },
+    "gain_dig": {
+     "OV8856_REG_DIGITAL_GAIN": "0x350A"
+    },
+    "test_pattern": {
+     "OV8856_REG_TEST_PATTERN": "0x5E00"
+    },
+    "flip_mirror": {
+     "OV8856_REG_FLIP_OPT_1": "0x376B",
+     "OV8856_REG_FLIP_OPT_2": "0x5001",
+     "OV8856_REG_FLIP_OPT_3": "0x502E",
+     "OV8856_REG_MIRROR_OPT_1": "0x5004"
+    }
+   },
+   "topPages": {
+    "0x38xx": 35,
+    "0x57xx": 34,
+    "0x37xx": 25,
+    "0x40xx": 25,
+    "0x36xx": 19,
+    "0x35xx": 14,
+    "0x48xx": 10,
+    "0x30xx": 8,
+    "0x50xx": 8,
+    "0x03xx": 5,
+    "0x5Bxx": 5,
+    "0x3Dxx": 3,
+    "0x01xx": 2,
+    "0x43xx": 2,
+    "0x45xx": 2
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103",
+    "0x0302",
+    "0x0303",
+    "0x030B",
+    "0x030D",
+    "0x031E"
+   ]
+  },
+  {
+   "sensor": "ov8858",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 7,
+   "uniqueTableRegs": 309,
+   "totalTableWrites": 1005,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x008858"
+   ],
+   "resolutions": [
+    "1632x1224",
+    "3264x2448"
+   ],
+   "buckets": {
+    "timing_fll_vts": {
+     "OV8858_VTS_MAX": "0x7FFF"
+    }
+   },
+   "topPages": {
+    "0x37xx": 96,
+    "0x36xx": 40,
+    "0x40xx": 32,
+    "0x38xx": 31,
+    "0x57xx": 21,
+    "0x35xx": 12,
+    "0x33xx": 10,
+    "0x03xx": 7,
+    "0x30xx": 7,
+    "0x48xx": 7,
+    "0x4Dxx": 6,
+    "0x50xx": 6,
+    "0x58xx": 6,
+    "0x5Bxx": 5,
+    "0x43xx": 4
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0103",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x030E",
+    "0x030F",
+    "0x0312",
+    "0x031E"
+   ]
+  },
+  {
+   "sensor": "ov8865",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 198,
+   "uniqueTableRegs": 125,
+   "totalTableWrites": 254,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {
+    "chip_id": {
+     "OV8865_CHIP_ID_HH_REG": "0x300A",
+     "OV8865_CHIP_ID_H_REG": "0x300B",
+     "OV8865_CHIP_ID_L_REG": "0x300C"
+    },
+    "mode_select": {
+     "OV8865_SW_RESET_REG": "0x0103",
+     "OV8865_SW_STANDBY_REG": "0x0100"
+    },
+    "timing_fll_vts": {
+     "OV8865_TIMING_MAX_VTS": "0xFFFF",
+     "OV8865_VTS_H_REG": "0x380E",
+     "OV8865_VTS_L_REG": "0x380F"
+    },
+    "timing_llp_hts": {
+     "OV8865_HTS_H_REG": "0x380C",
+     "OV8865_HTS_L_REG": "0x380D"
+    },
+    "exposure_cit": {
+     "OV8865_EXPOSURE_CTRL_HH_REG": "0x3500",
+     "OV8865_EXPOSURE_CTRL_H_REG": "0x3501",
+     "OV8865_EXPOSURE_CTRL_L_REG": "0x3502",
+     "OV8865_EXPOSURE_GAIN_MANUAL_REG": "0x3503"
+    },
+    "pll_clock": {
+     "OV8865_CLK_RST0_REG": "0x301A",
+     "OV8865_CLK_RST1_REG": "0x301B",
+     "OV8865_CLK_RST2_REG": "0x301C",
+     "OV8865_CLK_RST3_REG": "0x301D",
+     "OV8865_CLK_RST4_REG": "0x301E",
+     "OV8865_CLK_RST5_REG": "0x3005",
+     "OV8865_CLK_SEL0_REG": "0x3032",
+     "OV8865_CLK_SEL1_REG": "0x3033",
+     "OV8865_MIPI_CLK_POST_MIN_H_REG": "0x4820",
+     "OV8865_MIPI_CLK_POST_MIN_L_REG": "0x4821",
+     "OV8865_MIPI_CLK_PREPARE_MAX_REG": "0x481E",
+     "OV8865_MIPI_CLK_PREPARE_MIN_REG": "0x481F",
+     "OV8865_MIPI_CLK_TRAIL_MIN_H_REG": "0x4822",
+     "OV8865_MIPI_CLK_TRAIL_MIN_L_REG": "0x4823",
+     "OV8865_MIPI_CLK_ZERO_MIN_H_REG": "0x481C",
+     "OV8865_MIPI_CLK_ZERO_MIN_L_REG": "0x481D",
+     "OV8865_MIPI_PCLK_PERIOD_REG": "0x4837",
+     "OV8865_MIPI_UI_CLK_POST_MIN_REG": "0x482E",
+     "OV8865_MIPI_UI_CLK_PREPARE_REG": "0x482D",
+     "OV8865_MIPI_UI_CLK_TRAIL_MIN_REG": "0x482F",
+     "OV8865_MIPI_UI_CLK_ZERO_MIN_REG": "0x482C",
+     "OV8865_PCLK_SEL_REG": "0x3020",
+     "OV8865_PLL_CTRL0_REG": "0x0300",
+     "OV8865_PLL_CTRL10_REG": "0x0310",
+     "OV8865_PLL_CTRL11_REG": "0x0311",
+     "OV8865_PLL_CTRL12_REG": "0x0312",
+     "OV8865_PLL_CTRL1B_REG": "0x031B",
+     "OV8865_PLL_CTRL1C_REG": "0x031C",
+     "OV8865_PLL_CTRL1E_REG": "0x031E",
+     "OV8865_PLL_CTRL1_REG": "0x0301",
+     "OV8865_PLL_CTRL2_REG": "0x0302",
+     "OV8865_PLL_CTRL3_REG": "0x0303",
+     "OV8865_PLL_CTRL4_REG": "0x0304",
+     "OV8865_PLL_CTRL5_REG": "0x0305",
+     "OV8865_PLL_CTRL6_REG": "0x0306",
+     "OV8865_PLL_CTRL8_REG": "0x0308",
+     "OV8865_PLL_CTRL9_REG": "0x0309",
+     "OV8865_PLL_CTRLA_REG": "0x030A",
+     "OV8865_PLL_CTRLB_REG": "0x030B",
+     "OV8865_PLL_CTRLC_REG": "0x030C",
+     "OV8865_PLL_CTRLD_REG": "0x030D",
+     "OV8865_PLL_CTRLE_REG": "0x030E",
+     "OV8865_PLL_CTRLF_REG": "0x030F",
+     "OV8865_PUMP_CLK_DIV_REG": "0x3015",
+     "OV8865_SCLK_CTRL_REG": "0x3106"
+    },
+    "crop_window": {
+     "OV8865_CROP_END_X_H_REG": "0x3804",
+     "OV8865_CROP_END_X_L_REG": "0x3805",
+     "OV8865_CROP_END_Y_H_REG": "0x3806",
+     "OV8865_CROP_END_Y_L_REG": "0x3807",
+     "OV8865_CROP_START_X_H_REG": "0x3800",
+     "OV8865_CROP_START_X_L_REG": "0x3801",
+     "OV8865_CROP_START_Y_H_REG": "0x3802",
+     "OV8865_CROP_START_Y_L_REG": "0x3803"
+    },
+    "mipi_phy": {
+     "OV8865_MIPI_BIT_SEL_REG": "0x3031",
+     "OV8865_MIPI_CLOCK_TEST_PATTERN_REG": "0x484F",
+     "OV8865_MIPI_CTRL0_REG": "0x4800",
+     "OV8865_MIPI_CTRL13_REG": "0x4813",
+     "OV8865_MIPI_CTRL14_REG": "0x4814",
+     "OV8865_MIPI_CTRL15_REG": "0x4815",
+     "OV8865_MIPI_CTRL1_REG": "0x4801",
+     "OV8865_MIPI_CTRL2_REG": "0x4802",
+     "OV8865_MIPI_CTRL3C_REG": "0x483C",
+     "OV8865_MIPI_CTRL3_REG": "0x4803",
+     "OV8865_MIPI_CTRL4A_REG": "0x484A",
+     "OV8865_MIPI_CTRL4B_REG": "0x484B",
+     "OV8865_MIPI_CTRL4C_REG": "0x484C",
+     "OV8865_MIPI_CTRL4_REG": "0x4804",
+     "OV8865_MIPI_CTRL5_REG": "0x4805",
+     "OV8865_MIPI_CTRL6_REG": "0x4806",
+     "OV8865_MIPI_CTRL7_REG": "0x4807",
+     "OV8865_MIPI_CTRL8_REG": "0x4808",
+     "OV8865_MIPI_EMBEDDED_DT_REG": "0x4816",
+     "OV8865_MIPI_FCNT_MAX_H_REG": "0x4810",
+     "OV8865_MIPI_FCNT_MAX_L_REG": "0x4811",
+     "OV8865_MIPI_FRAME_END_DELAY_REG": "0x484E",
+     "OV8865_MIPI_HS_EXIT_MIN_H_REG": "0x4828",
+     "OV8865_MIPI_HS_EXIT_MIN_L_REG": "0x4829",
+     "OV8865_MIPI_HS_PREPARE_MAX_REG": "0x4827",
+     "OV8865_MIPI_HS_PREPARE_MIN_REG": "0x4826",
+     "OV8865_MIPI_HS_TRAIL_MIN_H_REG": "0x481A",
+     "OV8865_MIPI_HS_TRAIL_MIN_L_REG": "0x481B",
+     "OV8865_MIPI_HS_ZERO_MIN_H_REG": "0x4818",
+     "OV8865_MIPI_HS_ZERO_MIN_L_REG": "0x4819",
+     "OV8865_MIPI_LANE_SEL01_REG": "0x4850",
+     "OV8865_MIPI_LANE_SEL23_REG": "0x4851",
+     "OV8865_MIPI_LANE_TEST_PATTERN_REG": "0x484D",
+     "OV8865_MIPI_LPX_P_MIN_H_REG": "0x4824",
+     "OV8865_MIPI_LPX_P_MIN_L_REG": "0x4825",
+     "OV8865_MIPI_LP_GPIO0_REG": "0x4838",
+     "OV8865_MIPI_LP_GPIO1_REG": "0x4839",
+     "OV8865_MIPI_LP_GPIO4_REG": "0x483D",
+     "OV8865_MIPI_PKT_START_SIZE_REG": "0x4833",
+     "OV8865_MIPI_SC_CTRL0_REG": "0x3018",
+     "OV8865_MIPI_SC_CTRL1_REG": "0x3019",
+     "OV8865_MIPI_SC_CTRL2_REG": "0x3022",
+     "OV8865_MIPI_UI_HS_EXIT_MIN_REG": "0x4832",
+     "OV8865_MIPI_UI_HS_PREPARE_REG": "0x4831",
+     "OV8865_MIPI_UI_HS_TRAIL_MIN_REG": "0x482B",
+     "OV8865_MIPI_UI_HS_ZERO_MIN_REG": "0x482A",
+     "OV8865_MIPI_UI_LPX_P_MIN_REG": "0x4830"
+    },
+    "blc_pedestal": {
+     "OV8865_ABLC_NUM_REG": "0x3830",
+     "OV8865_AUTO_SIZE_X_OFFSET_H_REG": "0x3842",
+     "OV8865_AUTO_SIZE_X_OFFSET_L_REG": "0x3843",
+     "OV8865_AUTO_SIZE_Y_OFFSET_H_REG": "0x3844",
+     "OV8865_AUTO_SIZE_Y_OFFSET_L_REG": "0x3845",
+     "OV8865_BLC_ANCHOR_LEFT_END_H_REG": "0x4022",
+     "OV8865_BLC_ANCHOR_LEFT_END_L_REG": "0x4023",
+     "OV8865_BLC_ANCHOR_LEFT_START_H_REG": "0x4020",
+     "OV8865_BLC_ANCHOR_LEFT_START_L_REG": "0x4021",
+     "OV8865_BLC_ANCHOR_RIGHT_END_H_REG": "0x4026",
+     "OV8865_BLC_ANCHOR_RIGHT_END_L_REG": "0x4027",
+     "OV8865_BLC_ANCHOR_RIGHT_START_H_REG": "0x4024",
+     "OV8865_BLC_ANCHOR_RIGHT_START_L_REG": "0x4025",
+     "OV8865_BLC_BOT_BLKLINE_NUM_REG": "0x402F",
+     "OV8865_BLC_BOT_BLKLINE_START_REG": "0x402E",
+     "OV8865_BLC_BOT_ZLINE_NUM_REG": "0x402D",
+     "OV8865_BLC_BOT_ZLINE_START_REG": "0x402C",
+     "OV8865_BLC_CTRL0_REG": "0x4000",
+     "OV8865_BLC_CTRL1F_REG": "0x401F",
+     "OV8865_BLC_CTRL1_REG": "0x4001",
+     "OV8865_BLC_CTRL2_REG": "0x4002",
+     "OV8865_BLC_CTRL3_REG": "0x4003",
+     "OV8865_BLC_CTRL4_REG": "0x4004",
+     "OV8865_BLC_CTRL5_REG": "0x4005",
+     "OV8865_BLC_CTRL6_REG": "0x4006",
+     "OV8865_BLC_CTRL7_REG": "0x4007",
+     "OV8865_BLC_CTRL8_REG": "0x4008",
+     "OV8865_BLC_CTRL9_REG": "0x4009",
+     "OV8865_BLC_CTRLA_REG": "0x400A",
+     "OV8865_BLC_CTRLB_REG": "0x400B",
+     "OV8865_BLC_CTRLC_REG": "0x400C",
+     "OV8865_BLC_CTRLD_REG": "0x400D",
+     "OV8865_BLC_OFFSET_LIMIT_REG": "0x4034",
+     "OV8865_BLC_TOP_BLKLINE_NUM_REG": "0x402B",
+     "OV8865_BLC_TOP_BLKLINE_START_REG": "0x402A",
+     "OV8865_BLC_TOP_ZLINE_NUM_REG": "0x4029",
+     "OV8865_BLC_TOP_ZLINE_START_REG": "0x4028",
+     "OV8865_OFFSET_X_H_REG": "0x3810",
+     "OV8865_OFFSET_X_L_REG": "0x3811",
+     "OV8865_OFFSET_Y_H_REG": "0x3812",
+     "OV8865_OFFSET_Y_L_REG": "0x3813"
+    }
+   },
+   "topPages": {
+    "0x37xx": 95,
+    "0x36xx": 28,
+    "0x45xx": 2
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov9282",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 20,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [
+    "1280x720",
+    "1280x800"
+   ],
+   "buckets": {
+    "mode_select": {
+     "OV9282_REG_MODE_SELECT": "0x0100"
+    },
+    "group_hold": {
+     "OV9282_REG_HOLD": "0x3308"
+    },
+    "timing_llp_hts": {
+     "OV9282_REG_TIMING_HTS": "0x380C",
+     "OV9282_TIMING_HTS_MAX": "0x7FFF"
+    },
+    "exposure_cit": {
+     "OV9282_EXPOSURE_DEFAULT": "0x0282",
+     "OV9282_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV9282_REG_AGAIN": "0x3509"
+    },
+    "pll_clock": {
+     "OV9282_REG_PLL_CTRL_0D": "0x030D"
+    },
+    "mipi_phy": {
+     "OV9282_REG_MIPI_CTRL00": "0x4800"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov9640",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 0,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov9650",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 2,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [],
+   "chipIdHints": [],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov9734",
+   "vendor": "OmniVision",
+   "source": "linux-mainline",
+   "fileCount": 1,
+   "defineCount": 15,
+   "uniqueTableRegs": 161,
+   "totalTableWrites": 171,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x300a",
+    "0x9734"
+   ],
+   "resolutions": [
+    "1296x734"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV9734_CHIP_ID": "0x9734",
+     "OV9734_REG_CHIP_ID": "0x300A"
+    },
+    "mode_select": {
+     "OV9734_REG_MODE_SELECT": "0x0100"
+    },
+    "group_hold": {
+     "OV9734_REG_GROUP_ACCESS": "0x3208"
+    },
+    "timing_fll_vts": {
+     "OV9734_REG_VTS": "0x380E",
+     "OV9734_VTS_30FPS": "0x0322",
+     "OV9734_VTS_30FPS_MIN": "0x0322",
+     "OV9734_VTS_MAX": "0x7FFF"
+    },
+    "timing_llp_hts": {
+     "OV9734_REG_HTS": "0x380C"
+    },
+    "exposure_cit": {
+     "OV9734_REG_EXPOSURE": "0x3500"
+    },
+    "gain_ana": {
+     "OV9734_REG_ANALOG_GAIN": "0x350A"
+    },
+    "test_pattern": {
+     "OV9734_REG_TEST_PATTERN": "0x5080"
+    }
+   },
+   "topPages": {
+    "0x38xx": 27,
+    "0x3Dxx": 26,
+    "0x57xx": 22,
+    "0x30xx": 17,
+    "0x50xx": 14,
+    "0x36xx": 11,
+    "0x4Fxx": 10,
+    "0x35xx": 9,
+    "0x51xx": 6,
+    "0x43xx": 5,
+    "0x48xx": 5,
+    "0x37xx": 3,
+    "0x40xx": 2,
+    "0x46xx": 2,
+    "0x31xx": 1
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov64a40_rpi",
+   "vendor": "OmniVision",
+   "source": "raspberrypi-linux",
+   "fileCount": 1,
+   "defineCount": 34,
+   "uniqueTableRegs": 0,
+   "totalTableWrites": 0,
+   "dynamicWriteRegs": [
+    "0x0078"
+   ],
+   "phyHints": [
+    "D-PHY"
+   ],
+   "featureHints": [],
+   "chipIdHints": [
+    "0x566441"
+   ],
+   "resolutions": [
+    "1920x1080",
+    "2312x1736",
+    "3840x2160",
+    "4624x3472",
+    "7712x4352",
+    "8000x6000",
+    "8048x6032",
+    "9248x6944",
+    "9280x6976"
+   ],
+   "buckets": {
+    "chip_id": {
+     "OV64A40_REG_CHIP_ID": "0x300A"
+    },
+    "timing_fll_vts": {
+     "OV64A40_REG_TIMINGS_VTS_HIGH": "0x3840",
+     "OV64A40_REG_TIMINGS_VTS_LOW": "0x380F",
+     "OV64A40_REG_TIMINGS_VTS_MID": "0x380E"
+    },
+    "exposure_cit": {
+     "OV64A40_REG_MEC_LONG_EXPO": "0x3500"
+    },
+    "gain_ana": {
+     "OV64A40_ANA_GAIN_MAX": "0x07FF"
+    },
+    "pll_clock": {
+     "OV64A40_PLL1_MULTIPLIER": "0x0304",
+     "OV64A40_PLL1_M_DIV": "0x0307",
+     "OV64A40_PLL1_PRE_DIV": "0x0303",
+     "OV64A40_PLL1_PRE_DIV0": "0x0301",
+     "OV64A40_PLL2_DACPREDIV": "0x032E",
+     "OV64A40_PLL2_DIVDAC": "0x0329",
+     "OV64A40_PLL2_DIVSP": "0x032D",
+     "OV64A40_PLL2_MULTIPLIER": "0x0324",
+     "OV64A40_PLL2_PRE_DIV": "0x0323",
+     "OV64A40_PLL2_PRE_DIV0": "0x0326",
+     "OV64A40_PLL2_SEL_BAK_SA1": "0x0320"
+    },
+    "test_pattern": {
+     "OV64A40_REG_TEST_PATTERN": "0x50C1"
+    }
+   },
+   "topPages": {},
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "mot_aito_ov32b",
+   "vendor": "OmniVision",
+   "source": "moto-mtkcam-a14",
+   "fileCount": 4,
+   "defineCount": 0,
+   "uniqueTableRegs": 2,
+   "totalTableWrites": 2,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [
+    "HDR_MODE"
+   ],
+   "chipIdHints": [
+    "MOT_AITO_OV32B_SENSOR_ID"
+   ],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {
+    "0x30xx": 1,
+    "0x35xx": 1
+   },
+   "allTableRegsSample": []
+  },
+  {
+   "sensor": "ov48b",
+   "vendor": "OmniVision",
+   "source": "moto-mtkcam-a14",
+   "fileCount": 4,
+   "defineCount": 0,
+   "uniqueTableRegs": 689,
+   "totalTableWrites": 3173,
+   "dynamicWriteRegs": [],
+   "phyHints": [
+    "C-PHY"
+   ],
+   "featureHints": [
+    "HDR_MODE"
+   ],
+   "chipIdHints": [
+    "OV48B_SENSOR_ID"
+   ],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {
+    "0x37xx": 197,
+    "0x5Cxx": 68,
+    "0x38xx": 60,
+    "0x5Dxx": 56,
+    "0x36xx": 49,
+    "0x40xx": 40,
+    "0x03xx": 26,
+    "0x45xx": 24,
+    "0x48xx": 22,
+    "0x32xx": 19,
+    "0x53xx": 19,
+    "0x5Exx": 15,
+    "0x51xx": 13,
+    "0x30xx": 12,
+    "0x50xx": 11
+   },
+   "allTableRegsSample": [
+    "0x0100",
+    "0x0102",
+    "0x0301",
+    "0x0302",
+    "0x0303",
+    "0x0304",
+    "0x0305",
+    "0x0306",
+    "0x0309",
+    "0x0320",
+    "0x0323",
+    "0x0324",
+    "0x0325",
+    "0x0326",
+    "0x0327",
+    "0x0329",
+    "0x032A",
+    "0x032B",
+    "0x032F",
+    "0x0343",
+    "0x0344",
+    "0x0345",
+    "0x0346",
+    "0x0349",
+    "0x034A",
+    "0x034B",
+    "0x0350",
+    "0x0361"
+   ]
+  },
+  {
+   "sensor": "ov64b",
+   "vendor": "OmniVision",
+   "source": "moto-mtkcam-a14",
+   "fileCount": 4,
+   "defineCount": 0,
+   "uniqueTableRegs": 2821,
+   "totalTableWrites": 6950,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [
+    "2EXP",
+    "HDR_MODE",
+    "STAGGER"
+   ],
+   "chipIdHints": [
+    "OV64B_SENSOR_ID"
+   ],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {
+    "0x5Cxx": 256,
+    "0x5Dxx": 256,
+    "0x60xx": 256,
+    "0x61xx": 256,
+    "0x5Bxx": 224,
+    "0x5Exx": 224,
+    "0x5Axx": 193,
+    "0x5Fxx": 132,
+    "0x37xx": 85,
+    "0x39xx": 82,
+    "0x62xx": 80,
+    "0x52xx": 77,
+    "0x55xx": 63,
+    "0x58xx": 63,
+    "0x3Axx": 59
+   },
+   "allTableRegsSample": [
+    "0x0102",
+    "0x0301",
+    "0x0304",
+    "0x0305",
+    "0x0306",
+    "0x0307",
+    "0x0309",
+    "0x0316",
+    "0x0320",
+    "0x0321",
+    "0x0323",
+    "0x0324",
+    "0x0325",
+    "0x0326",
+    "0x0327",
+    "0x0329",
+    "0x032C",
+    "0x032D",
+    "0x032E",
+    "0x032F",
+    "0x0350",
+    "0x0360",
+    "0x0361"
+   ]
+  },
+  {
+   "sensor": "mot_nice_ov08d",
+   "vendor": "OmniVision",
+   "source": "moto-mtkcam-a16",
+   "fileCount": 4,
+   "defineCount": 0,
+   "uniqueTableRegs": 1,
+   "totalTableWrites": 1,
+   "dynamicWriteRegs": [
+    "0xFF00"
+   ],
+   "phyHints": [
+    "C-PHY"
+   ],
+   "featureHints": [
+    "HDR_MODE"
+   ],
+   "chipIdHints": [
+    "MOT_NICE_OV08D_SENSOR_ID"
+   ],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {
+    "0x00xx": 1
+   },
+   "allTableRegsSample": [
+    "0x0001"
+   ]
+  },
+  {
+   "sensor": "mot_paris_ov32b",
+   "vendor": "OmniVision",
+   "source": "moto-mtkcam-a16",
+   "fileCount": 4,
+   "defineCount": 0,
+   "uniqueTableRegs": 2,
+   "totalTableWrites": 2,
+   "dynamicWriteRegs": [],
+   "phyHints": [],
+   "featureHints": [
+    "HDR_MODE"
+   ],
+   "chipIdHints": [
+    "MOT_PARIS_OV32B_SENSOR_ID"
+   ],
+   "resolutions": [],
+   "buckets": {},
+   "topPages": {
+    "0x30xx": 1,
+    "0x35xx": 1
+   },
+   "allTableRegsSample": []
+  }
+ ]
+}

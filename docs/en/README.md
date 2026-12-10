@@ -34,6 +34,7 @@ These concise, battle-tested engineering manuals distill the full 11-chapter kno
   - [OmniVision Common Register Map (`OV*`, 45 drivers)](../../hardware-database/OmniVision/Common-Register-Map/README.md) · [JSON](../../hardware-database/OmniVision/Common-Register-Map/omnivision_register_summary.json) · [OmniVision OV50X (Light Fusion 1050L, 43-mode LOFIC+DCG)](../../hardware-database/OmniVision/OV50X/README.md) · [Automotive OX/OS On-Chip HDR/PWL (`OX03C10`/`OX08B40`/`OS08C10`)](../../hardware-database/OmniVision/Automotive-OX-HDR-PWL/README.md)
 - **Verified Device Entries (with Thought Chains)**:
   - **OnePlus Pad 3 Pro (Qualcomm SM8850)**: [device.json](../../devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](../../devices/OnePlus/Pad-3-Pro/capabilities.json) · [unlock-recipe.md](../../devices/OnePlus/Pad-3-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/OnePlus/Pad-3-Pro/thought-chain.md)
+  - **Xiaomi 17 Ultra (Qualcomm SM8850, OV50X LOFIC+DCG16)**: [device.json](../../devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](../../devices/Xiaomi/17-Ultra/capabilities.json) · [unlock-recipe.md](../../devices/Xiaomi/17-Ultra/unlock-recipe.md) · [thought-chain.md](../../devices/Xiaomi/17-Ultra/thought-chain.md)
   - **vivo X90 Pro (MediaTek MT6985)**: [device.json](../../devices/vivo/X90-Pro/device.json) · [capabilities.json](../../devices/vivo/X90-Pro/capabilities.json) · [unlock-recipe.md](../../devices/vivo/X90-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/vivo/X90-Pro/thought-chain.md)
 
 ---

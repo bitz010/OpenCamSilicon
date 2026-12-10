@@ -1,0 +1,2 @@
+com.motioncam.pro
+com.x17uleica.validation

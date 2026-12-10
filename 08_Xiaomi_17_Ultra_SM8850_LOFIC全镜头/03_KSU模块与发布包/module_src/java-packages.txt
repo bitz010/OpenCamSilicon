@@ -1,0 +1,8 @@
+com.motioncam.ultra
+com.motioncam.pro
+com.jcam.camera.beta
+com.x17uleica.validation
+com.x17uleica.dualraw
+com.nezha.camera.natural
+com.camera2.test
+net.sourceforge.opencamera

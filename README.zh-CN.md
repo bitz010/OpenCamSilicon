@@ -31,6 +31,7 @@
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **可逆 LKM 与 NDK Camera2 压测源码** | `x90_dcg_helper_v4.c`（kprobe 运行时寄存器注入）与跨机型通用无头压测源码 `oc_work/cam2_oc_bench.cpp`（`libcamera2ndk` + `libmediandk`） |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **专题实验复核文档** | Camera2 50MP 副摄机制分析、DCG 暗部噪声复核报告、低 ISO 相位对焦光学复核记录 |
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）与进度日志 |
+| **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **两套 v7.2 自动化逆向 Codex Skills + 回归测试** | `android-cam-unlock-standalone`（零知识库独立版）与 `android-cam-unlock-kb`（联动本知识库版）+ 26 项自动回归测试套件 |
 
 ---
@@ -74,7 +75,8 @@
 - **通用总纲（新机入门必读）**：[00 · 逆向思维链与跨机型排障方法论](01_通用移植教程/00_逆向思维链与跨机型排障方法论.md)
 - **案例索引**：[跨平台实机案例索引](01_通用移植教程/案例索引.md)
 - **联发科天玑 9200 完整蓝本**：[09 · vivo X90 Pro 全镜头高像素、DCG16 14-bit 与 4K120 解锁](01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
-- **高通 SM8850 完整蓝本**：[10 · OnePlus Pad 3 Pro 高通 CamX v6 与思特威双摄全解锁超频](01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
+- **高通 SM8850 完整蓝本（案例 #2）**：[10 · OnePlus Pad 3 Pro 高通 CamX v6 与思特威双摄全解锁超频](01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
+- **高通 SM8850 LOFIC 旗舰蓝本（案例 #3）**：[11 · Xiaomi 17 Ultra OV50X 14+12 60fps LOFIC+DCG16 与全镜头解锁](01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md)
 
 ---
 

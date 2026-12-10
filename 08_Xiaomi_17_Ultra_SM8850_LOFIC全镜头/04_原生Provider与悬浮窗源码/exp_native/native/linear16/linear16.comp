@@ -1,0 +1,203 @@
+#version 450
+// Flat-inline RAW-domain alignment, fractional blend, and unified HDR/Linear16 RAW16 quantization.
+// Avoids non-inlined function calls and bitfieldExtract to prevent Adreno 840
+// SPIR-V miscompilation on odd lanes inside divergent branches.
+// Mode flags in p.mode:
+//   bit 0 (1u): dcg_only
+//   bit 1 (2u): hdr_nonlinear (uncompressed DCG shadows/midtones, highlight-only C1 log roll-off)
+//   bits 8..15: explicit LOFIC bit depth when bit 1 is set (p.lofic_bits holds knee_q2 | (width_q1 << 16))
+layout(local_size_x = 128) in;
+layout(std430, set = 0, binding = 0) readonly buffer DcgPacked { uint dcg_words[]; };
+layout(std430, set = 0, binding = 1) readonly buffer LoficPacked { uint lofic_words[]; };
+layout(std430, set = 0, binding = 2) writeonly buffer LinearRaw16 { uint raw16_pairs[]; };
+layout(push_constant, std430) uniform Parameters {
+    uint width;
+    uint height;
+    uint stride_dcg;
+    uint stride_lofic;
+    vec4 black_dcg;
+    vec4 black_lofic;
+    vec4 scale_dcg;
+    vec4 scale_lofic;
+    vec4 transition_start;
+    vec4 transition_end;
+    float radiance_per_code;
+    uint output_black;
+    uint mode;
+    uint lofic_bits;
+} p;
+
+void main() {
+    uint half_w = p.width >> 1u;
+    uint half_h = p.height >> 1u;
+    uint cell = gl_GlobalInvocationID.x;
+    if (cell >= half_w * half_h) return;
+
+    uint x = (cell % half_w) << 1u;
+    uint y = (cell / half_w) << 1u;
+    uint dcg_pair_hi = (x & 2u);
+    uint dcg_xoff = (x >> 2u) * 7u;
+
+    // Unpack DCG RAW14 row y (x, x+1)
+    uint d0_base = y * p.stride_dcg + dcg_xoff;
+    uint d0_idx = d0_base >> 2u;
+    uint d0_r = d0_base & 3u;
+    uint d0_w0 = dcg_words[d0_idx];
+    uint d0_w1 = dcg_words[d0_idx + 1u];
+    uint d0_w2 = (d0_r >= 2u) ? dcg_words[d0_idx + 2u] : 0u;
+    uint d0_sh = d0_r << 3u;
+    uint d0_lo = (d0_r == 0u) ? d0_w0 : ((d0_w0 >> d0_sh) | (d0_w1 << (32u - d0_sh)));
+    uint d0_hi = (d0_r == 0u) ? d0_w1 : ((d0_w1 >> d0_sh) | (d0_w2 << (32u - d0_sh)));
+    uint a0 = (dcg_pair_hi == 0u)
+        ? (((d0_lo & 0xFFu) << 6u) | (d0_hi & 63u))
+        : ((((d0_lo >> 16u) & 0xFFu) << 6u) | ((d0_hi >> 12u) & 63u));
+    uint a1 = (dcg_pair_hi == 0u)
+        ? ((((d0_lo >> 8u) & 0xFFu) << 6u) | ((d0_hi >> 6u) & 63u))
+        : (((d0_lo >> 24u) << 6u) | ((d0_hi >> 18u) & 63u));
+
+    // Unpack DCG RAW14 row y+1 (x, x+1)
+    uint d1_base = (y + 1u) * p.stride_dcg + dcg_xoff;
+    uint d1_idx = d1_base >> 2u;
+    uint d1_r = d1_base & 3u;
+    uint d1_w0 = dcg_words[d1_idx];
+    uint d1_w1 = dcg_words[d1_idx + 1u];
+    uint d1_w2 = (d1_r >= 2u) ? dcg_words[d1_idx + 2u] : 0u;
+    uint d1_sh = d1_r << 3u;
+    uint d1_lo = (d1_r == 0u) ? d1_w0 : ((d1_w0 >> d1_sh) | (d1_w1 << (32u - d1_sh)));
+    uint d1_hi = (d1_r == 0u) ? d1_w1 : ((d1_w1 >> d1_sh) | (d1_w2 << (32u - d1_sh)));
+    uint a2 = (dcg_pair_hi == 0u)
+        ? (((d1_lo & 0xFFu) << 6u) | (d1_hi & 63u))
+        : ((((d1_lo >> 16u) & 0xFFu) << 6u) | ((d1_hi >> 12u) & 63u));
+    uint a3 = (dcg_pair_hi == 0u)
+        ? ((((d1_lo >> 8u) & 0xFFu) << 6u) | ((d1_hi >> 6u) & 63u))
+        : (((d1_lo >> 24u) << 6u) | ((d1_hi >> 18u) & 63u));
+
+    vec4 a = vec4(float(a0), float(a1), float(a2), float(a3));
+    precise vec4 phase = clamp((a - p.transition_start) / (p.transition_end - p.transition_start), 0.0, 1.0);
+    precise float t = max(max(phase.x, phase.y), max(phase.z, phase.w));
+    precise float weight = ((p.mode & 1u) != 0u) ? 0.0 : (t * t * (3.0 - 2.0 * t));
+
+    precise vec4 first = (a - p.black_dcg) * p.scale_dcg;
+    precise vec4 sig = first;
+
+    bool is_hdr = (p.mode & 2u) != 0u;
+    if (weight > 0.0) {
+        uint bits = is_hdr ? ((p.mode >> 8u) & 0xFFu) : p.lofic_bits;
+        if (bits == 0u) {
+            bits = (p.stride_lofic >= (p.width >> 2u) * 7u) ? 14u
+                 : ((p.stride_lofic >= (p.width >> 2u) * 6u) ? 12u : 10u);
+        }
+        uint b0 = 0u, b1 = 0u, b2 = 0u, b3 = 0u;
+        if (bits == 12u) {
+            uint l_xoff = (x >> 1u) * 3u;
+            uint l0_base = y * p.stride_lofic + l_xoff;
+            uint l0_idx = l0_base >> 2u;
+            uint l0_r = l0_base & 3u;
+            uint l0_w0 = lofic_words[l0_idx];
+            uint l0_w1 = (l0_r >= 2u) ? lofic_words[l0_idx + 1u] : 0u;
+            uint l0_sh = l0_r << 3u;
+            uint l0_p3 = (l0_r == 0u) ? l0_w0 : ((l0_w0 >> l0_sh) | (l0_w1 << (32u - l0_sh)));
+            b0 = ((l0_p3 & 0xFFu) << 4u) | ((l0_p3 >> 16u) & 15u);
+            b1 = (((l0_p3 >> 8u) & 0xFFu) << 4u) | ((l0_p3 >> 20u) & 15u);
+
+            uint l1_base = (y + 1u) * p.stride_lofic + l_xoff;
+            uint l1_idx = l1_base >> 2u;
+            uint l1_r = l1_base & 3u;
+            uint l1_w0 = lofic_words[l1_idx];
+            uint l1_w1 = (l1_r >= 2u) ? lofic_words[l1_idx + 1u] : 0u;
+            uint l1_sh = l1_r << 3u;
+            uint l1_p3 = (l1_r == 0u) ? l1_w0 : ((l1_w0 >> l1_sh) | (l1_w1 << (32u - l1_sh)));
+            b2 = ((l1_p3 & 0xFFu) << 4u) | ((l1_p3 >> 16u) & 15u);
+            b3 = (((l1_p3 >> 8u) & 0xFFu) << 4u) | ((l1_p3 >> 20u) & 15u);
+        } else if (bits == 14u) {
+            uint l_xoff = (x >> 2u) * 7u;
+            uint l0_base = y * p.stride_lofic + l_xoff;
+            uint l0_idx = l0_base >> 2u;
+            uint l0_r = l0_base & 3u;
+            uint l0_w0 = lofic_words[l0_idx];
+            uint l0_w1 = lofic_words[l0_idx + 1u];
+            uint l0_w2 = (l0_r >= 2u) ? lofic_words[l0_idx + 2u] : 0u;
+            uint l0_sh = l0_r << 3u;
+            uint l0_lo = (l0_r == 0u) ? l0_w0 : ((l0_w0 >> l0_sh) | (l0_w1 << (32u - l0_sh)));
+            uint l0_hi = (l0_r == 0u) ? l0_w1 : ((l0_w1 >> l0_sh) | (l0_w2 << (32u - l0_sh)));
+            b0 = (dcg_pair_hi == 0u)
+                ? (((l0_lo & 0xFFu) << 6u) | (l0_hi & 63u))
+                : ((((l0_lo >> 16u) & 0xFFu) << 6u) | ((l0_hi >> 12u) & 63u));
+            b1 = (dcg_pair_hi == 0u)
+                ? ((((l0_lo >> 8u) & 0xFFu) << 6u) | ((l0_hi >> 6u) & 63u))
+                : (((l0_lo >> 24u) << 6u) | ((l0_hi >> 18u) & 63u));
+
+            uint l1_base = (y + 1u) * p.stride_lofic + l_xoff;
+            uint l1_idx = l1_base >> 2u;
+            uint l1_r = l1_base & 3u;
+            uint l1_w0 = lofic_words[l1_idx];
+            uint l1_w1 = lofic_words[l1_idx + 1u];
+            uint l1_w2 = (l1_r >= 2u) ? lofic_words[l1_idx + 2u] : 0u;
+            uint l1_sh = l1_r << 3u;
+            uint l1_lo = (l1_r == 0u) ? l1_w0 : ((l1_w0 >> l1_sh) | (l1_w1 << (32u - l1_sh)));
+            uint l1_hi = (l1_r == 0u) ? l1_w1 : ((l1_w1 >> l1_sh) | (l1_w2 << (32u - l1_sh)));
+            b2 = (dcg_pair_hi == 0u)
+                ? (((l1_lo & 0xFFu) << 6u) | (l1_hi & 63u))
+                : ((((l1_lo >> 16u) & 0xFFu) << 6u) | ((l1_hi >> 12u) & 63u));
+            b3 = (dcg_pair_hi == 0u)
+                ? ((((l1_lo >> 8u) & 0xFFu) << 6u) | ((l1_hi >> 6u) & 63u))
+                : (((l1_lo >> 24u) << 6u) | ((l1_hi >> 18u) & 63u));
+        } else {
+            uint l_xoff = (x >> 2u) * 5u;
+            uint l0_base = y * p.stride_lofic + l_xoff;
+            uint l0_idx = l0_base >> 2u;
+            uint l0_r = l0_base & 3u;
+            uint l0_w0 = lofic_words[l0_idx];
+            uint l0_w1 = lofic_words[l0_idx + 1u];
+            uint l0_sh = l0_r << 3u;
+            uint l0_lo = (l0_r == 0u) ? l0_w0 : ((l0_w0 >> l0_sh) | (l0_w1 << (32u - l0_sh)));
+            uint l0_t = (l0_w1 >> l0_sh) & 0xFFu;
+            b0 = (dcg_pair_hi == 0u)
+                ? (((l0_lo & 0xFFu) << 2u) | (l0_t & 3u))
+                : ((((l0_lo >> 16u) & 0xFFu) << 2u) | ((l0_t >> 4u) & 3u));
+            b1 = (dcg_pair_hi == 0u)
+                ? ((((l0_lo >> 8u) & 0xFFu) << 2u) | ((l0_t >> 2u) & 3u))
+                : (((l0_lo >> 24u) << 2u) | ((l0_t >> 6u) & 3u));
+
+            uint l1_base = (y + 1u) * p.stride_lofic + l_xoff;
+            uint l1_idx = l1_base >> 2u;
+            uint l1_r = l1_base & 3u;
+            uint l1_w0 = lofic_words[l1_idx];
+            uint l1_w1 = lofic_words[l1_idx + 1u];
+            uint l1_sh = l1_r << 3u;
+            uint l1_lo = (l1_r == 0u) ? l1_w0 : ((l1_w0 >> l1_sh) | (l1_w1 << (32u - l1_sh)));
+            uint l1_t = (l1_w1 >> l1_sh) & 0xFFu;
+            b2 = (dcg_pair_hi == 0u)
+                ? (((l1_lo & 0xFFu) << 2u) | (l1_t & 3u))
+                : ((((l1_lo >> 16u) & 0xFFu) << 2u) | ((l1_t >> 4u) & 3u));
+            b3 = (dcg_pair_hi == 0u)
+                ? ((((l1_lo >> 8u) & 0xFFu) << 2u) | ((l1_t >> 2u) & 3u))
+                : (((l1_lo >> 24u) << 2u) | ((l1_t >> 6u) & 3u));
+        }
+        vec4 b = vec4(float(b0), float(b1), float(b2), float(b3));
+        precise vec4 second = (b - p.black_lofic) * p.scale_lofic;
+        sig = first + weight * (second - first);
+    }
+
+    if (is_hdr) {
+        // Uncompressed linear DCG below knee (0.00 bit shadow loss!);
+        // color-preserving cell-gain C1 log roll-off ONLY for highlights above knee.
+        float knee = float(p.lofic_bits & 0xFFFFu) * 0.25;
+        float width = float(p.lofic_bits >> 16u) * 0.5;
+        precise float guide = max(max(sig.x, sig.y), max(sig.z, sig.w));
+        if (width > 0.0 && guide > knee) {
+            precise float xh = (guide - knee) / width;
+            precise float lp = (xh <= 0.0625)
+                ? (xh * (1.0 + xh * (-0.5 + xh * (0.33333334 + xh * (-0.25 + 0.2 * xh)))))
+                : log(1.0 + xh);
+            precise float gain = (knee + width * lp) / guide;
+            sig *= gain;
+        }
+    }
+
+    precise vec4 code = sig / p.radiance_per_code + float(p.output_black);
+    uvec4 q = uvec4(floor(clamp(code, 0.0, 65535.0) + 0.5));
+    uint top = (y * p.width + x) >> 1u;
+    raw16_pairs[top] = q.x | (q.y << 16u);
+    raw16_pairs[top + half_w] = q.z | (q.w << 16u);
+}

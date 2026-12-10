@@ -1,0 +1,8 @@
+bind /odm/lib64/camera/com.qti.sensor.nezha_semco_ovx10500u_wide_i.so payload/sensor.so 97670c1d36cb8c9d97ce7b9efd6da4e5a5436c3179ea44b629153d613f2409ea 67825267b6ffbf7b8126cab4e28dd504807c59d6ad8d13727381e04160370b6b
+bind /system/lib64/libcamera2ndk.so payload/ndk.so 703a8f36837fe8bf69e02f26f51e0a0bacef495981713d0559e037438d4ad3a0 5aad3005435757ab7ea1f97ede929f567c531194822f2d1fc6e8328c8a7f0adb
+bind /odm/lib64/libmicamera_aidl_provider.so payload/provider.so 78d43bf97745bfcffd1b91b5228a2e12659fba92ce92cb266565bbb27af130c9 fc4ade3b018105667d346118e24e5b49c065e67bc27a550c645b668d917a9386
+file parameters.bin payload/parameters.bin 9fd94212de96bd778df7c0a6277b6e0517db1059cfa60062f8852357cb56e5bb -
+file fusion.spv payload/fusion.spv 3970292897c711e9cba7b1c04d9b33befec112495c81d297a17d62dcd83bab89 -
+file observed-routing-160.bin payload/observed-routing-160.bin b630fc232fda3b22e0b019094fdf0e791ded0902fe816c25aec6c5ad40856e36 -
+file hdr-full-port.cl payload/hdr-full-port.cl 9ceef7b7867a73fac6836d2af1119ad8a2ddb8b438b2d4ae37c69ba063a15f76 -
+file hdr-full-enable @sensor - -

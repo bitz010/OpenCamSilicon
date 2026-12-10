@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "brand": "Xiaomi",
+  "model": "17 Ultra",
+  "codename": "nezha",
+  "socVendor": "Qualcomm",
+  "soc": "SM8850",
+  "halStack": "Qualcomm CamX v6 / CHI + Virtual Camera 9 Vulkan Fusion Provider",
+  "firmwareVersion": "HyperOS OS4.0.4.0.XPACNXM (Android 16)",
+  "verificationStatus": "live_verified",
+  "testEnvironment": {
+    "androidVersion": "16",
+    "kernelVersion": "6.6.x-android16",
+    "rootMethod": "KernelSU / APatch / Magisk",
+    "probeTool": "cam2_matrix_probe (headless camera2ndk executed via su 1000) + MotionCam Pro"
+  },
+  "cameras": [
+    {
+      "cameraId": "0",
+      "facing": "back",
+      "role": "main_logical",
+      "sensorModel": "OmniVision OV50X Logical Multi-Camera (ovx10500u + auxiliary)",
+      "chipId": "0x565058",
+      "nativeResolution": "4096x3072",
+      "csiPhy": "3-trio C-PHY (RAW10 binned logical path)",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "Logical main camera; Round 10 same-PID (PID=27479) live verified 4096x3072@60 (59.0fps) and 4096x2304@120 (108.7fps). MaxRes 50MP/8K RAW10 is exposed on physical Cam 2 (logical Cam 0 MaxRes 8192x6144 returns FAIL_SESSION -10000)."
+    },
+    {
+      "cameraId": "2",
+      "facing": "back",
+      "role": "main",
+      "sensorModel": "OmniVision OV50X (Light Fusion 1050L / ovx10500u)",
+      "chipId": "0x565058",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY (RAW10 / RAW12 / RAW14 dual-stream)",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "Physical 1-inch 50.3MP Quad-Bayer main camera with hardware LOFIC + 14-bit DCG16; Round 10 same-PID (PID=27479) live verified MaxRes 50MP 8192x6144@30.0fps, 8192x4608@30.0fps, 8K 7680x4320@30.0fps, 5888x4416@30.0fps, 4096x3072@60.1fps, and 4096x2304@120.2fps (historical Round 5: 50MP 23.8fps)."
+    },
+    {
+      "cameraId": "1",
+      "facing": "front",
+      "role": "front",
+      "sensorModel": "OmniVision OV50M (sunny_ov50m_front_i)",
+      "chipId": "0x56504D",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "4-lane D-PHY / C-PHY 10-bit",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "50MP front camera; Round 10 same-PID (PID=27479) live verified MaxRes 8192x6144 RAW10 @ 11.0fps (historical Round 5/9: 11.5fps), 4096x2304@60.1fps, and 1080p120 @ 120.2fps."
+    },
+    {
+      "cameraId": "3",
+      "facing": "back",
+      "role": "ultrawide",
+      "sensorModel": "Samsung S5KJN5 (ofilm_s5kjn5_ultra_i)",
+      "chipId": "0x38E5",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY 10-bit",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "50MP ultrawide camera; Round 10 same-PID (PID=27479) live verified MaxRes 8192x6144 RAW10 @ 12.0fps (historical Round 5: 24.0fps), 4096x2560@60.1fps, and 1080p240 @ 228.3fps."
+    },
+    {
+      "cameraId": "4",
+      "facing": "back",
+      "role": "telephoto",
+      "sensorModel": "Samsung S5KHPE (semco_s5khpe_tele_i)",
+      "chipId": "0x1B7E",
+      "nativeResolution": "16320x12288",
+      "csiPhy": "3-trio C-PHY 10-bit",
+      "stockMaxFps": 60,
+      "retailSpecMaxFps": 60,
+      "notes": "200MP periscope telephoto; stock /odm/lib64/hw/camera.qcom.sm8850.so untouched + all 37 OS4 caps preserved + Core 0x568ee0/0x5690a8 dual-NOP so Stock Camera 200MP (cid=4, JPEG SOF 16320x12288, 47.6MB) works natively alongside Round 10 same-PID third-party Camera2 MaxRes 50MP 8160x6144@24.0fps, 8160x4608@24.1fps, 8K 7680x4320@30.1fps, 5440x4096@24.1fps, 4080x3072@60.1fps, and 4080x2304@111.0fps."
+    },
+    {
+      "cameraId": "9",
+      "facing": "back",
+      "role": "virtual_lofic_dcg_fusion",
+      "sensorModel": "OmniVision OV50X Mode 5 Dual-Stream (RAW14 DCG16 + RAW12/RAW10 LOFIC)",
+      "chipId": "0x565058",
+      "nativeResolution": "4096x3072",
+      "csiPhy": "3-trio C-PHY dual-VC (DT=0x2D RAW14 + DT=0x2C RAW12 / DT=0x2B RAW10)",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 60,
+      "notes": "Virtual Camera 9 HAL fusion pipeline (v85 default exp-12-60): 4096x3072 16-bit RAW (4-quadrant full frame, Adreno 840 flat-inline Vulkan shader with err>1 = 0), supporting Full-ISO Nonlinear HDR and DCG16 Read-Noise-Matched Pure Linear 16-bit; Round 10 same-PID (PID=27479) measured 54.6fps@60 & 30.0fps@30 (Round 5/7 standalone measured 60.2fps)."
+    }
+  ]
+}

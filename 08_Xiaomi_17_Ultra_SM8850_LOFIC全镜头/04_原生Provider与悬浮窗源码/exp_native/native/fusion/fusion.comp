@@ -1,0 +1,50 @@
+#version 450
+layout(local_size_x=256) in;
+layout(set=0,binding=0,std430) readonly buffer DcgPacked { uint dcg_words[]; };
+layout(set=0,binding=1,std430) readonly buffer LoficPacked { uint lofic_words[]; };
+layout(set=0,binding=2,std430) writeonly buffer Radiance { float radiance[]; };
+layout(push_constant) uniform Parameters {
+    uint width;
+    uint height;
+    uint stride_dcg;
+    uint stride_lofic;
+    vec4 black_dcg;
+    vec4 black_lofic;
+    vec4 scale_dcg;
+    vec4 scale_lofic;
+    vec4 transition_start;
+    vec4 transition_end;
+} parameters;
+uint dcg_byte(uint offset) { return bitfieldExtract(dcg_words[offset / 4], int(8 * (offset % 4)), 8); }
+uint lofic_byte(uint offset) { return bitfieldExtract(lofic_words[offset / 4], int(8 * (offset % 4)), 8); }
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= parameters.width * parameters.height) return;
+#ifdef X17_DEBUG_BYTES
+    radiance[index] = float(dcg_byte(index));
+    return;
+#endif
+    uint column = index % parameters.width;
+    uint row = index / parameters.width;
+    uint lane = column % 4;
+    uint base_dcg = row * parameters.stride_dcg + column / 4 * 7;
+    uint base_lofic = row * parameters.stride_lofic + column / 4 * 5;
+    uint tail_offset = base_dcg + 4;
+    uint tail_shift = (tail_offset % 4) * 8;
+    uint tails = dcg_words[tail_offset / 4] >> tail_shift;
+    if (tail_shift > 8) tails |= dcg_words[tail_offset / 4 + 1] << (32 - tail_shift);
+    tails &= 16777215;
+    uint dcg = (dcg_byte(base_dcg + lane) << 6) | ((tails >> (6 * lane)) & 63);
+    uint lofic = (lofic_byte(base_lofic + lane) << 2) | ((lofic_byte(base_lofic + 4) >> (2 * lane)) & 3);
+#ifdef X17_DEBUG_DCG
+    radiance[index] = float(dcg);
+    return;
+#endif
+    uint phase = (row % 2) * 2 + column % 2;
+    float weight = clamp((float(dcg) - parameters.transition_start[phase]) /
+                         (parameters.transition_end[phase] - parameters.transition_start[phase]), 0.0, 1.0);
+    weight = weight * weight * (3.0 - 2.0 * weight);
+    float main_value = (float(dcg) - parameters.black_dcg[phase]) * parameters.scale_dcg[phase];
+    float paired_value = (float(lofic) - parameters.black_lofic[phase]) * parameters.scale_lofic[phase];
+    radiance[index] = main_value + weight * (paired_value - main_value);
+}

@@ -30,6 +30,7 @@
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **Reversible LKM & Headless NDK Benchmark Source** | Runtime `kprobe` register-injection LKM (`x90_dcg_helper_v4.c`) + cross-device headless `camera2ndk` pixel-purity benchmark (`oc_work/cam2_oc_bench.cpp`) |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **Focused Experimental Review Reports** | Camera2 50MP aux access analysis, DCG dark-noise review, and low-ISO PDAF optical review |
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **Qualcomm SM8850 Case Archive (OnePlus Pad 3 Pro)** | SmartSens SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` RE report, CRC64 patcher scripts, and physical OC walls |
+| **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **Qualcomm SM8850 Flagship Case #3 (Xiaomi 17 Ultra)** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps Vulkan Provider, Adreno 840 flat-inline SPIR-V, all-lens 50MP/200MP dual-IFE preservation, Apple-rounded floating overlay & 120+ sensor register atlas |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 26 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
 
 ---
@@ -86,6 +87,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 |---|---|---|---|---|
 | **vivo X90 Pro** | MediaTek `MT6985` | MTK HAL3 + V4L2 LKM | `live_verified` | [device.json](devices/vivo/X90-Pro/device.json) · [capabilities.json](devices/vivo/X90-Pro/capabilities.json) · [thought-chain.md](devices/vivo/X90-Pro/thought-chain.md) |
 | **OnePlus Pad 3 Pro** | Qualcomm `SM8850` | Qualcomm CamX v6 | `live_verified` | [device.json](devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](devices/OnePlus/Pad-3-Pro/capabilities.json) · [thought-chain.md](devices/OnePlus/Pad-3-Pro/thought-chain.md) |
+| **Xiaomi 17 Ultra** | Qualcomm `SM8850` | CamX v6 + Vulkan Camera 9 Fusion | `live_verified` | [device.json](devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](devices/Xiaomi/17-Ultra/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Ultra/thought-chain.md) |
 
 ---
 

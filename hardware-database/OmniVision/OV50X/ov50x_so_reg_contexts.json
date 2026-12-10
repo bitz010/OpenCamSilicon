@@ -1,0 +1,478 @@
+[
+ {
+  "addr": "0x4604",
+  "reg": "0x0100",
+  "snippet": [
+   "0x45F8: mov     w4, #0x417f0000",
+   "0x45FC: fmov    s16, #1.00000000",
+   "0x4600: mov     w8, #0xff0",
+   "0x4604: mov     w11, #0x100",
+   "0x4608: fmov    s5, w4",
+   "0x460C: fcmp    s21, s5",
+   "0x4610: fcsel   s7, s5, s21, gt",
+   "0x4614: fcmp    s7, s16"
+  ]
+ },
+ {
+  "addr": "0x47c0",
+  "reg": "0x3FC0",
+  "snippet": [
+   "0x47B4: scvtf   s22, w17, #2",
+   "0x47B8: mov     w1, #0x427f0000",
+   "0x47BC: fmov    s28, #1.00000000",
+   "0x47C0: mov     w2, #0x3fc0",
+   "0x47C4: mov     w3, #0x100",
+   "0x47C8: mov     x7, #0x3f800000",
+   "0x47CC: fmov    s26, w1",
+   "0x47D0: movk    x7, #0x400, lsl #32"
+  ]
+ },
+ {
+  "addr": "0x47c4",
+  "reg": "0x0100",
+  "snippet": [
+   "0x47B8: mov     w1, #0x427f0000",
+   "0x47BC: fmov    s28, #1.00000000",
+   "0x47C0: mov     w2, #0x3fc0",
+   "0x47C4: mov     w3, #0x100",
+   "0x47C8: mov     x7, #0x3f800000",
+   "0x47CC: fmov    s26, w1",
+   "0x47D0: movk    x7, #0x400, lsl #32",
+   "0x47D4: str     x7, [x20, #0x18]"
+  ]
+ },
+ {
+  "addr": "0x493c",
+  "reg": "0x0100",
+  "snippet": [
+   "0x4930: fmov    s21, w3",
+   "0x4934: mov     w4, #0xff0",
+   "0x4938: str     x10, [x20, #8]",
+   "0x493C: mov     w8, #0x100",
+   "0x4940: ldr     s22, [x21, #0x10]",
+   "0x4944: fmov    s11, #16.00000000",
+   "0x4948: ldr     s29, [x20, #0x6c]",
+   "0x494C: adrp    x24, #0x8000"
+  ]
+ },
+ {
+  "addr": "0x4bd0",
+  "reg": "0x3FC0",
+  "snippet": [
+   "0x4BC4: scvtf   s18, w10, #2",
+   "0x4BC8: mov     w3, #0x427f0000",
+   "0x4BCC: fmov    s11, #1.00000000",
+   "0x4BD0: mov     w8, #0x3fc0",
+   "0x4BD4: mov     w11, #0x100",
+   "0x4BD8: adrp    x7, #0",
+   "0x4BDC: fmov    s17, w3",
+   "0x4BE0: ldr     d7, [x7, #0x820]"
+  ]
+ },
+ {
+  "addr": "0x4bd4",
+  "reg": "0x0100",
+  "snippet": [
+   "0x4BC8: mov     w3, #0x427f0000",
+   "0x4BCC: fmov    s11, #1.00000000",
+   "0x4BD0: mov     w8, #0x3fc0",
+   "0x4BD4: mov     w11, #0x100",
+   "0x4BD8: adrp    x7, #0",
+   "0x4BDC: fmov    s17, w3",
+   "0x4BE0: ldr     d7, [x7, #0x820]",
+   "0x4BE4: fcmp    s18, s17"
+  ]
+ },
+ {
+  "addr": "0x516c",
+  "reg": "0x0100",
+  "snippet": [
+   "0x5160: nop     ",
+   "0x5164: adr     x10, #0x16ec",
+   "0x5168: fmov    s31, #1.00000000",
+   "0x516C: mov     w6, #0x100",
+   "0x5170: fmov    s4, #2.00000000",
+   "0x5174: fcsel   s0, s1, s20, gt",
+   "0x5178: fcmp    s0, s31",
+   "0x517C: fcsel   s1, s31, s0, mi"
+  ]
+ },
+ {
+  "addr": "0x5278",
+  "reg": "0x0100",
+  "snippet": [
+   "0x526C: fcvtzs  w15, s8, #2",
+   "0x5270: scvtf   s25, w15, #2",
+   "0x5274: fcmp    s25, s4",
+   "0x5278: mov     w1, #0x100",
+   "0x527C: fmov    s6, #1.00000000",
+   "0x5280: mov     x5, #0x3f800000",
+   "0x5284: movk    x5, #0x400, lsl #32",
+   "0x5288: adrp    x11, #0x8000"
+  ]
+ },
+ {
+  "addr": "0x5578",
+  "reg": "0x0100",
+  "snippet": [
+   "0x556C: nop     ",
+   "0x5570: adr     x8, #0x1718",
+   "0x5574: ldr     w9, [x8, w1, uxtw #2]",
+   "0x5578: mov     w8, #0x100",
+   "0x557C: cmp     w9, w0",
+   "0x5580: csel    w14, w9, w0, lo",
+   "0x5584: cmp     w14, w8",
+   "0x5588: csel    w15, w14, w8, hi"
+  ]
+ },
+ {
+  "addr": "0x5594",
+  "reg": "0x0100",
+  "snippet": [
+   "0x5588: csel    w15, w14, w8, hi",
+   "0x558C: ucvtf   s0, w15, #8",
+   "0x5590: ret     ",
+   "0x5594: mov     w10, #0x100",
+   "0x5598: mov     w11, #0x1c6",
+   "0x559C: mov     w12, #0xff00",
+   "0x55A0: mov     w13, #0xff0",
+   "0x55A4: csel    w8, w11, w10, eq"
+  ]
+ },
+ {
+  "addr": "0x571c",
+  "reg": "0x38A8",
+  "snippet": [
+   "0x5710: tst     w4, w3",
+   "0x5714: b.eq    #0x5e98",
+   "0x5718: str     w12, [x9, #0x18]",
+   "0x571C: mov     w5, #0x38a8",
+   "0x5720: ldr     x6, [x0, #8]",
+   "0x5724: ubfx    w7, w22, #8, #8",
+   "0x5728: mov     w8, #0x38a9",
+   "0x572C: and     w11, w22, #0xff"
+  ]
+ },
+ {
+  "addr": "0x5728",
+  "reg": "0x38A9",
+  "snippet": [
+   "0x571C: mov     w5, #0x38a8",
+   "0x5720: ldr     x6, [x0, #8]",
+   "0x5724: ubfx    w7, w22, #8, #8",
+   "0x5728: mov     w8, #0x38a9",
+   "0x572C: and     w11, w22, #0xff",
+   "0x5730: str     w5, [x9]",
+   "0x5734: mov     w9, #0x38aa",
+   "0x5738: str     w7, [x6, #0x40]"
+  ]
+ },
+ {
+  "addr": "0x5734",
+  "reg": "0x38AA",
+  "snippet": [
+   "0x5728: mov     w8, #0x38a9",
+   "0x572C: and     w11, w22, #0xff",
+   "0x5730: str     w5, [x9]",
+   "0x5734: mov     w9, #0x38aa",
+   "0x5738: str     w7, [x6, #0x40]",
+   "0x573C: ldr     x10, [x0, #8]",
+   "0x5740: str     w8, [x6, #0x28]",
+   "0x5744: str     w9, [x10, #0x50]"
+  ]
+ },
+ {
+  "addr": "0x5a88",
+  "reg": "0x320D",
+  "snippet": [
+   "0x5A7C: bl      #0x7880",
+   "0x5A80: mov     x0, x24",
+   "0x5A84: ldr     x24, [x0, #8]",
+   "0x5A88: mov     w22, #0x320d",
+   "0x5A8C: mov     w4, #0x92",
+   "0x5A90: mov     w8, #0x14",
+   "0x5A94: cmp     w20, #0x13",
+   "0x5A98: str     w22, [x24, #0x2f8]"
+  ]
+ },
+ {
+  "addr": "0x5d4c",
+  "reg": "0x0100",
+  "snippet": [
+   "0x5D40: ldr     w23, [x19, #0x24]",
+   "0x5D44: mov     w9, #0xff0",
+   "0x5D48: adrp    x24, #0x8000",
+   "0x5D4C: mov     w2, #0x100",
+   "0x5D50: ldr     d4, [x26, #0x828]",
+   "0x5D54: adrp    x25, #0x8000",
+   "0x5D58: ucvtf   d3, d2",
+   "0x5D5C: cmp     w23, #0xff0"
+  ]
+ },
+ {
+  "addr": "0x5e9c",
+  "reg": "0x3840",
+  "snippet": [
+   "0x5E90: fcsel   s0, s18, s17, ls",
+   "0x5E94: b       #0x64a4",
+   "0x5E98: str     w12, [x9, #0x18]",
+   "0x5E9C: mov     w6, #0x3840",
+   "0x5EA0: ldr     x8, [x19]",
+   "0x5EA4: ubfx    w10, w22, #8, #8",
+   "0x5EA8: ldr     x11, [x0, #8]",
+   "0x5EAC: and     w1, w22, #0xff"
+  ]
+ },
+ {
+  "addr": "0x6084",
+  "reg": "0x3288",
+  "snippet": [
+   "0x6078: cmp     w20, #0x14",
+   "0x607C: b.ne    #0x60c0",
+   "0x6080: ldr     x20, [x0, #8]",
+   "0x6084: mov     w5, #0x3288",
+   "0x6088: mov     w16, #0xe0",
+   "0x608C: mov     w8, #0x15",
+   "0x6090: str     w5, [x20, #0x320]",
+   "0x6094: str     w16, [x20, #0x338]"
+  ]
+ },
+ {
+  "addr": "0x60ac",
+  "reg": "0x3288",
+  "snippet": [
+   "0x60A0: scvtf   s0, w22, #7",
+   "0x60A4: b       #0x64a4",
+   "0x60A8: ldr     x6, [x0, #8]",
+   "0x60AC: mov     w7, #0x3288",
+   "0x60B0: mov     w9, #0xe1",
+   "0x60B4: mov     w8, #0x15",
+   "0x60B8: str     w7, [x6, #0x320]",
+   "0x60BC: str     w9, [x6, #0x338]"
+  ]
+ },
+ {
+  "addr": "0x60cc",
+  "reg": "0x3208",
+  "snippet": [
+   "0x60C0: ldr     x2, [x0, #8]",
+   "0x60C4: mov     w9, #0x28",
+   "0x60C8: mov     w6, #0x11",
+   "0x60CC: mov     w10, #0x3208",
+   "0x60D0: mov     w17, #2",
+   "0x60D4: umaddl  x11, w8, w9, x2",
+   "0x60D8: str     w6, [x11, #0x18]",
+   "0x60DC: ldr     x3, [x0, #8]"
+  ]
+ },
+ {
+  "addr": "0x6218",
+  "reg": "0x320D",
+  "snippet": [
+   "0x620C: mov     w11, #0x12",
+   "0x6210: umaddl  x2, w8, w9, x15",
+   "0x6214: ldrb    w5, [x13, #0x98]",
+   "0x6218: mov     w13, #0x320d",
+   "0x621C: ldr     w12, [x17, #0x35c]",
+   "0x6220: str     w5, [x2, #0x180]",
+   "0x6224: ldr     x14, [x0, #8]",
+   "0x6228: add     w15, w12, #2"
+  ]
+ },
+ {
+  "addr": "0x6230",
+  "reg": "0x320E",
+  "snippet": [
+   "0x6224: ldr     x14, [x0, #8]",
+   "0x6228: add     w15, w12, #2",
+   "0x622C: ldr     x16, [x19, #0x120]",
+   "0x6230: mov     w12, #0x320e",
+   "0x6234: ldr     x26, [x19]",
+   "0x6238: str     w15, [x2, #0x168]",
+   "0x623C: mov     w15, #0x92",
+   "0x6240: umaddl  x25, w8, w9, x14"
+  ]
+ },
+ {
+  "addr": "0x6244",
+  "reg": "0x320A",
+  "snippet": [
+   "0x6238: str     w15, [x2, #0x168]",
+   "0x623C: mov     w15, #0x92",
+   "0x6240: umaddl  x25, w8, w9, x14",
+   "0x6244: mov     w14, #0x320a",
+   "0x6248: ldrb    w16, [x16, #0x89]",
+   "0x624C: ldr     w7, [x26, #0x360]",
+   "0x6250: str     w16, [x25, #0x1a8]",
+   "0x6254: ldr     x17, [x0, #8]"
+  ]
+ },
+ {
+  "addr": "0x6284",
+  "reg": "0x3209",
+  "snippet": [
+   "0x6278: ldr     x2, [x0, #8]",
+   "0x627C: add     w17, w16, #1",
+   "0x6280: str     w17, [x1, #0x1b8]",
+   "0x6284: mov     w17, #0x3209",
+   "0x6288: umaddl  x7, w8, w9, x2",
+   "0x628C: str     w11, [x7, #0x1f8]",
+   "0x6290: ldr     x1, [x0, #8]",
+   "0x6294: str     w10, [x7, #0x1e0]"
+  ]
+ },
+ {
+  "addr": "0x62c4",
+  "reg": "0x320B",
+  "snippet": [
+   "0x62B8: str     w1, [x10, #0x248]",
+   "0x62BC: ldr     x16, [x0, #8]",
+   "0x62C0: str     w14, [x10, #0x230]",
+   "0x62C4: mov     w10, #0x320b",
+   "0x62C8: umaddl  x23, w8, w9, x16",
+   "0x62CC: str     w1, [x23, #0x270]",
+   "0x62D0: ldr     x3, [x0, #8]",
+   "0x62D4: str     w10, [x23, #0x258]"
+  ]
+ },
+ {
+  "addr": "0x6b10",
+  "reg": "0x4836",
+  "snippet": [
+   "0x6B04: ldr     w9, [x19, #0xc]",
+   "0x6B08: adrp    x12, #0x8000",
+   "0x6B0C: ldr     x11, [x1, #8]",
+   "0x6B10: mov     w23, #0x4836",
+   "0x6B14: ldr     w15, [x10, x8, lsl #2]",
+   "0x6B18: ldr     w2, [x19]",
+   "0x6B1C: ldr     w17, [x10, x9, lsl #2]",
+   "0x6B20: ubfiz   w16, w15, #4, #4"
+  ]
+ },
+ {
+  "addr": "0x6fcc",
+  "reg": "0x5D60",
+  "snippet": [
+   "0x6FC0: cbz     x19, #0x711c",
+   "0x6FC4: ldr     x10, [x19, #8]",
+   "0x6FC8: ubfx    w11, w23, #8, #8",
+   "0x6FCC: mov     w12, #0x5d60",
+   "0x6FD0: and     w8, w23, #0xff",
+   "0x6FD4: ubfx    w13, w22, #8, #8",
+   "0x6FD8: mov     w14, #0x5d62",
+   "0x6FDC: and     w9, w22, #0xff"
+  ]
+ },
+ {
+  "addr": "0x6fd8",
+  "reg": "0x5D62",
+  "snippet": [
+   "0x6FCC: mov     w12, #0x5d60",
+   "0x6FD0: and     w8, w23, #0xff",
+   "0x6FD4: ubfx    w13, w22, #8, #8",
+   "0x6FD8: mov     w14, #0x5d62",
+   "0x6FDC: and     w9, w22, #0xff",
+   "0x6FE0: mov     w16, #0x5d63",
+   "0x6FE4: str     w11, [x10, #0x18]",
+   "0x6FE8: mov     w17, #0x5d65"
+  ]
+ },
+ {
+  "addr": "0x6fe0",
+  "reg": "0x5D63",
+  "snippet": [
+   "0x6FD4: ubfx    w13, w22, #8, #8",
+   "0x6FD8: mov     w14, #0x5d62",
+   "0x6FDC: and     w9, w22, #0xff",
+   "0x6FE0: mov     w16, #0x5d63",
+   "0x6FE4: str     w11, [x10, #0x18]",
+   "0x6FE8: mov     w17, #0x5d65",
+   "0x6FEC: ldr     x11, [x19, #8]",
+   "0x6FF0: ubfx    w1, w20, #8, #8"
+  ]
+ },
+ {
+  "addr": "0x6fe8",
+  "reg": "0x5D65",
+  "snippet": [
+   "0x6FDC: and     w9, w22, #0xff",
+   "0x6FE0: mov     w16, #0x5d63",
+   "0x6FE4: str     w11, [x10, #0x18]",
+   "0x6FE8: mov     w17, #0x5d65",
+   "0x6FEC: ldr     x11, [x19, #8]",
+   "0x6FF0: ubfx    w1, w20, #8, #8",
+   "0x6FF4: str     w12, [x10]",
+   "0x6FF8: mov     w10, #0x5d61"
+  ]
+ },
+ {
+  "addr": "0x6ff8",
+  "reg": "0x5D61",
+  "snippet": [
+   "0x6FEC: ldr     x11, [x19, #8]",
+   "0x6FF0: ubfx    w1, w20, #8, #8",
+   "0x6FF4: str     w12, [x10]",
+   "0x6FF8: mov     w10, #0x5d61",
+   "0x6FFC: mov     w2, #0x5d66",
+   "0x7000: mov     w3, #0x5d67",
+   "0x7004: mov     w4, #8",
+   "0x7008: mov     w0, #1"
+  ]
+ },
+ {
+  "addr": "0x6ffc",
+  "reg": "0x5D66",
+  "snippet": [
+   "0x6FF0: ubfx    w1, w20, #8, #8",
+   "0x6FF4: str     w12, [x10]",
+   "0x6FF8: mov     w10, #0x5d61",
+   "0x6FFC: mov     w2, #0x5d66",
+   "0x7000: mov     w3, #0x5d67",
+   "0x7004: mov     w4, #8",
+   "0x7008: mov     w0, #1",
+   "0x700C: str     w8, [x11, #0x40]"
+  ]
+ },
+ {
+  "addr": "0x7000",
+  "reg": "0x5D67",
+  "snippet": [
+   "0x6FF4: str     w12, [x10]",
+   "0x6FF8: mov     w10, #0x5d61",
+   "0x6FFC: mov     w2, #0x5d66",
+   "0x7000: mov     w3, #0x5d67",
+   "0x7004: mov     w4, #8",
+   "0x7008: mov     w0, #1",
+   "0x700C: str     w8, [x11, #0x40]",
+   "0x7010: mov     x8, #2"
+  ]
+ },
+ {
+  "addr": "0x703c",
+  "reg": "0x5D64",
+  "snippet": [
+   "0x7030: str     w9, [x15, #0x90]",
+   "0x7034: ldr     x14, [x19, #8]",
+   "0x7038: str     w16, [x15, #0x78]",
+   "0x703C: mov     w15, #0x5d64",
+   "0x7040: str     w13, [x14, #0xb8]",
+   "0x7044: ldr     x13, [x19, #8]",
+   "0x7048: str     w15, [x14, #0xa0]",
+   "0x704C: str     w9, [x13, #0xe0]"
+  ]
+ },
+ {
+  "addr": "0x7164",
+  "reg": "0x4004",
+  "snippet": [
+   "0x7158: ret     ",
+   "0x715C: udf     #0",
+   "0x7160: bti     c",
+   "0x7164: mov     w8, #0x4004",
+   "0x7168: cmp     w1, w8",
+   "0x716C: b.hi    #0x7190",
+   "0x7170: mov     w9, #0x6666",
+   "0x7174: mov     w10, #0x999a"
+  ]
+ }
+]

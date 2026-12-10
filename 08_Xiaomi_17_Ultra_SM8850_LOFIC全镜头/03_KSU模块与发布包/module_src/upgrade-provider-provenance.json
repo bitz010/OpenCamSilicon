@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source": "Retained module ZIP bytes, hashed offline",
+  "added_provider_pins": [
+    {
+      "provider_sha256": "5764d281336e43a1e5686bcbf36628517ab04947bf921b87964e8eb64f1ce6b7",
+      "archive_sha256": "48892a4adb90565ba3a4c49aece8a54d154ef6e5289ce8b982064d6558275747",
+      "archive_name": "test36-before-success-status.zip"
+    },
+    {
+      "provider_sha256": "d0a007d8c9143d9b0404486938526e6b227adfd0d5aee7b18ce0df936dc4240c",
+      "archive_sha256": "f447242a7ed92cd8763cd5614dd8d71f2de2a083c24dbedb0f3a22426e161851",
+      "archive_name": "test36-pre-cache-download.zip"
+    }
+  ],
+  "device_active_provider_sha256": null,
+  "policy": "Exact known hashes only; installed payload is diagnostic, not trusted automatically."
+}

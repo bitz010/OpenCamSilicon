@@ -22,3 +22,13 @@
 ## Verified Devices
 
 - [OnePlus Pad 3 Pro](../../../devices/OnePlus/Pad-3-Pro/device.json) (`live_verified`)
+
+
+---
+
+## Xiaomi 17 Ultra (`nezha`) SM8850 / Adreno 840 Invariants
+1. **Dual-IFE 200MP Width Threshold (`14016 px`)**: Single-IFE/IPP width ceiling is `14016 px`. Stock CamX checks `width > 14016` to split 200MP (`16320×12288`) across dual IFE stripes. Never patch `camera.qcom.sm8850.so` to fake `16384`, which breaks Stock Camera 200MP while third-party `OpMode 0x0` still overflows CSID.
+2. **`enableFullsizeQuadRaw=0`**: Setting `enableFullsizeQuadRaw=1` zeros `y >= 1536` (half-frame) on dual-stream Mode 5 (`OV50X` 4096×3072 RAW14+RAW12). Keep it `0`.
+3. **Adreno 840 SPIR-V Compiler**: Compute shaders (`linear16.comp`) must be flat-inlined with zero `OpFunctionCall` and zero `OpBitFieldUExtract` to prevent odd-lane miscompilation.
+4. **CamX Offline Log Bloat**: Set `enableTxtLogging=0`, `offlineLogNumber=0`, `xiaomiBinLogNumber=0`, `xiaomiBinConfigLogNumber=0` to prevent 20–100+ GB of 50 MB `MiAECDebug_*.log` files under `/data/vendor/camera/offlinelog/`.
+5. **ODM Linker Namespace**: Custom HAL providers loaded by `/odm/bin/hw/vendor.qti.camera.provider-service_64` must link against `-lnativewindow -lvulkan -lbinder_ndk -llog -ldl` (never `-landroid`).

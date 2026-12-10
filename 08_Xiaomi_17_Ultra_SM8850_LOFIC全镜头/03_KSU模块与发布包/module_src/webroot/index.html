@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>X17U CamUnlock · 控制台</title>
+<link rel="stylesheet" href="style.css?v=854">
+</head>
+<body>
+<!-- Fixed non-scrolling Floating Overlay Panel (active only when ?floating=1) -->
+<div class="floating-panel" id="floatingPanel">
+  <div class="fl-head">
+    <div class="fl-status"><span class="dot" id="flDot"></span><span id="flConn">连接中</span></div>
+    <span class="mono" id="flIso">ISO —</span>
+  </div>
+  <div class="fl-row">
+    <button id="flCurveHdr" class="fl-btn">HDR</button>
+    <button id="flCurveLin" class="fl-btn">纯线性</button>
+  </div>
+  <div class="fl-row">
+    <button id="flExpCycle" class="fl-btn">曝光:跟随</button>
+    <button id="flReset" class="fl-btn">16×/1×</button>
+  </div>
+  <div class="fl-slider">
+    <div class="fl-slider-h"><span>DCG</span><strong class="mono" id="flDcgVal">16.0×</strong></div>
+    <input id="flDcg" type="range" min="1" max="16" step="0.25" value="16">
+  </div>
+  <div class="fl-slider">
+    <div class="fl-slider-h"><span>LOFIC</span><strong class="mono" id="flLoficVal">1.00×</strong></div>
+    <input id="flLofic" type="range" min="1" max="4" step="0.05" value="1">
+  </div>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <div>
+        <div class="eyebrow">X17U CAMUNLOCK · V1.0 · CAMERA 9</div>
+        <h1>X17U CamUnlock</h1>
+      </div>
+    </div>
+    <button id="refreshAll" class="icon-btn" aria-label="刷新状态" title="刷新全部状态">↻</button>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Standalone APK Floating Overlay CTA -->
+  <section class="card apk-cta">
+    <div>
+      <h2>X17 悬浮控制窗</h2>
+      <p id="overlayStatusText" class="sub">可在 MotionCam 录制界面上方悬浮调曲线与增益</p>
+    </div>
+    <button id="apkOpenOverlay" class="btn primary-sm">开启悬浮窗</button>
+  </section>
+
+  <!-- Live Hero Summary -->
+  <section class="card hero ksu-only">
+    <div class="hero-top">
+      <div>
+        <div class="label-xs">当前激活档位</div>
+        <div class="hero-title" id="activeProfileTitle">读取中…</div>
+      </div>
+      <span id="modePill" class="pill">连接中</span>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <span class="m-k">RAW16 曲线</span>
+        <strong class="m-v" id="heroCurve">—</strong>
+      </div>
+      <div class="metric">
+        <span class="m-k">实测信号白点</span>
+        <strong class="m-v mono" id="heroWhite">—</strong>
+      </div>
+      <div class="metric">
+        <span class="m-k">最近帧 / ISO</span>
+        <strong class="m-v mono" id="heroIso">—</strong>
+      </div>
+    </div>
+    <div id="switchBanner" class="switch-banner" hidden>
+      <span class="spinner"></span>
+      <span id="switchText">正在热切换…</span>
+      <span id="switchTimer" class="mono">0.0s</span>
+    </div>
+    <p id="modeDetail" class="subnote">正在检测驱动状态…</p>
+  </section>
+
+  <!-- Curve Switcher (Instant, Non-Blocking) -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>RAW16 输出曲线</h2>
+        <p class="sub">全档位统一 · 切换后重开相机生效</p>
+      </div>
+      <span id="curveObsPill" class="pill subtle">待确认</span>
+    </div>
+    <div class="segment" role="group" aria-label="RAW16 曲线选择">
+      <button id="curveHdr" class="seg-btn" data-curve="hdr" aria-pressed="false">
+        <span class="seg-title">HDR 非线性</span>
+        <span class="seg-desc">推荐 · 暗部 0 损失 · 只压高光</span>
+      </button>
+      <button id="curveLinear" class="seg-btn" data-curve="linear" aria-pressed="false">
+        <span class="seg-title">纯线性 16bit</span>
+        <span class="seg-desc">DCG16 底噪匹配 · ~16.6 档</span>
+      </button>
+    </div>
+    <p id="curveState" class="subnote">等待曲线状态…</p>
+  </section>
+
+  <!-- Profile Gear Grid -->
+  <section class="card ksu-only">
+    <div class="card-head">
+      <div>
+        <h2>融合档位与全镜头</h2>
+        <p class="sub">默认 14+12 60fps · 已启用 Fusion 热切加速</p>
+      </div>
+      <label class="switch-wrap" title="开机自动启动">
+        <span class="switch-lbl">开机自启</span>
+        <input id="autoStart" type="checkbox" class="ios-switch" disabled>
+      </label>
+    </div>
+
+    <div class="gear-grid">
+      <button class="gear-card" data-profile="exp-12-60" aria-pressed="false">
+        <div class="gear-top">
+          <strong>14+12 · 60fps</strong>
+          <span class="tag red">默认推荐</span>
+        </div>
+        <span class="gear-sub">全镜头解锁 + DCG16 + 12bit LOFIC 60帧</span>
+      </button>
+
+      <button class="gear-card" data-profile="all-lens-v84" aria-pressed="false">
+        <div class="gear-top">
+          <strong>14+10 · 60fps</strong>
+          <span class="tag">全镜头经典</span>
+        </div>
+        <span class="gear-sub">v84 稳定全镜头 + 6-mode ISZ 60帧</span>
+      </button>
+
+      <button class="gear-card" data-profile="exp-12-30" aria-pressed="false">
+        <div class="gear-top">
+          <strong>14+12 · 30fps</strong>
+          <span class="tag">低功耗</span>
+        </div>
+        <span class="gear-sub">全镜头 + 14+12 30帧长录</span>
+      </button>
+
+      <button class="gear-card" data-profile="exp-10-60" aria-pressed="false">
+        <div class="gear-top">
+          <strong>14+10 · 60fps Exp</strong>
+          <span class="tag">自研引擎</span>
+        </div>
+        <span class="gear-sub">Vulkan 扁平内联着色器 14+10 60帧</span>
+      </button>
+
+      <button class="gear-card" data-profile="exp-10-30" aria-pressed="false">
+        <div class="gear-top">
+          <strong>14+10 · 30fps Exp</strong>
+          <span class="tag">兼容</span>
+        </div>
+        <span class="gear-sub">自研 Vulkan 14+10 30帧</span>
+      </button>
+
+      <button class="gear-card danger" data-profile="stock" aria-pressed="false">
+        <div class="gear-top">
+          <strong>原厂还原 Stock</strong>
+          <span class="tag">卸载挂载</span>
+        </div>
+        <span class="gear-sub">一键恢复原厂库与全部系统属性</span>
+      </button>
+    </div>
+
+    <div class="quick-row">
+      <button id="forceStart" class="btn ghost">强制重载默认 (14+12)</button>
+      <button id="exp14_30" class="btn ghost" data-profile="exp-14-30">14+14 30fps (实验)</button>
+    </div>
+  </section>
+
+  <!-- Storage & Log Guardian -->
+  <section class="card ksu-only">
+    <div class="card-head">
+      <div>
+        <h2>日志防膨胀守护</h2>
+        <p class="sub">已关闭 CamX 离线文本日志 · 自动截断模块日志</p>
+      </div>
+      <button id="cleanLogs" class="btn primary-sm">一键清理日志</button>
+    </div>
+    <div class="metrics two">
+      <div class="metric">
+        <span class="m-k">系统离线日志 (offlinelog/dump)</span>
+        <strong class="m-v mono" id="offlineLogSize">—</strong>
+      </div>
+      <div class="metric">
+        <span class="m-k">模块运行日志 (x17-camera9)</span>
+        <strong class="m-v mono" id="moduleLogSize">—</strong>
+      </div>
+    </div>
+    <p id="logState" class="subnote">点击右侧按钮可立即清理历史残留日志并释放存储空间。</p>
+  </section>
+
+  <!-- Collapsible Advanced Drawer -->
+  <details class="card drawer">
+    <summary class="drawer-head">
+      <span>高级控制 · 曝光预设 / 增益滑块 / 故障诊断</span>
+      <span class="chev">▾</span>
+    </summary>
+    <div class="drawer-body">
+      <div class="adv-block">
+        <div class="adv-row">
+          <h3>实时曝光预设</h3>
+          <span id="exposureBadge" class="pill subtle">跟随应用</span>
+        </div>
+        <div class="chip-row">
+          <button class="chip" data-exp="APP">跟随应用</button>
+          <button class="chip" data-exp="MANUAL">完整手动</button>
+          <button class="chip" data-exp="SHUTTER">快门优先</button>
+          <button class="chip" data-exp="ISO">ISO 优先</button>
+        </div>
+        <p id="exposureState" class="subnote">实时切换，无需重开相机。</p>
+      </div>
+
+      <div class="adv-block">
+        <div class="adv-row">
+          <h3>DCG / LOFIC 增益请求</h3>
+          <button id="resetGains" class="text-btn">重置 16× / 1×</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="dcg">DCG 比率</label><output id="dcgValue" class="mono">16.00×</output></div>
+          <input id="dcg" type="range" min="1" max="16" step="0.25" value="16">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="lofic">LOFIC 增益</label><output id="loficValue" class="mono">1.00×</output></div>
+          <input id="lofic" type="range" min="1" max="4" step="0.05" value="1">
+        </div>
+        <div class="telemetry-mini mono" id="telemetryText">等待相机帧反馈…</div>
+      </div>
+
+      <div class="adv-block">
+        <div class="adv-row">
+          <h3>计算后端 &amp; 故障诊断</h3>
+          <select id="engineSelector" class="select-sm" aria-label="计算后端">
+            <option value="vulkan">Vulkan (推荐)</option>
+            <option id="openclOpt" value="opencl">OpenCL</option>
+          </select>
+        </div>
+        <div class="chip-row ksu-only">
+          <button id="runDiag" class="chip">读取完整诊断</button>
+          <button id="exportMeta" class="chip">导出诊断包</button>
+          <button id="openOverlay" class="chip">打开悬浮窗</button>
+        </div>
+        <pre id="diagnosticText" class="diag-pre ksu-only" hidden></pre>
+      </div>
+    </div>
+  </details>
+
+  <footer class="foot">
+    X17U CamUnlock v1.0 · OpenCamSilicon · 全镜头硬件解锁 · 纯本地离线控制面板
+  </footer>
+</div>
+<script src="app.js?v=854"></script>
+</body>
+</html>
