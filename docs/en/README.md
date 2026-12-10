@@ -27,6 +27,7 @@ These concise, battle-tested engineering manuals distill the full 12-chapter kno
 - **[Hardware Database Schema (`v1.0`)](../../HARDWARE_DATABASE_SCHEMA.md)**
 - **SoC Platform Notes**:
   - [Qualcomm SM8850 (Snapdragon 8 Elite Gen 5)](../../hardware-database/Qualcomm/SM8850/README.md)
+  - [Qualcomm SM8650 (Snapdragon 8 Gen 3)](../../hardware-database/Qualcomm/SM8650/README.md)
   - [Qualcomm SM8550 (Snapdragon 8 Gen 2)](../../hardware-database/Qualcomm/SM8550/README.md)
   - [MediaTek MT6985 (Dimensity 9200)](../../hardware-database/MediaTek/MT6985/README.md)
 - **CMOS Sensor Register Databases (Cross-Generation Audits)**:
@@ -36,6 +37,7 @@ These concise, battle-tested engineering manuals distill the full 12-chapter kno
   - **OnePlus Pad 3 Pro (Qualcomm SM8850)**: [device.json](../../devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](../../devices/OnePlus/Pad-3-Pro/capabilities.json) · [unlock-recipe.md](../../devices/OnePlus/Pad-3-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/OnePlus/Pad-3-Pro/thought-chain.md)
   - **Xiaomi 17 Ultra (Qualcomm SM8850, OV50X LOFIC+DCG16)**: [device.json](../../devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](../../devices/Xiaomi/17-Ultra/capabilities.json) · [unlock-recipe.md](../../devices/Xiaomi/17-Ultra/unlock-recipe.md) · [thought-chain.md](../../devices/Xiaomi/17-Ultra/thought-chain.md)
   - **vivo X90 Pro (MediaTek MT6985)**: [device.json](../../devices/vivo/X90-Pro/device.json) · [capabilities.json](../../devices/vivo/X90-Pro/capabilities.json) · [unlock-recipe.md](../../devices/vivo/X90-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/vivo/X90-Pro/thought-chain.md)
+  - **Redmi K70 Pro (Qualcomm SM8650, Community PR #1)**: [device.json](../../devices/Redmi/K70-Pro/device.json) · [capabilities.json](../../devices/Redmi/K70-Pro/capabilities.json) · [unlock-recipe.md](../../devices/Redmi/K70-Pro/unlock-recipe.md) · [thought-chain.md](../../devices/Redmi/K70-Pro/thought-chain.md)
 
 ---
 

@@ -20,7 +20,7 @@
 
 | Path | Role | Highlights |
 |---|---|---|
-| **[hardware-database/](hardware-database/)** | **Community SoC & CMOS Sensor Register Database** | SoC HAL invariants (`Qualcomm/SM8850`, `SM8550`, `MediaTek/MT6985`) + cross-generation **[Sony IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)** (38 stems + [IMX989](hardware-database/Sony/IMX989/README.md)) & **[OmniVision OV](hardware-database/OmniVision/Common-Register-Map/README.md)** (45 drivers + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)) register maps |
+| **[hardware-database/](hardware-database/)** | **Community SoC & CMOS Sensor Register Database** | SoC HAL invariants (`Qualcomm/SM8850`, `SM8650`, `SM8550`, `MediaTek/MT6985`) + cross-generation **[Sony IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)** (38 stems + [IMX989](hardware-database/Sony/IMX989/README.md)) & **[OmniVision OV](hardware-database/OmniVision/Common-Register-Map/README.md)** (45 drivers + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)) register maps |
 | **[devices/](devices/)** | **Community Device Hardware Database (PR Standard)** | Per-device `device.json`, `capabilities.json`, `unlock-recipe.md`, and **mandatory `thought-chain.md`** reverse-engineering logs |
 | **[docs/en/](docs/en/README.md)** | **English Documentation Portal** | English architecture index, cross-platform reverse-engineering playbooks, and benchmark summaries |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **Local & GitHub Actions PR Gate** | Enforces schema validity, honest verification tiers, zero OEM binaries, and mandatory `thought-chain.md` reasoning logs |
@@ -81,13 +81,14 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 
 ---
 
-## 4. Verified Seed Devices
+## 4. Verified Devices
 
 | Device | SoC | Platform | Status | Profile & Thought Chain |
 |---|---|---|---|---|
 | **vivo X90 Pro** | MediaTek `MT6985` | MTK HAL3 + V4L2 LKM | `live_verified` | [device.json](devices/vivo/X90-Pro/device.json) · [capabilities.json](devices/vivo/X90-Pro/capabilities.json) · [thought-chain.md](devices/vivo/X90-Pro/thought-chain.md) |
 | **OnePlus Pad 3 Pro** | Qualcomm `SM8850` | Qualcomm CamX v6 | `live_verified` | [device.json](devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](devices/OnePlus/Pad-3-Pro/capabilities.json) · [thought-chain.md](devices/OnePlus/Pad-3-Pro/thought-chain.md) |
 | **Xiaomi 17 Ultra** | Qualcomm `SM8850` | CamX v6 + Vulkan Camera 9 Fusion | `live_verified` | [device.json](devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](devices/Xiaomi/17-Ultra/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Ultra/thought-chain.md) |
+| **Redmi K70 Pro** *(Community PR #1)* | Qualcomm `SM8650` | Qualcomm CamX / HyperOS 3 | `live_verified` | [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) |
 
 ---
 

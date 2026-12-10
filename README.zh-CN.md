@@ -22,7 +22,7 @@
 
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
-| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8550` / `MT6985`）+ 跨代 **[索尼 IMX/LYT 寄存器总表](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗独立型号 + [IMX989](hardware-database/Sony/IMX989/README.md)）与 **[豪威 OV 寄存器总表](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [小米 17 Ultra OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)） |
+| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8650` / `SM8550` / `MT6985`）+ 跨代 **[索尼 IMX/LYT 寄存器总表](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗独立型号 + [IMX989](hardware-database/Sony/IMX989/README.md)）与 **[豪威 OV 寄存器总表](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [小米 17 Ultra OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)） |
 | **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与**必填 `thought-chain.md`（逆向思维链日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–11 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
@@ -77,6 +77,7 @@
 - **联发科天玑 9200 完整蓝本**：[09 · vivo X90 Pro 全镜头高像素、DCG16 14-bit 与 4K120 解锁](01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **高通 SM8850 完整蓝本（案例 #2）**：[10 · OnePlus Pad 3 Pro 高通 CamX v6 与思特威双摄全解锁超频](01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **高通 SM8850 LOFIC 旗舰蓝本（案例 #3）**：[11 · Xiaomi 17 Ultra OV50X 14+12 60fps LOFIC+DCG16 与全镜头解锁](01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md)
+- **社区实机硬件库（PR #1 · `live_verified`）**：**Redmi K70 Pro（高通 SM8650 · OVX8000 / OV50D40 / OV13B10 / OV16A1Q）** — [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) · [SM8650 平台笔记](hardware-database/Qualcomm/SM8650/README.md)
 
 ---
 
