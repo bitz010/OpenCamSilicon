@@ -31,7 +31,7 @@
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **Focused Experimental Review Reports** | Camera2 50MP aux access analysis, DCG dark-noise review, and low-ISO PDAF optical review |
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **Qualcomm SM8850 Case Archive (OnePlus Pad 3 Pro)** | SmartSens SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` RE report, CRC64 patcher scripts, and physical OC walls |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **Qualcomm SM8850 Flagship Case #3 (Xiaomi 17 Ultra)** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps Vulkan Provider, Adreno 840 flat-inline SPIR-V, all-lens 50MP/200MP dual-IFE preservation, Apple-rounded floating overlay & 120+ sensor register atlas |
-| **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 28 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
+| **[07_Codex_Skills/](07_Codex_Skills/)** | **Two Fail-Closed v7.2 AI Agent / Codex Skills + 30 Tests** | `android-cam-unlock-standalone` (zero-dependency) and `android-cam-unlock-kb` (KB-linked + Stage 6 upstream PR generator) |
 
 ---
 
@@ -77,7 +77,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
   2. `capabilities.json` — Verified FPS, resolutions, native bit-depth (rejects `RAW16` container spoofing), DCG/ISZ, line rates, and hardware walls
   3. `unlock-recipe.md` — Register diffs, HAL/CamX/LKM methodology, and reversible KSU instructions (**zero OEM binaries**)
   4. **`thought-chain.md` (Mandatory)** — Reverse-engineering thought chain & pitfalls log (`Phenomenon → Anchors & Deduction → Ruled-Out Paths & Pitfalls → Hardware Walls → Minimal Verification Loop`)
-- **Automated CI Gate**: Every Pull Request is validated automatically by GitHub Actions (`validate_hardware_db.py` + 28-test Skill suite). Unverified entries cannot claim `live_verified`.
+- **Automated CI Gate**: Every Pull Request is validated automatically by GitHub Actions (`validate_hardware_db.py` + 30-test Skill suite). Unverified entries cannot claim `live_verified`.
 
 ---
 

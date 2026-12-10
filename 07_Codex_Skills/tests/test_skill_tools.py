@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 
 SKILLS_ROOT = Path(__file__).resolve().parent.parent
@@ -307,12 +308,170 @@ def make_full_multilens_workspace(
     return zpath
 
 
+def make_qti_v3_sensormodule(minor: int, *, bad_timing: bool = False) -> bytes:
+    symbols = bytearray()
+    data = bytearray()
+
+    def symbol(eid: int, name: str, payload: bytes, *, alias: tuple[int, int] | None = None) -> int:
+        offset, gid = alias if alias is not None else (len(data), eid)
+        if alias is None:
+            data.extend(payload)
+        symbols.extend(struct.pack("<I32s6I", eid, name.encode("ascii"), 0, 0, 0, offset, len(payload), gid))
+        return offset
+
+    word = struct.pack("<I", 0x55)
+    shared_offset = symbol(49, "registerData", word)
+    symbol(52, "registerData", word, alias=(shared_offset, 49))
+    symbol(81, "registerData", word, alias=(shared_offset, 49))
+    symbol(82, "delayUs", struct.pack("<I", 7))
+    symbol(83, "regSetting", struct.pack("<10I", 0, 0, 0x0100, 1, 81, 2, 1, 0, 0, 0))
+    symbol(84, "initSettings", struct.pack("<3I", 0, 1, 83))
+    symbol(85, "sensorName", b"synthetic\0")
+    symbol(86, "minLineCount", struct.pack("<I", 4))
+    symbol(87, "powerSetting", struct.pack("<6I", 1, 0, 0, 0, 24_000_000, 1))
+
+    mode_stride = 304 if minor == 5 else 320
+    stream_stride = 60 if minor == 5 else 64
+    stream_ref = 0x20 if minor == 5 else 0x24
+    modes = bytearray(2 * mode_stride)
+    for index, (width, height, fps, llp, fll, op_clk, value_id) in enumerate((
+        (4000, 3000, 30.0, 5000, 3200, 480_000_000, 49),
+        (1920, 1080, 120.0, 2400, 1200, 360_000_000, 52),
+    )):
+        stream = bytearray(stream_stride)
+        struct.pack_into("<7I", stream, 8, 0x2B, 0, 0, width, height, 10, 0)
+        symbol(10 + index, "streamConfiguration", stream)
+        symbol(20 + index, "regSetting", struct.pack(
+            "<10I", 0, 0, 0x0340 + index, 1, value_id, 2, 1, 0, 1, 82,
+        ))
+        base = index * mode_stride + stream_ref
+        struct.pack_into("<II", modes, base, 1, 10 + index)
+        struct.pack_into("<II", modes, base + 0x10, llp, fll)
+        struct.pack_into("<5Id", modes, base + 0x20, 100, 20, op_clk, 1, 1, 0.0 if bad_timing else fps)
+        struct.pack_into("<I", modes, base + 0x44, 3)
+        struct.pack_into("<II", modes, base + 0x50, 29, 1 - index)
+        struct.pack_into("<II", modes, index * mode_stride + 0x80, 1, 20 + index)
+    symbol(31, "resolutionData", modes)
+    symbol(32, "resolutionInfo", struct.pack("<4I", 0, 0, 2, 31))
+
+    driver = bytearray(0x240)
+    struct.pack_into("<II", driver, 0x0C, 10, 85)
+    struct.pack_into("<6I", driver, 0x2C, 0x20, 2, 1, 0x16, 0x0989, 0xFFFF)
+    struct.pack_into("<II", driver, 0x58, 2, 87)
+    struct.pack_into("<II", driver, 0x110, 1, 32)
+    struct.pack_into("<dd", driver, 0x118, 16.0, 4.0)
+    struct.pack_into("<I", driver, 0x130, 12)
+    struct.pack_into("<III", driver, 0x13C, 0xFFFF, 1, 86)
+    struct.pack_into("<II", driver, 0x1FC, 1, 84)
+    symbol(1, "sensorDriverData", driver)
+
+    header = bytearray(0xA8)
+    symbol_start = len(header) + 3 * 12
+    data_start = symbol_start + len(symbols)
+    body_size = data_start + len(data)
+    header[:20] = b"QTI Chromatix Header"
+    struct.pack_into("<IHHI", header, 0x1C, body_size, 3, minor, 0)
+    struct.pack_into("<QII", header, 0x98, 5, len(header), 3)
+    directory = struct.pack("<9I", 0, symbol_start, len(symbols), 1, data_start, len(data), 2, body_size, 0)
+    body = header + directory + symbols + data
+    return body + struct.pack("<I", zlib.crc32(body))
+
+
 class TestSkillToolsV7(unittest.TestCase):
     def test_both_skills_scripts_byte_identical(self) -> None:
         for fname in ("cam_recon.py", "qti_v6_inspect.py", "elf_arm64_inspect.py", "audit_gate.py"):
             b0 = (SKILL_DIRS[0] / "scripts" / fname).read_bytes()
             b1 = (SKILL_DIRS[1] / "scripts" / fname).read_bytes()
             self.assertEqual(b0, b1, f"{fname} diverged between standalone and kb skills")
+
+    def test_qti_v3_container_decode_crc32_fix_and_shared_symbol_audit(self) -> None:
+        for minor in (5, 6):
+            with self.subTest(minor=minor), tempfile.TemporaryDirectory() as td:
+                source = Path(td) / "synth.bin"
+                fixed = Path(td) / "fixed.bin"
+                cmd = [sys.executable, "-B", str(STANDALONE_SCRIPTS / "qti_v6_inspect.py"), str(source)]
+
+                def run(*args: str) -> tuple[int, dict]:
+                    result = subprocess.run([*cmd, "--json", *args], capture_output=True, text=True, check=False)
+                    self.assertTrue(result.stdout, result.stderr)
+                    return result.returncode, json.loads(result.stdout)[0]
+
+                stock = make_qti_v3_sensormodule(minor)
+                source.write_bytes(stock)
+                rc, report = run()
+                self.assertEqual(rc, 0, report.get("error") or report.get("SensorDriverData"))
+                self.assertEqual(report["header"]["version"], f"3.{minor}.0")
+                crc = report["header"]["crc32"]
+                self.assertTrue(crc["valid"])
+                self.assertEqual(crc["fileOffset"], len(stock) - 4)
+                self.assertEqual(report["header"]["checksum"], {"algorithm": "CRC32", **crc})
+                driver = report["SensorDriverData"]
+                self.assertEqual(driver["slaveInfo"]["sensorName"], "synthetic")
+                self.assertEqual(driver["slaveInfo"]["mclkHz"], 24_000_000)
+                self.assertEqual(driver["exposureControlInfo"]["minLineCount"], 4)
+                modes = driver["resolutionData"]
+                self.assertEqual([
+                    (m["width"], m["height"], m["frameRate"], m["lineLengthPixelClock"],
+                     m["frameLengthLines"], m["outputPixelClockHz"], m["phyType"])
+                    for m in modes
+                ], [(4000, 3000, 30.0, 5000, 3200, 480_000_000, "C-PHY"),
+                    (1920, 1080, 120.0, 2400, 1200, 360_000_000, "D-PHY")])
+                writes = [m["resSettings"]["writes"][0] for m in modes]
+                self.assertEqual([(w["address"], w["delayMs"]) for w in writes], [(0x0340, 7), (0x0341, 7)])
+                self.assertEqual(driver["initSettingsCount"], 1)
+                writes += driver["initTables"][0]["writes"]
+                self.assertEqual([w["valueSymbolID"] for w in writes], [49, 52, 81])
+                self.assertEqual({w["valueFileOffset"] for w in writes}, {writes[0]["valueFileOffset"]})
+                self.assertEqual([w["values"] for w in writes], [[0x55]] * 3)
+                self.assertEqual([w["canonicalValueID"] for w in writes], [49] * 3)
+                self.assertEqual([w["valueSymbolRefCount"] for w in writes], [3] * 3)
+                self.assertEqual(driver["sharedValueSymbolCount"], 1)
+                self.assertEqual(driver["sharedValueSymbolRefCounts"], {"49": 3})
+                diff = subprocess.run([*cmd, "--diff-modes"], capture_output=True, text=True, check=False)
+                self.assertEqual(diff.returncode, 0, diff.stdout + diff.stderr)
+                self.assertRegex(diff.stdout, r"CRC32 0x[0-9A-F]{8} \(VALID\)")
+                self.assertIn("0x0340 | 0x55(sh=3) | -", diff.stdout)
+
+                corrupt = stock[:-1] + bytes([stock[-1] ^ 1])
+                source.write_bytes(corrupt)
+                rc, report = run()
+                self.assertEqual(rc, 1)
+                self.assertIn("CRC32 mismatch", report["error"])
+                rc, report = run("--allow-bad-crc")
+                self.assertEqual(rc, 1)
+                self.assertFalse(report["header"]["crc32"]["valid"])
+                rc, report = run("--write-fixed-crc", str(source))
+                self.assertEqual(rc, 1)
+                self.assertIn("never overwrite stock input in place", report["error"])
+                rc, report = run("--write-fixed-crc", str(fixed))
+                self.assertEqual(rc, 0, report.get("error"))
+                self.assertEqual(fixed.read_bytes(), stock)
+                self.assertEqual(source.read_bytes(), corrupt)
+
+                fixed.unlink()
+                source.write_bytes(make_qti_v3_sensormodule(minor, bad_timing=True))
+                rc, report = run()
+                self.assertEqual(rc, 1)
+                self.assertTrue(report["partialDecode"])
+                self.assertIn("cam_i2c_write_log_event", " ".join(report["SensorDriverData"]["warnings"]))
+                rc, report = run("--write-fixed-crc", str(fixed))
+                self.assertEqual(rc, 1)
+                self.assertIn("unsupported/partial decode", report["error"])
+                self.assertFalse(fixed.exists())
+
+    def test_qti_unsupported_container_version_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "unknown.bin"
+            header = bytearray(0xA8)
+            header[:20] = b"QTI Chromatix Header"
+            struct.pack_into("<IHHI", header, 0x1C, len(header), 9, 0, 0)
+            source.write_bytes(header + b"\0" * 4)
+            result = subprocess.run(
+                [sys.executable, "-B", str(STANDALONE_SCRIPTS / "qti_v6_inspect.py"), str(source), "--json"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Unsupported Chromatix container major version 9.0.0", json.loads(result.stdout)[0]["error"])
 
     def test_multilens_positive_live_verified_passes_both_skills(self) -> None:
         for sdir in SKILL_DIRS:

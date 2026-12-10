@@ -1,8 +1,10 @@
 # Qualcomm CamX / CHI Reverse-Engineering & Patching Playbook
 
-## 1. CamX v6 Chromatix `.bin` Binary Layout (`*.sensormodule.*.bin`)
+## 1. CamX v3 and v6 Chromatix Containers (`*.sensormodule.*.bin`)
 
-Qualcomm CamX stores sensor driver data, resolution modes, I2C register init/mode tables, PDAF configs, and EEPROM descriptors in unsigned v6 Chromatix binary containers (no RSA/ECDSA signature; integrity is protected ONLY by a trailing 64-bit CRC).
+Read the version tuple at `0x20` before interpreting the section directory. The bundled `scripts/qti_v6_inspect.py` detects both families, verifies their checksums, and recomputes the matching checksum with `--write-fixed-crc <new_path>` after a full sensor decode. JSON reports the algorithm and result in `header.checksum`.
+
+### CamX v6.x · Hashed Directory and CRC64
 
 - **Header (`0x00 .. 0xA7`)**:
   - `0x00..0x1B`: ASCII magic `"QTI Chromatix Header"`
@@ -15,16 +17,39 @@ Qualcomm CamX stores sensor driver data, resolution modes, I2C register init/mod
   - `2`: `modes`
   - `3`: `symbols` (12-byte entries `<III`: `dataRelativeOffset, size, canonicalID`)
 - **Key Module Name Hashes**:
-  - `0xA6256B090AD345A1`: `SensorDriverData` (typically 788 bytes)
+  - `0xA6256B090AD345A1`: `SensorDriverData` (788-byte layout with 460-byte modes, or 892-byte layout with 484-byte modes)
   - `0xBEB556AC345F3C84`: `CameraModuleData`
   - `0xB79D191EB96D7E63`: `EEPROMDriverData`
   - `0xB8BA2D73E09014CF`: `PDConfig`
 - **Trailing CRC64 (`fileOffset = declaredBodySize`, 8 bytes `uint64_le`)**:
   - Reflected CRC-64 with polynomial **`0x42F0E1EBA9EA3693`**, init `0xFFFFFFFFFFFFFFFF`, final XOR `0xFFFFFFFFFFFFFFFF`.
   - **CRITICAL**: CamX `ParserCRC64::GetCRC` feeds `body + struct.pack("<I", len(body))` (the body bytes followed by its 4-byte little-endian length)! Forgetting the trailing 4-byte length causes CamX to reject the `.bin` silently at boot.
-  - Use bundled `scripts/qti_v6_inspect.py` to decode any v6 `.bin` and verify/recompute CRC64.
 
-## 2. Key Fields in `SensorDriverData` & `ResolutionInformation`
+### CamX v3.x · Named Directory and CRC32
+
+- This layout is found on SM8450, SM8550 and SM8650 firmware. The Xiaomi 13 Ultra (SM8550) IMX989 module verifies v3.5.0, and the Redmi K70 Pro (SM8650) reports v3.6.0. Identify each module by its header.
+- The `0xA8`-byte header declares `fileSize - 4` at `0x1C`. The section directory has 12-byte `<III` entries and typically contains three sections. Kind 0 holds 60-byte named symbols (`<I32s6I`, entry ID, name, version, type, mode, data-relative offset, size, canonical ID). Kind 1 holds the payloads.
+- The 4-byte little-endian trailer is IEEE CRC32 over the body bytes alone. The decoder follows named references from `sensorDriverData` through `resolutionInfo` to `resolutionData` and derives the mode stride from the payload size and count. It scans each mode for `streamConfiguration` and 40-byte `regSetting` records. Register value sharing is audited by canonical ID (file offset when the ID is absent) across init and mode tables.
+- A mode that fails the timing sanity checks is reported as a partial decode. Use the live capture below to check layouts with shifted fields.
+
+### Live Kernel I2C / CCI Register Capture Fallback (Container-Agnostic)
+
+1. With the target sensor streaming, select a register range via `/sys/kernel/debug/camera/cci/cci<N>/<sensor>/range` and read `registers_func`. For OmniVision, read `0x3808–0x380F` (width, height, HTS, VTS), `0x3500–0x3502` (exposure), and `0x300A–0x300B` (chip ID). For Sony, read `0x0340–0x0343` (FLL, LLP).
+2. When the lens has no CCI node, enable the ftrace event `camera/cam_i2c_write_log_event` before mode startup. Capture through streaming and use the ordered `reg_addr` / `reg_data` records to reconstruct the actual I2C writes. Restore the event's prior enable state after capture.
+3. Compare `VTS × HTS × measured fps` with the expected timing clock in the sensor's register units. For native recording or slow motion, capture while recording and check the timing words against a known mode. On Redmi K70 Pro, the advertised 960 fps recording kept the 240 fps sensor timing and interpolated 4×. The front OV16A1Q timing was recovered through the tracepoint. [Redmi K70 Pro community findings, PR #1 by liufan-eats-code](https://github.com/bitz010/OpenCamSilicon/pull/1)
+
+### Baby-Proof 4-Step Recovery for Any Unknown CamX `.bin` Version (v2 / v3.6 / v5 / Future v7+)
+
+**NEVER give up just because `qti_v6_inspect.py` reports an unsupported version or shifted layout!** Qualcomm `.sensormodule.*.bin` files are **NOT encrypted and NOT RSA/ECDSA signed** — the trailing 4 or 8 bytes are plain CRC checksums, and the exact parser + CRC routine lives in plaintext ARM64 inside the target phone's own camera `.so` libraries:
+
+1. **Inspect the first `0xC0` bytes (`struct.unpack_from`)**: Check `0x1C` (`declaredBodySize`), `trailer = fileSize - declaredBodySize` (`4` B = CRC32, `8` B = CRC64), `0x20` (`<HHI` version tuple), `0x28` (`Parameter Parser Vx.y.z`), and `0x98` (`<QII` `flags, dir_off, sec_cnt`). Peek at `sec[0]`: plaintext `"sensorDriverData"` means a self-describing v3-style 60-byte named symbol table; hashed 32-byte modules + 4 sections means a v6-style layout.
+2. **Recover the exact CRC formula via quick test or `.so` disassembly (zero brute force)**:
+   - Try IEEE `zlib.crc32(body) & 0xFFFFFFFF` (4-byte trailer) or reflected CRC64 `poly 0x42F0E1EBA9EA3693` over `body + uint32_le(len(body))` (8-byte trailer).
+   - If neither matches, pull the phone's `camera.qcom.core.so` / `libcamxexternalformatutils.so` and run `scripts/elf_arm64_inspect.py --symbols "CRC|ParameterParser|LoadBinary"` + `--strings "QTI Chromatix Header|ValidateCRC"` + `--disasm <addr>` to read the exact CRC polynomial, init, and byte range straight out of ARM64 code!
+3. **Lock struct offsets without guessing**: On v3-style named tables, compute `mode_stride = payload_len // mode_count` and follow symbol names (`resolutionInfo` → `resolutionData` → `streamConfiguration` / `regSetting`). On hashed or shifted layouts, locate known anchors from `dumpsys media.camera` (`width`, `height`, `float64(30.0) = 0x403e000000000000`, `chipId`) and cross-check against the disassembled `LoadBinaryParameters` / `ReadSections` offsets in `.so`.
+4. **Use the zero-unpack live fallback & property/INI wins in parallel**: Even before decoding a brand-new container version, recover exact live `VTS/HTS/width/height` via CCI debugfs + `camera/cam_i2c_write_log_event`, and test container-independent wins (`persist.vendor.camera.maxRAWSizes=55`, `CameraHWConfiguration.config` `[StaticFPSRange]`, and OEM `camxoverridesettings.txt` flags).
+
+## 2. Key Fields in the 788-byte v6 `SensorDriverData` Layout
 
 - **Exposure / Gain metadata inside `SensorDriverData`**:
   - `0x178` (`float64_le`): `maxAnalogGain`

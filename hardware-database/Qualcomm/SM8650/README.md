@@ -6,8 +6,10 @@
 - Vendor integration: Xiaomi / Redmi HyperOS camera on top of the Qualcomm CamX provider.
 
 ## Sensormodule Container
-- On the Redmi K70 Pro (`manet`) reference unit, the `com.qti.sensormodule.<device>_<vendor>_<part>_<role>.bin` payloads use a QTI Chromatix container whose header magic is `QTI Chromatix Header` and whose version tuple reads 3.6.0.
-- This container generation is not the CamX v6 layout targeted by the bundled v6 inspector, so FLL/LLP and register tables need a matching v3.6 decoder.
+
+- The Redmi K70 Pro (`manet`) modules report `QTI Chromatix Header` version 3.6.0. The bundled inspector detects CamX v3.5/v3.6 (4-byte IEEE CRC32 over the body, 60-byte named symbols, and mode stride derived from the resolution payload size and count) and CamX v6 (8-byte CRC64 over the body plus its little-endian length). [qti_v6_inspect.py](../../../07_Codex_Skills/android-cam-unlock-standalone/scripts/qti_v6_inspect.py)
+- To verify registers while streaming, select the range with `/sys/kernel/debug/camera/cci/cci<N>/<sensor>/range` and read `registers_func`. For the front sensor, which has no CCI node on the reference unit, use the ftrace event `camera/cam_i2c_write_log_event` (`reg_addr` / `reg_data`). Compare `VTS × HTS × measured fps` with the sensor timing clock. This also verified that the 960 fps recording uses the 240 fps sensor timing. [K70 Pro thought chain](../../../devices/Redmi/K70-Pro/thought-chain.md) · [PR #1 by liufan-eats-code](https://github.com/bitz010/OpenCamSilicon/pull/1)
+- Xiaomi HyperOS candidate unlocks should be tested one change at a time. Probe `persist.vendor.camera.maxRAWSizes=55` with a reversible provider restart and compare Camera2 RAW sizes. When probing `exposeXiaomiFullSizeForQCFA=1`, check that the `82200002` QCFA stream tag still contains the expected full-size entries. In `CameraHWConfiguration.config`, append the candidate ranges to `[StaticFPSRange]`, retain stock ranges, and check the exported Camera2 ranges and measured frame cadence.
 
 ## Known Sensors On This Platform (reference unit)
 - OFILM OVX8000 (wide/main, 50MP class, 14-bit binned output)
