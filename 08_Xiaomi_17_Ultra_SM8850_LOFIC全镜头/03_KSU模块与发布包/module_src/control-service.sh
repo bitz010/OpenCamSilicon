@@ -206,7 +206,36 @@ case "$FORMAT" in
         fi ;;
     none) : ;;
 esac
+stop_floatd() {
+    fpidfile=$ROOT/floatdng-broker.pid
+    if [ -f "$fpidfile" ] && [ ! -L "$fpidfile" ]; then
+        fpid=$(cat "$fpidfile" 2>/dev/null || true)
+        if valid_pid "$fpid"; then
+            kill -TERM "$fpid" 2>/dev/null || true
+        fi
+        rm -f "$fpidfile" 2>/dev/null || true
+    fi
+}
+ensure_floatd() {
+    fbin=$MODDIR/payload/x17floatd
+    fscript=$MODDIR/float-dng.sh
+    fpidfile=$ROOT/floatdng-broker.pid
+    [ -f "$fbin" ] && [ -x "$fbin" ] && [ -f "$fscript" ] || return 0
+    if [ -f "$fpidfile" ] && [ ! -L "$fpidfile" ]; then
+        fpid=$(cat "$fpidfile" 2>/dev/null || true)
+        if valid_pid "$fpid" && kill -0 "$fpid" 2>/dev/null; then
+            fcmd=$(tr '\000' ' ' < "$PROC/$fpid/cmdline" 2>/dev/null || true)
+            case "$fcmd" in *x17floatd\ "$1"\ *) return 0 ;; esac
+            kill -TERM "$fpid" 2>/dev/null || true
+        fi
+        rm -f "$fpidfile" 2>/dev/null || true
+    fi
+    nohup "$fbin" "$1" "$fscript" >/dev/null 2>&1 < /dev/null &
+    printf '%s\n' "$!" > "$fpidfile"
+    chmod 600 "$fpidfile" 2>/dev/null || true
+}
 if [ "$COMMAND" = stop ]; then
+    stop_floatd
     if [ "$OWN_LIVE" = true ]; then
         stop_owned
     else
@@ -234,6 +263,7 @@ fi
 valid_uid "$uid" || { echo 'CONTROL_APP_NOT_INSTALLED WebUI remains available'; exit 0; }
 if [ "$OWN_LIVE" = true ]; then
     verify_owned && [ "$KIND" = "$uid" ] || fail 'CONTROL_CURRENT_OWNER_UID_MISMATCH'
+    ensure_floatd "$uid"
     if [ "$FORMAT" = legacy ]; then
         # Keep legacy evidence; do not fabricate a receipt for an earlier boot.
         echo 'CONTROL_BROKER_ALREADY_RUNNING legacy-exact'
@@ -286,4 +316,5 @@ ln "$pid_tmp" "$pidfile" || fail 'CONTROL_PID_COMMIT_REFUSED'
 load_receipts
 verify_owned || fail 'CONTROL_BROKER_COMMIT_NOT_VERIFIED'
 KEEP=true
+ensure_floatd "$uid"
 echo "CONTROL_BROKER_STARTED uid=$uid pid=$PID"

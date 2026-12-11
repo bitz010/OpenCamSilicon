@@ -75,7 +75,9 @@
         'exposure app': 'EXPOSURE APP',
         'exposure manual': 'EXPOSURE MANUAL',
         'exposure shutter': 'EXPOSURE SHUTTER',
-        'exposure iso': 'EXPOSURE ISO'
+        'exposure iso': 'EXPOSURE ISO',
+        'floatdng snap': 'FLOATDNG SNAP',
+        'floatdng status': 'FLOATDNG STATUS'
       };
       const key = subcmd === 'set' ? 'set' : (subcmd + (args ? ' ' + args : ''));
       return parseLastJson(window.AndroidControl.call(map[key] || key.toUpperCase()));
@@ -233,9 +235,23 @@
     }
   }
 
+  async function refreshFloatDng() {
+    if (!hasKsu() || !$('floatDngCount')) return;
+    try {
+      const out = await exec('sh ' + MOD + '/float-dng.sh status', 8000);
+      const d = parseLastJson(out);
+      if (d.ok) {
+        $('floatDngCount').textContent = (d.count || 0) + ' 张 (' + fmtMB(d.totalKB || 0) + ')';
+        if (d.latest) {
+          $('floatDngState').textContent = '最新：' + d.latest.split('/').pop() + ' · 路径 /sdcard/DCIM/X17-FloatDNG/';
+        }
+      }
+    } catch (_) {}
+  }
+
   async function refreshAll() {
     const tasks = [refreshCurve(), refreshTelemetry()];
-    if (hasKsu()) tasks.push(refreshStatus(), refreshLogs());
+    if (hasKsu()) tasks.push(refreshStatus(), refreshLogs(), refreshFloatDng());
     await Promise.allSettled(tasks);
   }
 
@@ -435,6 +451,36 @@
     $('flDcgVal').textContent = '16.0×'; $('flLoficVal').textContent = '1.00×';
     sendGains(16, 1);
   };
+  if ($('flSnapF32')) {
+    let f32Busy = false;
+    let f32ResetTimer = null;
+    $('flSnapF32').onclick = () => {
+      if (f32Busy) return;
+      f32Busy = true;
+      clearTimeout(f32ResetTimer);
+      const btn = $('flSnapF32');
+      btn.className = 'fl-btn fl-f32 busy';
+      btn.textContent = '◉ 抓拍写入中…';
+      // Yield 25ms so WebView repaints the busy state before the sync LocalSocket bridge call
+      setTimeout(async () => {
+        try {
+          const d = await ctlCall('floatdng', 'snap');
+          if (!d.ok) throw new Error(d.error || '抓拍失败');
+          btn.className = 'fl-btn fl-f32 ok';
+          btn.textContent = '✓ 已存 ' + (d.sizeMB || '48') + 'MB';
+        } catch (e) {
+          btn.className = 'fl-btn fl-f32 err';
+          btn.textContent = String(e.message || '').includes('Camera 9') ? '✕ 请先开 Camera 9' : '✕ 抓拍失败';
+        } finally {
+          f32Busy = false;
+          f32ResetTimer = setTimeout(() => {
+            btn.className = 'fl-btn fl-f32';
+            btn.textContent = '◉ 32-bit 无损抓拍';
+          }, 2600);
+        }
+      }, 25);
+    };
+  }
   $('flDcg').oninput = () => { $('flDcgVal').textContent = Number($('flDcg').value).toFixed(1) + '×'; sendGains($('flDcg').value, $('flLofic').value); };
   $('flLofic').oninput = () => { $('flLoficVal').textContent = Number($('flLofic').value).toFixed(2) + '×'; sendGains($('flDcg').value, $('flLofic').value); };
 
@@ -454,6 +500,44 @@
   }
   if (hasApk() && typeof window.AndroidControl.overlayStatus === 'function') {
     try { window.x17OverlayStatus(parseLastJson(window.AndroidControl.overlayStatus())); } catch (_) {}
+  }
+
+  if ($('floatDngSnap')) {
+    $('floatDngSnap').onclick = async () => {
+      $('floatDngSnap').disabled = true;
+      $('floatDngState').textContent = '正在等待 Camera 9 下一帧并写入 32-bit 浮点 DNG…';
+      try {
+        const out = await exec('sh ' + MOD + '/float-dng.sh snap', 15000);
+        const d = parseLastJson(out);
+        if (!d.ok) throw new Error(d.error || '抓拍失败');
+        const ev = d.meta && d.meta.baselineEv ? (' · +' + Number(d.meta.baselineEv).toFixed(2) + ' EV 余量') : '';
+        $('floatDngState').textContent = '已保存：' + d.path + '（' + d.sizeMB + ' MB' + ev + '）';
+        showToast('32-bit 纯无损 DNG 已保存到相册目录！', 'ok');
+        refreshFloatDng();
+      } catch (e) {
+        $('floatDngState').textContent = '抓拍失败：' + e.message;
+        showToast(e.message, 'err');
+      } finally {
+        $('floatDngSnap').disabled = false;
+      }
+    };
+  }
+  if ($('floatDngArm')) {
+    $('floatDngArm').onclick = async () => {
+      $('floatDngArm').disabled = true;
+      try {
+        const out = await exec('sh ' + MOD + '/float-dng.sh arm 5', 8000);
+        const d = parseLastJson(out);
+        if (!d.ok) throw new Error(d.error || '定时启动失败');
+        $('floatDngState').textContent = '已启动 5 秒延时抓拍！请立刻切回 MotionCam Camera 9 对准画面…';
+        showToast('已启动 5 秒延时抓拍，请立刻切回相机！', 'ok');
+        setTimeout(() => { refreshFloatDng(); }, 8500);
+      } catch (e) {
+        showToast('启动失败：' + e.message, 'err');
+      } finally {
+        setTimeout(() => { $('floatDngArm').disabled = false; }, 6000);
+      }
+    };
   }
 
   $('runDiag').onclick = async () => {

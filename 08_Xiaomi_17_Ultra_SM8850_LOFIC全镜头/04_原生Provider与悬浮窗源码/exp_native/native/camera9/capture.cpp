@@ -15,10 +15,12 @@
 #include "exposure_mode_source.h"
 #include "gain_request_source.h"
 #include "sensor_activation.h"
+#include "../linear16/float32_dng.h"
 #include <android/log.h>
 #include <android/data_space.h>
 #include <camera/NdkCameraMetadataTags.h>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
@@ -389,22 +391,29 @@ class CaptureBridge {
         input.vendor_writable={typed(selector,1),typed(value,3),typed(iso,1)};
         const auto decision=exposure::decide(input,exposure_state);
         proposed=decision.next_state;
+        constexpr int32_t kMaxMode5Iso=800; // OV50X Mode 5 hardware analog ceiling (797 actual; 800 keeps 1/3-stop UI tick).
         if (decision.status!=exposure::Status::apply) {
             if (decision.status!=exposure::Status::pass_through && (frame<3 || frame%120==0))
                 X17_LOG("exposure request passthrough frame=%u mode=%d reason=%d; no inferred pair",frame,int(input.mode),int(decision.status));
+            if (input.iso.valid && input.iso.value>kMaxMode5Iso) {
+                const int32_t clamped=kMaxMode5Iso;
+                if (!metadata.put(target,ACAMERA_SENSOR_SENSITIVITY,&clamped,1)) return false;
+            }
             return true; // Current client clone, never prior policy-mutated settings.
         }
-        pending.requested_iso=decision.requested.iso;
+        const int32_t clamped_iso=std::min(decision.requested.iso,kMaxMode5Iso);
+        pending.requested_iso=clamped_iso;
         pending.requested_exposure_ns=decision.requested.exposure_ns;
-        bool okay=metadata.put(target,ACAMERA_SENSOR_SENSITIVITY,&decision.requested.iso,1)
+        bool okay=metadata.put(target,ACAMERA_SENSOR_SENSITIVITY,&clamped_iso,1)
             && metadata.put(target,ACAMERA_SENSOR_EXPOSURE_TIME,&decision.requested.exposure_ns,1)
             && metadata.put(target,ACAMERA_CONTROL_AE_MODE,&decision.ae,1);
         if (decision.vendor_action==exposure::VendorAction::erase) {
             for (auto name:{selector,value,iso}) { const auto tag=configuration.tags.find(name); if (tag!=configuration.tags.end()) okay=okay && metadata.remove(target,tag->second); }
         } else if (decision.vendor_action==exposure::VendorAction::set) {
+            const int32_t clamped_use_iso=std::min(decision.vendor.use_iso,kMaxMode5Iso);
             okay=okay && metadata.put(target,configuration.tags.find(selector)->second,&decision.vendor.selector,1)
                 && metadata.put(target,configuration.tags.find(value)->second,&decision.vendor.use_value,1)
-                && metadata.put(target,configuration.tags.find(iso)->second,&decision.vendor.use_iso,1);
+                && metadata.put(target,configuration.tags.find(iso)->second,&clamped_use_iso,1);
         }
         return okay; // Caller discards the whole clone on any failed mutation.
     }
@@ -528,8 +537,8 @@ class CaptureBridge {
         const uint32_t w=stream->width,h=stream->height;
         const auto color=preview_color(frame);
         const bool is_hdr=(frame.linear.reserved[0]&linear16_hdr_nonlinear)!=0;
-        const float hdr_knee=is_hdr ? float(frame.linear.reserved[1]&0xFFFFu)*0.25f : 0.0f;
-        const float hdr_width=is_hdr ? float(frame.linear.reserved[1]>>16)*0.5f : 0.0f;
+        const float hdr_knee=is_hdr ? float(frame.linear.reserved[1]&0xFFFFu)*frame.linear.radiance_per_code : 0.0f;
+        const float hdr_width=is_hdr ? float(frame.linear.reserved[1]>>16)*frame.linear.radiance_per_code : 0.0f;
         const LinearPreviewDisplay display{frame.linear.radiance_per_code,16384.f,hdr_knee,hdr_width};
         if (!render_camera9_linear_preview(gpu->output(),gpu->output_samples(),configuration.parameters.width,
                 configuration.parameters.height,configuration.cfa,frame.linear.output_black,65535,
@@ -597,6 +606,57 @@ class CaptureBridge {
             save(".parameters",&frame.linear.input,sizeof(frame.linear.input));
             save(".linear",&frame.linear,sizeof(frame.linear));
             save(".metadata",frame.metadata,metadata.size(frame.metadata));
+        }
+        if (::access("/data/vendor/camera/x17-camera9/floatdng/trigger",F_OK)==0) {
+            static std::atomic<bool> g_float_dump_busy{false};
+            ::unlink("/data/vendor/camera/x17-camera9/floatdng/trigger");
+            if (!g_float_dump_busy.exchange(true)) {
+                const uint32_t bits=linear16_lofic_bits(frame.linear);
+                const X17GpuParameters snap_params=frame.linear.input;
+                const size_t dcg_span=size_t(linear16_input_span(snap_params.width,snap_params.height,snap_params.stride_dcg,14));
+                const size_t lofic_span=size_t(linear16_input_span(snap_params.width,snap_params.height,snap_params.stride_lofic,bits));
+                auto dcg_copy=std::make_shared<std::vector<uint8_t>>(dcg_span);
+                auto lofic_copy=std::make_shared<std::vector<uint8_t>>(lofic_span);
+                std::memcpy(dcg_copy->data(),dcg.pixels,dcg_span);
+                std::memcpy(lofic_copy->data(),lofic.pixels,lofic_span);
+                Float32DngMeta dmeta{};
+                dmeta.cfa=configuration.cfa;
+                dmeta.iso=perf.result_iso>0 ? perf.result_iso : 50;
+                dmeta.exposure_ns=perf.result_exposure_ns>0 ? perf.result_exposure_ns : 16666667LL;
+                const auto pcol=preview_color(frame);
+                if (pcol.apply_wb) {
+                    const float gg=0.5f*(pcol.wb_rg_gb_b[1]+pcol.wb_rg_gb_b[2]);
+                    if (gg>0.f && pcol.wb_rg_gb_b[0]>0.f && pcol.wb_rg_gb_b[3]>0.f) {
+                        dmeta.as_shot_neutral[0]=gg/pcol.wb_rg_gb_b[0];
+                        dmeta.as_shot_neutral[1]=1.0f;
+                        dmeta.as_shot_neutral[2]=gg/pcol.wb_rg_gb_b[3];
+                    }
+                }
+                const uint32_t snap_frame=frame.frame;
+                const long long snap_sec=static_cast<long long>(std::time(nullptr));
+                std::thread([dcg_copy,lofic_copy,snap_params,bits,dmeta,snap_frame,snap_sec]() {
+                    char fname[128];
+                    std::snprintf(fname,sizeof(fname),"X17_F32_%lld_f%u_ISO%d.dng",snap_sec,snap_frame,dmeta.iso);
+                    const std::string out_path=std::string("/data/vendor/camera/x17-camera9/floatdng/")+fname;
+                    const auto r=write_float32_linear_dng(dcg_copy->data(),dcg_copy->size(),lofic_copy->data(),lofic_copy->size(),snap_params,bits,dmeta,out_path);
+                    char jbuf[512];
+                    const int jn=std::snprintf(jbuf,sizeof(jbuf),
+                        "{\"ok\":%s,\"file\":\"%s\",\"iso\":%d,\"exposureNs\":%lld,\"drRatio\":%.3f,\"baselineEv\":%.3f,\"bytes\":%llu}\n",
+                        r.ok ? "true" : "false",fname,dmeta.iso,static_cast<long long>(dmeta.exposure_ns),
+                        r.dr_ratio,r.baseline_ev,static_cast<unsigned long long>(r.bytes));
+                    const char* jtmp="/data/vendor/camera/x17-camera9/floatdng/.last.json.tmp";
+                    const int jfd=::open(jtmp,O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC|O_NOFOLLOW,0644);
+                    if (jfd>=0) {
+                        const bool jw=jn>0 && size_t(jn)<sizeof(jbuf) && ::write(jfd,jbuf,size_t(jn))==jn;
+                        ::close(jfd);
+                        if (jw) ::rename(jtmp,"/data/vendor/camera/x17-camera9/floatdng/last.json");
+                        else ::unlink(jtmp);
+                    }
+                    X17_LOG("FLOAT32_DNG ok=%d file=%s iso=%d dr=%.2fx baseEV=+%.2f bytes=%llu",
+                            int(r.ok),fname,dmeta.iso,r.dr_ratio,r.baseline_ev,static_cast<unsigned long long>(r.bytes));
+                    g_float_dump_busy.store(false);
+                }).detach();
+            }
         }
         if (!finish_raw_inputs(dcg,lofic)) {
             X17_LOG("RAW unlock failed frame=%u DCG=%d LOFIC=%d",frame.frame,dcg.last_status,lofic.last_status);

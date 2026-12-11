@@ -20,9 +20,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class OverlayService extends Service {
-    private static final float EXPANDED_W_DP = 198f;
+    private static final float EXPANDED_W_DP = 204f;
     private static final float HEADER_H_DP = 30f;
-    private static final float BODY_H_DP = 194f;
+    private static final float BODY_H_DP = 230f;
     private static final float EXPANDED_H_DP = HEADER_H_DP + BODY_H_DP;
     private static final float COLLAPSED_W_DP = 104f;
     private static final float COLLAPSED_H_DP = 32f;
@@ -211,7 +211,7 @@ public final class OverlayService extends Service {
             });
 
             manager.addView(panel, params);
-            OverlayStatus.update("shown", "悬浮窗已打开（苹果圆角 198×224）；关闭不结束相机采集。");
+            OverlayStatus.update("shown", "悬浮窗已打开（苹果圆角 204×260，含 32-bit 抓拍）；关闭不结束相机采集。");
         } catch (RuntimeException e) {
             fail("无法显示悬浮窗，请检查系统悬浮窗及后台弹出限制后重试", e);
         }
@@ -224,7 +224,7 @@ public final class OverlayService extends Service {
                 OverlayStatus.fail(this, "悬浮显示权限已撤销，请重新授权", null);
                 stopSelf();
             } else if (setCollapsed(false)) {
-                OverlayStatus.update("shown", "悬浮窗已打开（苹果圆角 198×224）；关闭不结束相机采集。");
+                OverlayStatus.update("shown", "悬浮窗已打开（苹果圆角 204×260，含 32-bit 抓拍）；关闭不结束相机采集。");
             }
         }
         return START_NOT_STICKY;

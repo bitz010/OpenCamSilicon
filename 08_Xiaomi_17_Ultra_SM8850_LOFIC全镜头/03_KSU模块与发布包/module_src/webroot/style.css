@@ -338,8 +338,8 @@ html:has(body.floating), body.floating {
   overscroll-behavior: none; user-select: none; -webkit-user-select: none;
 }
 body.floating .floating-panel {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
-  padding: 8px 11px 11px; height: 100vh; max-height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  padding: 7px 11px 9px; height: 100vh; max-height: 100vh; overflow: hidden;
   box-sizing: border-box;
 }
 .fl-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; line-height: 1.2; }
@@ -354,7 +354,16 @@ body.floating .floating-panel {
   line-height: 1.2; transition: background 0.12s, border-color 0.12s;
 }
 .fl-btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
-.fl-slider { display: flex; flex-direction: column; gap: 2px; }
+.fl-btn.fl-f32 {
+  width: 100%; padding: 6.5px 6px;
+  border-color: rgba(245, 158, 11, 0.45);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.20), rgba(227, 38, 46, 0.14));
+  color: #fde68a;
+}
+.fl-btn.fl-f32.busy { border-color: rgba(245, 158, 11, 0.7); opacity: 0.75; }
+.fl-btn.fl-f32.ok { border-color: rgba(34, 197, 94, 0.65); background: rgba(34, 197, 94, 0.22); color: #86efac; }
+.fl-btn.fl-f32.err { border-color: rgba(227, 38, 46, 0.65); background: rgba(227, 38, 46, 0.22); color: #fca5a5; }
+.fl-slider { display: flex; flex-direction: column; gap: 1px; }
 .fl-slider-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; color: var(--muted); line-height: 1.1; }
 .fl-slider-h strong { color: var(--text); font-size: 11px; }
-.fl-slider input { width: 100%; height: 18px; margin: 0; accent-color: var(--accent); touch-action: pan-x; }
+.fl-slider input { width: 100%; height: 17px; margin: 0; accent-color: var(--accent); touch-action: pan-x; }

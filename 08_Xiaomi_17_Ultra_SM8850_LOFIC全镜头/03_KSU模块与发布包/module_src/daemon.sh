@@ -57,13 +57,13 @@ trap 'exit 0' INT TERM
 mkdir -p "$ROOT"
 chown 0:1000 "$ROOT"
 chmod 755 "$ROOT"
-for sub in telemetry observations control; do
+for sub in telemetry observations control floatdng; do
     [ ! -L "$ROOT/$sub" ] || failed "Unsafe $sub directory"
     mkdir -p "$ROOT/$sub"
     chown 1047:1000 "$ROOT/$sub"
     chmod 750 "$ROOT/$sub"
 done
-chcon u:object_r:vendor_camera_data_file:s0 "$ROOT" "$ROOT/telemetry" "$ROOT/observations" "$ROOT/control"
+chcon u:object_r:vendor_camera_data_file:s0 "$ROOT" "$ROOT/telemetry" "$ROOT/observations" "$ROOT/control" "$ROOT/floatdng"
 sh "$MODDIR/cleanup-logs.sh" quiet 2>/dev/null || true
 exec >> "$ROOT/ksu-service.log" 2>&1
 boot=$(cat /proc/sys/kernel/random/boot_id)

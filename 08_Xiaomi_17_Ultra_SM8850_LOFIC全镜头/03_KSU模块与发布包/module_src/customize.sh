@@ -10,7 +10,7 @@ rm -f "$MODPATH/bundle.sha256" || abort 'Cannot remove installation-only manifes
 [ ! -L "$MODPATH/activation.enabled" ] || abort 'Unsafe staged activation marker'
 rm -f "$MODPATH/activation.enabled" || abort 'Cannot clear staged activation marker'
 set_perm_recursive "$MODPATH" 0 0 0755 0644
-chmod 755 "$MODPATH"/*.sh "$MODPATH/payload/enumerate" "$MODPATH/payload/x17ctl"
+chmod 755 "$MODPATH"/*.sh "$MODPATH/payload/enumerate" "$MODPATH/payload/x17ctl" "$MODPATH/payload/x17floatd"
 sh "$MODPATH/autostart-install.sh" || abort 'Autostart policy setup failed; old state preserved'
 # Fresh-install runtime directory bootstrap so first boot never misses required subdirs.
 ROOT=/data/vendor/camera/x17-camera9
@@ -20,7 +20,7 @@ if [ -d /data/vendor/camera ] && [ ! -L "$ROOT" ]; then
         chown 0:1000 "$ROOT" 2>/dev/null || true
         chmod 755 "$ROOT" 2>/dev/null || true
         chcon u:object_r:vendor_camera_data_file:s0 "$ROOT" 2>/dev/null || true
-        for d in telemetry observations control; do
+        for d in telemetry observations control floatdng; do
             [ ! -L "$ROOT/$d" ] || continue
             mkdir -p "$ROOT/$d" 2>/dev/null || true
             if [ -d "$ROOT/$d" ] && [ ! -L "$ROOT/$d" ]; then

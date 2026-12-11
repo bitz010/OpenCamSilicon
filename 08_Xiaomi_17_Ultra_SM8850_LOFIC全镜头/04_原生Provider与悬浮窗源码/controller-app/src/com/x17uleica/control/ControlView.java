@@ -74,14 +74,24 @@ final class ControlView extends WebView {
 
         @JavascriptInterface
         public String call(String cmd) {
-            if (cmd == null || cmd.length() > 128 || !cmd.matches(
+            if (cmd == null || cmd.length() > 128) {
+                return "{\"ok\":false,\"error\":\"请求格式错误\"}";
+            }
+            String socketName = "x17-camera9-control";
+            String wireCmd = cmd;
+            int timeoutMs = 2000;
+            if (cmd.matches("FLOATDNG (SNAP|STATUS)")) {
+                socketName = "x17-camera9-floatdng";
+                wireCmd = cmd.substring(9);
+                timeoutMs = 12000;
+            } else if (!cmd.matches(
                     "GET|SET [0-9.]+ [0-9.]+|CURVE (GET|HDR|LINEAR)|ENGINE (GET|OPENCL|VULKAN)|EXPOSURE (GET|APP|MANUAL|SHUTTER|ISO)")) {
                 return "{\"ok\":false,\"error\":\"请求格式错误\"}";
             }
             try (LocalSocket socket = new LocalSocket()) {
-                socket.connect(new LocalSocketAddress("x17-camera9-control", LocalSocketAddress.Namespace.ABSTRACT));
-                socket.setSoTimeout(2000);
-                socket.getOutputStream().write((cmd + "\n").getBytes(StandardCharsets.UTF_8));
+                socket.connect(new LocalSocketAddress(socketName, LocalSocketAddress.Namespace.ABSTRACT));
+                socket.setSoTimeout(timeoutMs);
+                socket.getOutputStream().write((wireCmd + "\n").getBytes(StandardCharsets.UTF_8));
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 InputStream in = socket.getInputStream();
                 while (out.size() < 4096) {

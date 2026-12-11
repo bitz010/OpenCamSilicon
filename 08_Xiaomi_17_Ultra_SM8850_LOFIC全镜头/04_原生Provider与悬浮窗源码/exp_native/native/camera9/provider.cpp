@@ -139,6 +139,11 @@ bool patch_characteristics(MetadataParcel *parcel,x17::CaptureConfiguration &con
     int32_t streams[]={32,4096,3072,0,34,640,480,0,35,640,480,0},maximum_outputs[]={1,1,0},black[4],white=65535;
     for (auto &value:black) value=int32_t(configuration.linear.output_black);
     int32_t zero=0;
+    int32_t min_iso=50;
+    CameraMetadataEntry iso_entry{};
+    if (!metadata.find(original,ACAMERA_SENSOR_INFO_SENSITIVITY_RANGE,&iso_entry) && iso_entry.type==1 && iso_entry.count>=1 && iso_entry.data.i32[0]>0)
+        min_iso=std::min(iso_entry.data.i32[0],800);
+    int32_t sensitivity_range[]={min_iso,800},max_analog_iso=800;
     const int64_t duration=x17::fps::min_duration_ns(configuration.max_fps);
     int64_t minimum[]={32,4096,3072,duration,34,640,480,duration,35,640,480,duration},stall[]={32,4096,3072,0,34,640,480,0,35,640,480,0};
     uint8_t capabilities[]={1,3,5},hardware=0,flash=0;
@@ -150,6 +155,8 @@ bool patch_characteristics(MetadataParcel *parcel,x17::CaptureConfiguration &con
         && metadata.put(copy,ACAMERA_INFO_SUPPORTED_HARDWARE_LEVEL,&hardware,1)
         && metadata.put(copy,ACAMERA_SENSOR_BLACK_LEVEL_PATTERN,black,4)
         && metadata.put(copy,ACAMERA_SENSOR_INFO_WHITE_LEVEL,&white,1)
+        && metadata.put(copy,ACAMERA_SENSOR_INFO_SENSITIVITY_RANGE,sensitivity_range,2)
+        && metadata.put(copy,ACAMERA_SENSOR_MAX_ANALOG_SENSITIVITY,&max_analog_iso,1)
         && metadata.put(copy,ACAMERA_CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,x17::fps::kRanges.data(),x17::fps::range_value_count(configuration.max_fps))
         && metadata.put(copy,ACAMERA_FLASH_INFO_AVAILABLE,&flash,1)
         && metadata.put(copy,ACAMERA_REQUEST_START+8,&zero,1);

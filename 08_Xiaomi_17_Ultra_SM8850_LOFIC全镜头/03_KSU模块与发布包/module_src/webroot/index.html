@@ -22,6 +22,7 @@
     <button id="flExpCycle" class="fl-btn">曝光:跟随</button>
     <button id="flReset" class="fl-btn">16×/1×</button>
   </div>
+  <button id="flSnapF32" class="fl-btn fl-f32">◉ 32-bit 无损抓拍</button>
   <div class="fl-slider">
     <div class="fl-slider-h"><span>DCG</span><strong class="mono" id="flDcgVal">16.0×</strong></div>
     <input id="flDcg" type="range" min="1" max="16" step="0.25" value="16">
@@ -102,10 +103,32 @@
       </button>
       <button id="curveLinear" class="seg-btn" data-curve="linear" aria-pressed="false">
         <span class="seg-title">纯线性 16bit</span>
-        <span class="seg-desc">DCG16 底噪匹配 · ~16.6 档</span>
+        <span class="seg-desc">1.50 避坑步长 · +2.66 EV 高光</span>
       </button>
     </div>
     <p id="curveState" class="subnote">等待曲线状态…</p>
+  </section>
+
+  <!-- 32-bit IEEE Float Pure Lossless Linear DNG Direct Capture -->
+  <section class="card ksu-only">
+    <div class="card-head">
+      <div>
+        <h2>32-bit 浮点纯无损线性 DNG</h2>
+        <p class="sub">暗部 0 损失 + 吃满 100% LOFIC 高光 · LR / ACR / 达芬奇原生直开</p>
+      </div>
+      <span id="floatDngCount" class="pill subtle">0 张</span>
+    </div>
+    <div class="segment" role="group" aria-label="32-bit 浮点无损 DNG 抓拍">
+      <button id="floatDngSnap" class="seg-btn">
+        <span class="seg-title">立即抓拍 32-bit DNG</span>
+        <span class="seg-desc">分屏/悬浮时抓当前 Camera 9 帧</span>
+      </button>
+      <button id="floatDngArm" class="seg-btn">
+        <span class="seg-title">5 秒延时抓拍</span>
+        <span class="seg-desc">点完切回 MotionCam 取景自动保存</span>
+      </button>
+    </div>
+    <p id="floatDngState" class="subnote">保存路径：/sdcard/DCIM/X17-FloatDNG/（仅 exp 档位支持）</p>
   </section>
 
   <!-- Profile Gear Grid -->

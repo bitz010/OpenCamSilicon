@@ -1,9 +1,10 @@
+import os
 import hashlib, shutil, zipfile, struct, sys
 from pathlib import Path
 
-MOD = Path(r"<WORK_ROOT>\module_v85")
-ZIP_OUT = Path(r"<WORK_ROOT>\x17u-camunlock-v1.0.zip")
-ARC = Path(r"<CORPUS_ROOT>\PERMANENT_ARCHIVE_OV50X_9AGENT_MERGER\09_unified_v85_release")
+MOD = Path(Path(__file__).resolve().parent / "module_src")
+ZIP_OUT = Path(Path(__file__).resolve().parent / "staged_module/x17u-camunlock-v1.2.zip")
+ARC = Path(Path(__file__).resolve().parent / "archive")
 
 def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -19,10 +20,10 @@ for pat in ["*.sh", "profiles/*.plan", "profiles/index", "webroot/*.html", "webr
 # 2. Strictly verify every .plan payload SHA and enforce NO-200MP guards
 for forbidden in (MOD / "payload").rglob("*200mp*"):
     raise AssertionError(f"Forbidden 200MP payload present: {forbidden}")
-sys.path.insert(0, r"<USER_HOME>\.codex\skills\android-cam-unlock-standalone\scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "07_Codex_Skills/android-cam-unlock-standalone/scripts"))
 from qti_v6_inspect import CamXv6Binary
 
-STOCK_CAMERA = Path(r"<STOCK_ODM>\lib64\camera")
+STOCK_CAMERA = Path(Path(os.environ.get("X17U_STOCK_CAMERA_DIR", "./stock_camera")))
 SENSOR_TABLES = {
     "semco-wide-i": ("com.qti.sensormodule.nezha_semco_ovx10500u_wide_i.bin", 73),
     "semco-tele-i": ("com.qti.sensormodule.nezha_semco_s5khpe_tele_i.bin", 67),
@@ -88,7 +89,7 @@ for line in (MOD / "installation.sha256").read_text(encoding="utf-8").splitlines
     if len(parts) == 2:
         existing_inst.add(parts[1])
 all_mod_rel = {p.relative_to(MOD).as_posix() for p in MOD.rglob("*") if p.is_file()}
-inst_rel = sorted((existing_inst & all_mod_rel) | {p.relative_to(MOD).as_posix() for p in payload_files} | {"payload.sha256"})
+inst_rel = sorted((existing_inst & all_mod_rel) | {p.relative_to(MOD).as_posix() for p in payload_files} | {p.relative_to(MOD).as_posix() for p in MOD.glob("*.sh")} | {"payload.sha256"})
 inst_rel = [r for r in inst_rel if r not in ("installation.sha256", "bundle.sha256")]
 inst_lines = [f"{sha256(MOD / r)}  {r}" for r in inst_rel]
 (MOD / "installation.sha256").write_bytes(("\n".join(inst_lines) + "\n").encode("utf-8"))
@@ -114,18 +115,18 @@ shutil.copy2(ZIP_OUT, ARC / ZIP_OUT.name)
 src_dir = ARC / "linear16_and_patch_sources"
 src_dir.mkdir(exist_ok=True)
 for sp in [
-    Path(r"<WORK_ROOT>\exp_native\native\camera9\ov50x_exposure_ratio.h"),
-    Path(r"<WORK_ROOT>\exp_native\native\camera9\capture.cpp"),
-    Path(r"<WORK_ROOT>\exp_native\native\camera9\signal_alignment.h"),
-    Path(r"<WORK_ROOT>\exp_native\native\linear16\linear16.h"),
-    Path(r"<WORK_ROOT>\tools\apply_phase2_batch1.py"),
+    Path(r".\exp_native\native\camera9\ov50x_exposure_ratio.h"),
+    Path(r".\exp_native\native\camera9\capture.cpp"),
+    Path(r".\exp_native\native\camera9\signal_alignment.h"),
+    Path(r".\exp_native\native\linear16\linear16.h"),
+    Path(r".\tools\apply_phase2_batch1.py"),
 ]:
     if sp.is_file():
         shutil.copy2(sp, src_dir / sp.name)
 
 # 8. Sync release-payload-v85.sha256 in archive & tools (excluding removed sm8850.200mp.so)
 shutil.copy2(MOD / "payload.sha256", ARC / "release-payload-v85.sha256")
-shutil.copy2(MOD / "payload.sha256", Path(r"<WORK_ROOT>\tools\release-payload-v85.sha256"))
+shutil.copy2(MOD / "payload.sha256", Path(r".\tools\release-payload-v85.sha256"))
 
 # 9. Regenerate SHA256_MANIFEST.txt in archive
 manifest_files = sorted(p for p in ARC.rglob("*") if p.is_file() and p.name != "SHA256_MANIFEST.txt")

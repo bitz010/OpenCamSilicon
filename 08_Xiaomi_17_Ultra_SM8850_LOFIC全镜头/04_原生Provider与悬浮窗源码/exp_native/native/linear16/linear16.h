@@ -17,7 +17,7 @@ struct alignas(16) Linear16Push {
     float radiance_per_code=0;
     uint32_t output_black=1024;
     // Linear mode: reserved[0]=flags, reserved[1]=explicit LOFIC bits (10/12/14).
-    // HDR nonlinear mode (bit 1 set): reserved[0]=flags|(bits<<8), reserved[1]=knee_q2|(width_q1<<16).
+    // HDR nonlinear mode (bit 1 set): reserved[0]=flags|(bits<<8), reserved[1]=knee_codes|(width_codes<<16).
     uint32_t reserved[2]{};
 };
 static_assert(sizeof(Linear16Push)==128);
@@ -89,12 +89,13 @@ inline bool make_linear16_push(const X17GpuParameters &input,uint32_t black,Line
         high=std::max(high,(16383.-input.fusion.black_dcg[i])*input.fusion.scale_dcg[i]);
         high=std::max(high,(double(max_lofic)-input.fusion.black_lofic[i])*input.fusion.scale_lofic[i]);
     }
-    // OV50X DCG16 measured read-noise-matched linear quantization:
-    // Empirical 10us dark-frame read noise: sigma_read(g) ~= 0.45 + 0.78 * g ADU (ISO 50..797, g=1..15.94).
-    // Capping step <= min(1.5 * sigma_read(g), 12.0) = min(0.68 + 1.17 * g, 12.0) keeps shadow DR loss <= 0.12 stops
-    // across all ISOs while preserving ~16.6 stops of 100% true linear dynamic range.
+    // OV50X DCG16 measured read-noise-matched linear quantization (Option 2):
+    // Avoids the integer +-1 ADU quantization resonance at step=1.85 (~0.55..0.70-stop penalty);
+    // starts at step=1.500 ADU/code at ISO 50 (0.55 + 0.95*g, capped at 12.0), halving shadow noise
+    // loss to <= 0.25 stops while preserving +2.66 EV (6.30x DCG) linear highlights at ISO 50
+    // and 50.4x DCG at ISO 800.
     const double g=std::clamp(high/192448.0,1.0,16.0);
-    const double step_cap=std::min(0.68+1.17*g,12.0);
+    const double step_cap=std::min(0.55+0.95*g,12.0);
     const double raw_step=std::max(-low/black,high/(linear16_white-black));
     const double step=std::min(raw_step,step_cap);
     Linear16Push p{};p.input=input;p.output_black=black;p.reserved[1]=bits;
@@ -120,23 +121,30 @@ inline bool make_hdr_nonlinear_push(const X17GpuParameters &input,uint32_t black
     if(white_dcg<=100.0)return linear16_reject(why,"invalid DCG white");
     full_raw=std::max(full_raw,white_dcg);
     const double dr_raw=std::max(1.0,full_raw/white_dcg);
-    // Full-ISO adaptive curve: uncompressed DCG shadows/midtones (50%..70%+ of 16-bit),
-    // smooth C1 log roll-off ONLY in highlights above knee, delayed LOFIC merge at high ISO.
-    const double g=std::clamp(dr_raw/13.136,1.0,64.0);
+    // Full-ISO true-HDR natural-highlight curve (ISO 50..797/800, g=1..16):
+    // - Anchored at ISO 50 (g=1): ref_mult=3.00x, knee_ratio=0.62 (knee=1.86x DCG), full=13.14x DCG.
+    // - As ISO rises toward 800 (g=16, u=log2(g)/4 in [0,1]):
+    //   * ref_mult = 3.0 * g^0.30 (3.00x -> 6.89x DCG) keeps high-ISO shadows +2.3..+2.9 EV brighter
+    //     than Pure Linear (preserving true HDR low-light usability with <= 0.02-stop shadow loss).
+    //   * knee_ratio = 0.62 - 0.22 * u (0.62 -> 0.40, knee=1.86x..2.76x DCG) opens extra highlight
+    //     headroom for the +4 extra stops of high-ISO LOFIC dynamic range (full_eff = dr_raw up to 210x DCG)
+    //     while keeping normalized shoulder width (~6800 codes) constant and 0..1.86x+ DCG 1:1 linear.
+    const double g=std::clamp(dr_raw/13.136,1.0,16.0);
     const double t=(g-1.0)/(g+5.0);
-    const double dr_cap=13.136+34.864*t;
-    const double dr_eff=std::min(dr_raw,dr_cap);
-    const double full_eff=dr_eff*white_dcg;
-    const double knee_ratio=std::min(0.50+0.22*t,0.72);
-    const double knee=white_dcg*knee_ratio;
+    const double u=std::clamp(std::log2(g)*0.25,0.0,1.0);
+    const double ref_mult=std::min(3.0*std::pow(g,0.30),dr_raw);
+    const double signal_ref=white_dcg*ref_mult;
+    const double full_eff=dr_raw*white_dcg;
+    const double knee_ratio=0.62-0.22*u;
+    const double knee=signal_ref*knee_ratio;
     const double merge_start=std::min(12000.0+3000.0*t,15500.0);
     const double merge_end=std::min(15000.0+1200.0*t,16250.0);
 
-    // Solve knee + width * log1p((full_eff - knee) / width) == white_dcg via 64-step bisection
+    // Solve knee + width * log1p((full_eff - knee) / width) == signal_ref via 64-step bisection
     double tone_width=0.0;
-    const double avail=white_dcg-knee;
+    const double avail=signal_ref-knee;
     const double span=full_eff-knee;
-    if(full_eff>white_dcg+1e-4 && avail>1.0 && span>avail){
+    if(full_eff>signal_ref+1e-4 && avail>1.0 && span>avail){
         double hi=span;
         while(hi*std::log1p(span/hi)<avail && hi<1e12) hi*=2.0;
         double lo=0.0;
@@ -153,16 +161,17 @@ inline bool make_hdr_nonlinear_push(const X17GpuParameters &input,uint32_t black
         p.input.fusion.transition_start[i]=float(merge_start);
         p.input.fusion.transition_end[i]=float(merge_end);
     }
-    // Below knee: 1 DCG14 ADU -> 4.2002 RAW16 codes (0.00 bit shadow quantization loss!)
-    p.radiance_per_code=float(white_dcg/double(linear16_white-black));
-    const uint32_t knee_q2=uint32_t(std::clamp(std::llround(knee*4.0),1LL,65535LL));
-    const uint32_t width_q1=uint32_t(std::clamp(std::llround(tone_width*2.0),0LL,65535LL));
+    // Scale-invariant code-space packing (knee_codes ~ 39997, width_codes ~ 6809 at every ISO; never overflows uint16)
+    const double step=signal_ref/double(linear16_white-black);
+    p.radiance_per_code=float(step);
+    const uint32_t knee_codes=uint32_t(std::clamp(std::llround(knee/step),1LL,65535LL));
+    const uint32_t width_codes=uint32_t(std::clamp(std::llround(tone_width/step),0LL,65535LL));
     p.reserved[0]=linear16_hdr_nonlinear|((bits&0xFFu)<<8);
-    p.reserved[1]=(knee_q2&0xFFFFu)|((width_q1&0xFFFFu)<<16);
+    p.reserved[1]=(knee_codes&0xFFFFu)|((width_codes&0xFFFFu)<<16);
     if(!validate_linear16_push(p,why))return false;
     out=p;
-    if(out_knee)*out_knee=double(knee_q2)*0.25;
-    if(out_width)*out_width=double(width_q1)*0.5;
+    if(out_knee)*out_knee=double(knee_codes)*double(p.radiance_per_code);
+    if(out_width)*out_width=double(width_codes)*double(p.radiance_per_code);
     if(out_merge_start)*out_merge_start=merge_start;
     if(out_merge_end)*out_merge_end=merge_end;
     return true;
@@ -181,23 +190,27 @@ inline bool fuse_linear16_cell(const uint16_t *dcg,const uint16_t *lofic,const L
         t=std::max(t,std::clamp((float(dcg[i])-f.transition_start[i])/(f.transition_end[i]-f.transition_start[i]),0.f,1.f));
     }
     const float weight=(p.reserved[0]&linear16_dcg_only)?0.f:t*t*(3.f-2.f*t);
-    float sig[4];
+    float s[4];
     float guide=0.f;
     for(unsigned i=0;i<4;++i){
         const float a=(float(dcg[i])-f.black_dcg[i])*f.scale_dcg[i];
         const float b=(float(lofic[i])-f.black_lofic[i])*f.scale_lofic[i];
-        sig[i]=a+weight*(b-a);
-        guide=std::max(guide,sig[i]);
+        s[i]=(a+weight*(b-a))/p.radiance_per_code;
+        guide=std::max(guide,s[i]);
     }
     if(p.reserved[0]&linear16_hdr_nonlinear){
-        const float knee=float(p.reserved[1]&0xFFFFu)*0.25f;
-        const float width=float(p.reserved[1]>>16)*0.5f;
-        if(width>0.f && guide>knee){
-            const float gain=(knee+width*std::log1p((guide-knee)/width))/guide;
-            for(unsigned i=0;i<4;++i) sig[i]*=gain;
+        const float knee_c=float(p.reserved[1]&0xFFFFu);
+        const float width_c=float(p.reserved[1]>>16);
+        if(width_c>0.f && guide>knee_c){
+            const float gain=(knee_c+width_c*std::log1p((guide-knee_c)/width_c))/guide;
+            for(unsigned i=0;i<4;++i) s[i]*=gain;
         }
     }
-    for(unsigned i=0;i<4;++i) out[i]=quantize_linear16(sig[i],p);
+    for(unsigned i=0;i<4;++i){
+        const float code=s[i]+float(p.output_black);
+        out[i]=(!std::isfinite(code)) ? (code>0?uint16_t(linear16_white):0)
+                                      : uint16_t(std::floor(std::clamp(code,0.f,float(linear16_white))+.5f));
+    }
     return true;
 }
 inline uint16_t linear16_unpack14(const uint8_t *row,uint32_t x){

@@ -11,7 +11,7 @@ mkdir -p "$ROOT"
 chown 0:1000 "$ROOT" 2>/dev/null || true
 chmod 755 "$ROOT" 2>/dev/null || true
 chcon u:object_r:vendor_camera_data_file:s0 "$ROOT" 2>/dev/null || true
-for d in telemetry observations control; do
+for d in telemetry observations control floatdng; do
     [ ! -L "$ROOT/$d" ] || exit 1
     mkdir -p "$ROOT/$d"
     [ -d "$ROOT/$d" ] && [ ! -L "$ROOT/$d" ] || exit 1

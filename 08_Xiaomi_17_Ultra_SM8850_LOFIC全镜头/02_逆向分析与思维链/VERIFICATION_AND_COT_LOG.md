@@ -378,3 +378,49 @@ Complete 200MP hack withdrawal & Stock Telephoto M00 recovery (2026-12-10).
 - **Size**: `29,310,420` bytes
 - **SHA-256**: `f6d11f8341ece6184e42f1ae481f6e123f4bd60e7b4873e54350549b85629baa`
 - **`camera.qcom.core.highres_hfr.so` SHA-256**: `413e9dd3f523de6f44921c2cd6234a68624dea90d0f135ff635a3aee0fc0a55f`
+
+
+---
+
+## Round 11
+
+晴天户外全 ISO (50–800) HDR 曲线实拍重调、ISO 50–800 硬件限幅、`+15 EV` 极限暗部整数共振排雷与 32-bit 浮点纯无损线性 DNG 悬浮窗直出（2026-12-11）。
+
+### 1. 晴天实拍 ISO 50 HDR 高光发灰发平破案（`v84` 同源公式拆解）
+- **现象**：晴天户外实拍同参数 HDR (`ISO 55, 1/160s`) vs 纯线性 (`ISO 80, 1/160s`)，HDR 室内暗部正常但玻璃门外整片日光建筑/树/地面发灰发平。
+- **反汇编对比 `v84` 与像素分析**：
+  - 核实原版 `v84` 在 ISO 50 与我方初版公式完全一致：`signal_ref = 1.0× white_dcg (15359)`、`knee = 0.50× white_dcg (7680)`。
+  - 底部以 `4.20 codes/ADU` 过度采样 `0.92 ADU` 读出噪声，将 `+4.7 EV (13.14×)` 日光高光强塞进上半段（`1× DCG` 斜率仅 `0.172`，`2× DCG` 仅 `0.065`，反差砍掉 93.5%），叠加 MotionCam/Lightroom 按线性 DNG 元数据施加的二次 Filmic/sRGB 滚降导致户外起雾。
+- **ISO 50 修复与实机确认**：将 ISO 50 `signal_ref` 提升至 **`3.00× white_dcg`**、`knee_ratio = 0.62`（`0..1.86× DCG` 全段 1:1 纯线性不压，`2× DCG` 斜率提升至 `0.693`，暗部步长 `0.714 ADU/code` 仍保持近似 0.00-bit 暗部损失），实机户外拍摄确认 ISO 50 通透自然。
+
+### 2. ISO 800 实拍砖墙漂白与全 ISO (50–800) 真 HDR 统一拟合
+- **现象**：ISO 797 (`1/1404s`) 同参数对比中，若高 ISO 沿用 `ref ≈ 3.71× DCG`、`knee_ratio = 0.68`、`dr_eff = 38×`，比纯线性亮 `+3.8 EV`，导致 `13.5×..20× DCG` 的阳光砖墙被压死在 94%~97% 漂白区；反之若把高 ISO 白点直接按读出噪声拉到 `31.5× DCG`，暗部又会退化得几乎与纯线性无异。
+- **终版全 ISO 真 HDR 公式（`linear16.h` + `linear16.comp` + `capture.cpp`）**：
+  - `g = clamp(dr_raw / 13.136, 1.0, 16.0)`，`u = clamp(log2(g) / 4.0, 0.0, 1.0)`；
+  - `ref_mult = min(3.0 * pow(g, 0.30), dr_raw)`（ISO 50 `3.00×` → ISO 100 `3.69×` → ISO 200 `4.55×` → ISO 400 `5.60×` → ISO 800 `6.89× DCG`，高 ISO 暗部比纯线性保持 **`+2.3 ~ +2.9 EV`** 提亮，暗部损失 `<=0.02` 档）；
+  - `knee_ratio = 0.62 - 0.22 * u`（`0.62 -> 0.40`，线性区覆盖 `0..1.86× ~ 2.76× DCG`）；
+  - 取消 `38×` 人为截断，吃满全量 `full_eff = dr_raw * white_dcg`（ISO 800 完整保留 **`210.2× DCG`** 高光余量，阳光砖墙回落至 `74%`，同时归一化肩部宽度在全 ISO 稳定保持 `~6800` 码）；
+  - **`reserved[1]` 升级为码值空间打包 (`knee_codes | (width_codes << 16)`)**：彻底消除高 ISO 下 `uint16` 溢出风险，Shader 保持扁平内联（零 `OpFunctionCall`、零 `OpBitFieldUExtract`），预览解码器同步反算。
+- **ISO 硬件上限限幅**：在 `provider.cpp` 覆写 `ACAMERA_SENSOR_INFO_SENSITIVITY_RANGE = [50, 800]`、`ACAMERA_SENSOR_MAX_ANALOG_SENSITIVITY = 800`（保留 1/3 档 UI 800 刻度，硬件自然落在 797），在 `capture.cpp` 对外发请求超过 800 自动限幅。
+
+### 3. `+15 EV` 极限欠曝实测揭露纯线性 `step=1.85` 整数共振坑
+- **实测发现**：对 `ISO 50, 1/5000s` 极暗帧拉 `+15 EV` 对比发现，纯线性 (`step=1.85`) 三个纯黑角无偏噪底比 HDR (`step=0.714`) 高出 **`0.67 ~ 0.72` 档**（远超连续高斯模型预估的 `0.12` 档）。
+- **直方图定位根因**：OV50X ISO 50 原生整数暗部噪底仅 `0.92 ADU`，当 `step=1.85` 时 `1/1.85 = 0.5405 > 0.5`，占全画面 45% 的 `±1 ADU` 暗部整数噪点全部进位映射为 `±1` 码（还原为 `±1.85 ADU`，强行放大 85%）。
+- **修复**：`make_linear16_push` 调整为 `step_cap = min(0.55 + 0.95 * g, 12.0)`（ISO 50 精确 `1.500`），避开 `1.85` 共振雷区，暗部损失砍半至 `<=0.25` 档并保留 `+2.66 EV`（`6.30× DCG`）线性高光。
+
+### 4. 新增 32-bit IEEE 浮点纯无损线性 DNG 悬浮窗一键直出（实机验证可用）
+- **底层写入器 (`float32_dng.h` + `capture.cpp`)**：监听 `/data/vendor/camera/x17-camera9/floatdng/trigger` 单次触发标记（立即 `unlink` 防连拍塞爆存储），在独立后台线程把原始 `14-bit DCG + 10/12/14-bit LOFIC` 融合成标准 Adobe DNG 1.4 32-bit IEEE 浮点无压缩线性 RAW（`SampleFormat=3, BitsPerSample=32, BlackLevel=0, WhiteLevel=1, BaselineExposure=+log2(full_raw/white_dcg)`，内置实测小米 17 Ultra OV50X `ColorMatrix1`/`ForwardMatrix1` 与实时白平衡/EXIF），实现 **暗部 0.000 损失 + 100% 全量 LOFIC 高光不裁切**。
+- **悬浮窗一键抓拍与安全传输 (`x17floatd.cpp` + `float-dng.sh` + `OverlayService.java` + `ControlView.java`)**：
+  - 新增 `payload/x17floatd`（校验 `SO_PEERCRED` 仅放行 `X17-Control` UID，随 `control-service.sh` 启停），收到 `SNAP` 后调用 `float-dng.sh snap` 并立刻搬运至 `/sdcard/DCIM/X17-FloatDNG/` + 刷新 MediaStore（`/data` 零残留）；
+  - `X17-Control.apk` 悬浮窗扩至 `204×260dp`（苹果 26dp 圆角、零滚动无裁切），新增 **`◉ 32-bit 无损抓拍`** 按钮与完成状态反馈，保留全部 34 个 Xposed Hook 类并通过 `apksigner verify`。
+- **主机全量测试与打包**：WSL Vulkan lavapipe 逐像素验证通过 `14+10 / 14+12 / 14+14` 的线性 (`1.50`) + HDR (ISO 50..800) + Float32 DNG 格式/位深校验；所有修改后的脚本通过纯 LF 与 `sh -n` 检查。
+
+### 5. 诚实披露未完成项与已知限制（同步写入 `TODO_ROADMAP.md`）
+- 视频流整体仍与原厂一致（未实现高像素/高帧率 DCG 或 LOFIC 视频流）；
+- 片门全开 60fps (`4096×3072 @ 60fps`) 虽有选项，但实机打开会卡死（稳态请用 30fps）；
+- 低分辨率高帧率（`1080p/720p 240/480fps`）、`50MP/8K` GPU 实时超采样 `12.5MP/4K` 全彩视频流、传感器超频、免 Root 私有会话与第三方双 IFE 2 亿像素均已归档至 `TODO_ROADMAP.md` 供社区接力。
+
+### 6. Round 11 / v1.2.0 归档快照
+- **Archive**: `x17u-camunlock-v1.2.zip` (`x17u-camunlock-v1.0.zip`)
+- **Size**: `29,877,918` bytes
+- **SHA-256**: `2104e705479d8b206b7bd7aaa17d9f303fea086523bc5071a092af63746f2db1`

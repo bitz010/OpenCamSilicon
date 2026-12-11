@@ -5,7 +5,7 @@
   "provider_build_identity": "v84-6mode-isz",
   "provider_sha256": "2cfc60cc853f1f350e42fffa872f6d5e32d573032a0d2ab9d5e64652d3114486",
   "helper_sha256": "0ac66cb07bbe3829851ae444cf0394f82e3d003157955c12d9f55056afb1ecb7",
-  "controller_apk_sha256": "23340f8d6ea152559d5ab57253616336873f6bc84dd76117ecad10e59928ee44",
+  "controller_apk_sha256": "1dd92312fd27a2f9f47a192c7450e33fcfd53812fd4fe9a84838491c999c9bc2",
   "backend_choices": [
     "vulkan",
     "opencl"

@@ -5,7 +5,7 @@
 // Mode flags in p.mode:
 //   bit 0 (1u): dcg_only
 //   bit 1 (2u): hdr_nonlinear (uncompressed DCG shadows/midtones, highlight-only C1 log roll-off)
-//   bits 8..15: explicit LOFIC bit depth when bit 1 is set (p.lofic_bits holds knee_q2 | (width_q1 << 16))
+//   bits 8..15: explicit LOFIC bit depth when bit 1 is set (p.lofic_bits holds knee_codes | (width_codes << 16))
 layout(local_size_x = 128) in;
 layout(std430, set = 0, binding = 0) readonly buffer DcgPacked { uint dcg_words[]; };
 layout(std430, set = 0, binding = 1) readonly buffer LoficPacked { uint lofic_words[]; };
@@ -179,23 +179,24 @@ void main() {
         sig = first + weight * (second - first);
     }
 
+    precise vec4 s = sig / p.radiance_per_code;
     if (is_hdr) {
-        // Uncompressed linear DCG below knee (0.00 bit shadow loss!);
-        // color-preserving cell-gain C1 log roll-off ONLY for highlights above knee.
-        float knee = float(p.lofic_bits & 0xFFFFu) * 0.25;
-        float width = float(p.lofic_bits >> 16u) * 0.5;
-        precise float guide = max(max(sig.x, sig.y), max(sig.z, sig.w));
-        if (width > 0.0 && guide > knee) {
-            precise float xh = (guide - knee) / width;
+        // Scale-invariant code-space HDR shoulder (never overflows uint16 at any ISO 50..12800+):
+        // Uncompressed 1:1 linear below knee_c; color-preserving C1 log roll-off ONLY above knee_c.
+        float knee_c = float(p.lofic_bits & 0xFFFFu);
+        float width_c = float(p.lofic_bits >> 16u);
+        precise float guide = max(max(s.x, s.y), max(s.z, s.w));
+        if (width_c > 0.0 && guide > knee_c) {
+            precise float xh = (guide - knee_c) / width_c;
             precise float lp = (xh <= 0.0625)
                 ? (xh * (1.0 + xh * (-0.5 + xh * (0.33333334 + xh * (-0.25 + 0.2 * xh)))))
                 : log(1.0 + xh);
-            precise float gain = (knee + width * lp) / guide;
-            sig *= gain;
+            precise float gain = (knee_c + width_c * lp) / guide;
+            s *= gain;
         }
     }
 
-    precise vec4 code = sig / p.radiance_per_code + float(p.output_black);
+    precise vec4 code = s + float(p.output_black);
     uvec4 q = uvec4(floor(clamp(code, 0.0, 65535.0) + 0.5));
     uint top = (y * p.width + x) >> 1u;
     raw16_pairs[top] = q.x | (q.y << 16u);

@@ -2,6 +2,7 @@
 #include "native/camera9/fps_policy.h"
 #include "native/camera9/sensor_activation.h"
 #include "native/linear16/linear16.h"
+#include "native/linear16/float32_dng.h"
 #include "native/linear16/vulkan_linear16.h"
 #include "native/sensor/lease.h"
 #include <array>
@@ -117,7 +118,7 @@ void check_parameters_and_gpu(const fs::path& artifacts) {
         Linear16Push push{};
         assert(make_linear16_push(p,1024,push) && push.output_black==1024 && linear16_lofic_bits(push)==bits);
         const double gain_est=std::clamp(high/192448.0,1.0,16.0);
-        const double step_cap=std::min(0.68+1.17*gain_est,12.0);
+        const double step_cap=std::min(0.55+0.95*gain_est,12.0);
         const double raw_step=std::max(-low/1024.0,high/64511.0);
         const float step=std::nextafter(float(std::min(raw_step,step_cap)),INFINITY);
         assert(push.radiance_per_code==step && quantize_linear16(0,push)==1024);
@@ -156,7 +157,64 @@ void check_parameters_and_gpu(const fs::path& artifacts) {
             assert(status==VulkanLinear16Status::ok);
             assert(view.samples==cpu.size() && std::equal(cpu.begin(),cpu.end(),view.pixels));
         }
-        std::printf("14+%u: all packed codes and lanes, 4096 exact radiance comparisons, CPU/Vulkan tight and padded match\n",bits);
+
+        // Verify Full-ISO true-HDR curve across ISO 50 / 100 / 200 / 400 / 800 (CPU vs Vulkan GPU).
+        for (double gain_mult:{1.0,2.0,4.0,8.0,16.0}) {
+            auto p_hdr=p;
+            for (unsigned ch=0;ch<4;++ch) p_hdr.fusion.scale_lofic[ch]=float(double(p.fusion.scale_lofic[ch])*gain_mult);
+            Linear16Push hpush{};
+            double hknee=0,hwidth=0,hms=0,hme=0;
+            assert(make_hdr_nonlinear_push(p_hdr,1024,hpush,&hknee,&hwidth,&hms,&hme));
+            assert((hpush.reserved[0]&linear16_hdr_nonlinear)!=0 && linear16_lofic_bits(hpush)==bits);
+            const uint32_t kc=hpush.reserved[1]&0xFFFFu, wc=hpush.reserved[1]>>16;
+            assert(kc>=25000 && kc<=40100 && wc>=6600 && wc<=7050);
+            const double white_dcg=15359.0;
+            const double slope_2x=(2.0*white_dcg<=hknee) ? 1.0 : hwidth/(hwidth+(2.0*white_dcg-hknee));
+            assert(slope_2x>=0.65);
+            auto raw14=pack_frame(dcg,width,height,hpush.input.stride_dcg,14);
+            auto aux=pack_frame(lofic,width,height,hpush.input.stride_lofic,bits);
+            assert(fuse_linear16_packed(raw14.data(),raw14.size(),aux.data(),aux.size(),hpush,cpu.data(),cpu.size()));
+            VulkanLinear16View hview{};
+            const auto hstatus=runner.ProcessView(raw14.data(),raw14.size(),aux.data(),aux.size(),hpush,hview);
+            if (hstatus!=VulkanLinear16Status::ok) std::fprintf(stderr,"%s\n",runner.last_error());
+            assert(hstatus==VulkanLinear16Status::ok && hview.samples==cpu.size());
+            unsigned max_diff=0;
+            for (size_t idx=0;idx<cpu.size();++idx) {
+                const unsigned d=cpu[idx]>hview.pixels[idx] ? unsigned(cpu[idx]-hview.pixels[idx]) : unsigned(hview.pixels[idx]-cpu[idx]);
+                if (d>max_diff) max_diff=d;
+            }
+            assert(max_diff<=1);
+        }
+        // Verify 32-bit IEEE Float Pure Lossless Linear DNG writer (zero shadow loss + 100% full LOFIC headroom)
+        {
+            auto p_f32=p;
+            p_f32.width=width; p_f32.height=height;
+            p_f32.stride_dcg=width/4*7; p_f32.stride_lofic=width/4*(bits/2);
+            auto raw14=pack_frame(dcg,width,height,p_f32.stride_dcg,14);
+            auto aux=pack_frame(lofic,width,height,p_f32.stride_lofic,bits);
+            Float32DngMeta meta{}; meta.cfa=3; meta.iso=50; meta.exposure_ns=16666667;
+            const std::string f32_path="exp_native/.build/test_f32_"+std::to_string(bits)+".dng";
+            const auto res=write_float32_linear_dng(raw14.data(),raw14.size(),aux.data(),aux.size(),p_f32,bits,meta,f32_path);
+            assert(res.ok && res.dr_ratio>13.0 && res.baseline_ev>3.6);
+            const auto bytes_out=read_bytes(f32_path);
+            assert(bytes_out.size()==res.bytes && bytes_out[0]=='I' && bytes_out[1]=='I' && bytes_out[2]==42);
+            uint32_t ifd_off=0; std::memcpy(&ifd_off,bytes_out.data()+4,4);
+            uint16_t cnt=0; std::memcpy(&cnt,bytes_out.data()+ifd_off,2);
+            assert(cnt>=29);
+            uint16_t prev_tag=0; uint32_t strip_off=0, sample_fmt=0, bps=0;
+            for (uint16_t k=0;k<cnt;++k) {
+                uint16_t tag=0; uint32_t val=0;
+                std::memcpy(&tag,bytes_out.data()+ifd_off+2+k*12,2);
+                std::memcpy(&val,bytes_out.data()+ifd_off+10+k*12,4);
+                assert(tag>prev_tag); prev_tag=tag;
+                if (tag==0x0111) strip_off=val;
+                if (tag==0x0153) sample_fmt=val&0xFFFFu;
+                if (tag==0x0102) bps=val&0xFFFFu;
+            }
+            assert(sample_fmt==3 && bps==32 && strip_off+width*height*4==bytes_out.size());
+            std::remove(f32_path.c_str());
+        }
+        std::printf("14+%u: linear (1.50) + HDR (ISO 50..800) + Float32 DNG lossless verify pass\n",bits);
     }
 }
 

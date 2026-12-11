@@ -9,12 +9,12 @@ bind /odm/lib64/hw/com.qti.chi.override.so payload/chi/com.qti.chi.override.isz.
 bind /odm/lib64/libchifeature2.so payload/chi/libchifeature2.isz.so 27f48cc1d323eb6bc416666a458997e318a721595b57209746e773fe24f34b3c ac4396d5ddd9225313375020447e8287500d0fd5cef4a42241c86fe241568a7d
 bind /odm/lib64/hw/camera.qcom.core.so payload/core/camera.qcom.core.highres_hfr.so 413e9dd3f523de6f44921c2cd6234a68624dea90d0f135ff635a3aee0fc0a55f 4ebacc7a4f39dddf2d77e05ca275ca84553b108d8bebb6bbfd6679fdc34dd606
 bind /odm/etc/camera/camxoverridesettings.txt payload/camx/camxoverridesettings_raw55_bw6.txt 366ede73bc34f2d12567c0eba80dfe7dfa4dafa75326d4fc30b82aae1e09b629 6f4acc343efcb009e74f582009ead2842e2df72f0285bec7d1a547cac50feb11
-bind /odm/lib64/libmicamera_aidl_provider.so payload/exp/provider_exp.so 4c8fb7829bce13f3337e5fa006a3f6ccdae2145353ae42928410baebbd83d998 fc4ade3b018105667d346118e24e5b49c065e67bc27a550c645b668d917a9386
+bind /odm/lib64/libmicamera_aidl_provider.so payload/exp/provider_exp.so 64d2af4d06ed61f51dbd1111e7a51b963082ce21b0b93ecc8a43782ce1dc5952 fc4ade3b018105667d346118e24e5b49c065e67bc27a550c645b668d917a9386
 file parameters.bin payload/exp/parameters_14_14.bin a884183a19b30c0e5c3bc96289a8ad8cdd253606d33d19108340d1220f7b5887 -
-file fusion.spv payload/exp/linear16_multi.spv 6f4c476fd376e0eac18c5bdcdb3190fb72ba2f1d2077c54f46a7cdd38a8f1c99 -
+file fusion.spv payload/exp/linear16_multi.spv a20900e7da739b4287bfdb638b21f7e7d8bf7fb5adc94cadf40e41944c29ff32 -
 file observed-routing-160.bin payload/observed-routing-160.bin b630fc232fda3b22e0b019094fdf0e791ded0902fe816c25aec6c5ad40856e36 -
 file hdr-full-port.cl payload/hdr-full-port.cl 9ceef7b7867a73fac6836d2af1119ad8a2ddb8b438b2d4ae37c69ba063a15f76 -
 file hdr-full-enable @sensor - -
-file linear16_multi.spv payload/exp/linear16_multi.spv 6f4c476fd376e0eac18c5bdcdb3190fb72ba2f1d2077c54f46a7cdd38a8f1c99 -
+file linear16_multi.spv payload/exp/linear16_multi.spv a20900e7da739b4287bfdb638b21f7e7d8bf7fb5adc94cadf40e41944c29ff32 -
 file exp-fps @30 - -
 file sensor-control @1 - -
