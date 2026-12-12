@@ -34,8 +34,10 @@
 | **[docs/Xiaomi17Pro_Series_完整逆向思维链日志.md](docs/Xiaomi17Pro_Series_完整逆向思维链日志.md)** | **端到端完整逆向思维链日志**（CamX v6 `884/472 B` → 纠正三大离线误区 → 481 B 零重启 ARM64 代码空洞 → 11,716 项 Unicorn 仿真 → 与 6.3 Astra 联合排障 v2.2 → 17 Pro Max 真机 MotionCam 实拍验证） |
 | **[assets/Xiaomi17Pro_传感器模式介绍图.png](assets/Xiaomi17Pro_传感器模式介绍图.png)** | 小米 17 Pro（`pandora`）四摄 128 档超清模式介绍长图（`2160 × 4778 px`） |
 | **[assets/Xiaomi17ProMax_传感器模式介绍图.png](assets/Xiaomi17ProMax_传感器模式介绍图.png)** | 小米 17 Pro Max（`popsicle`）主摄 39 档 + 增益寄存器 + 四摄 AISP 槽位超清长图（`2160 × 4942 px`） |
+| **[assets/Xiaomi17Pro_全镜头模式表.html](assets/Xiaomi17Pro_全镜头模式表.html)** | 小米 17 Pro（`pandora`）全四摄 6 模组 128 档离线交互模式表网页 |
 | **[assets/Xiaomi17ProMax_模式表_Antigravity版.html](assets/Xiaomi17ProMax_模式表_Antigravity版.html)** | 离线交互网页（深色光学仪表盘版：内置 `1×–16×` DCG 滑块 × ISO 衰减 SVG 曲线仪） |
 | **[assets/Xiaomi17ProMax_模式表_Astra版.html](assets/Xiaomi17ProMax_模式表_Astra版.html)** | 离线交互网页（6.3 Astra 版：首屏 39 格彩色模式索引矩阵 + 响应式表格/卡片） |
+| **[scripts/](scripts/)** | 离线解包、LOFIC 差异分析、ARM64 代码空洞补丁注入、11,716 项 Unicorn 仿真验证与模块构建 Python 脚本（`pandora_layout.py` / `lofic_diff.py` / `replay_exposure.py` / `replay_miaec_cg.py` / `patch_so_realtime.py` / `verify_dcg_realtime_patch.py` / `build_dcg_v2_module.py`） |
 | **[src/cave/pandora_dcg_cave.S](src/cave/pandora_dcg_cave.S)** | 481 字节位置无关 ARM64 实时代码空洞源码（零 PLT、BTI 兼容、原生 `openat/read/close`） |
 | **[src/ctl/pandora_dcgctl.c](src/ctl/pandora_dcgctl.c)** | v2.2 原生 ARM64 原子控制器与多命名空间（PID 1 + Provider PID `mountinfo`/`maps`）核验器 |
 | **[src/webroot/](src/webroot/)** | KernelSU / APatch WebUI 源码（含动态满血 ISO 天花板换算、一键挂载与实时诊断） |
