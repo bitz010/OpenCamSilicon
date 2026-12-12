@@ -8,7 +8,7 @@ Every new device contributed via **GitHub Fork + Pull Request (PR)** makes both 
 
 ---
 
-## 1. What You Can Contribute (3 Data Pillars + Mandatory Thought-Chain Log)
+## 1. What You Can Contribute (3 Data Pillars + Mandatory Thought-Chain & Progress Logs)
 
 Device entries live under `devices/<Brand>/<Model>/`, while SoC-wide platform invariants live under `hardware-database/<SoC_Vendor>/<SoC>/`:
 
@@ -26,7 +26,8 @@ OpenCamSilicon/
 │   │       ├── device.json          # 1. Hardware profile (sensors, Camera IDs, HAL, firmware)
 │   │       ├── capabilities.json    # 2. Measured results (FPS, resolution, bit-depth, walls, status)
 │   │       ├── unlock-recipe.md     # 3. Unlock & OC recipe (registers, patches, reversible KSU notes)
-│   │       └── thought-chain.md     # 4. MANDATORY: Reverse-engineering thought chain & pitfalls log
+│   │       ├── thought-chain.md     # 4. MANDATORY: Reverse-engineering thought chain & pitfalls log
+│   │       └── progress.md          # 5. MANDATORY: Honest progress log (Completed + Not Started / Uncompleted)
 │   └── OnePlus/
 │       └── Pad-3-Pro/
 │           └── ...
@@ -48,11 +49,14 @@ OpenCamSilicon/
    - **PRs that dump numbers without explaining how they were discovered and verified will NOT be merged.**
    - Every device MUST include `thought-chain.md` covering: **Phenomenon & Baseline → Anchors & Deduction → Ruled-Out Paths & Pitfalls → Hardware Walls & OC Limits → Minimal Verification Loop**.
    - English is preferred for global reach (you may optionally include a `thought-chain.zh-CN.md` companion or write in Chinese—the CI validator accepts both English and Chinese section markers).
-3. **Honest Verification Status (Unverified Data Cannot Claim `live_verified`)**:
+3. **Mandatory Honest Progress Log (`progress.md` — Completed & Uncompleted Scope)**:
+   - **PRs without an explicit progress log listing BOTH completed items AND uncompleted / not-started items will NOT be merged.**
+   - Every device MUST include `progress.md` with clear **`Completed` / `已完成`** and **`Not Started / Uncompleted` / `未完成与未开始`** sections so community members and AI agents know immediately what actually works vs. what has not been started yet (e.g., RAW stream vs. video stream, DCG vs. LOFIC fusion, secondary lenses, HFR, overclocking).
+4. **Honest Verification Status (Unverified Data Cannot Claim `live_verified`)**:
    - `unverified_draft`: Preliminary specs or hypothesis only; not binary-decoded or live-tested.
    - `offline_candidate`: Target binaries decoded/disassembled and calculated offline; not yet live-tested.
    - `live_verified`: Requires `firmwareVersion`, `testEnvironment`, `verificationEvidence` (`onOffReversibleVerified: true` & `pixelPurityChecked: true`), `overclockWalls` (if overclocked), `achievedFps >= max(retailSpecFps, stockFps)`, and genuine native bit-depth proof for any DCG/12-bit/14-bit/16-bit claim.
-4. **Privacy Scrubbing**:
+5. **Privacy Scrubbing**:
    - Strip personal ADB device serials, IMEIs, real emails, and local workstation paths (`C:\Users\...`, etc.) before committing.
 
 ---
@@ -60,11 +64,12 @@ OpenCamSilicon/
 ## 3. Step-by-Step PR Workflow (Human or AI Agent)
 
 1. **Fork** `bitz010/OpenCamSilicon` and clone your fork locally.
-2. Follow [HARDWARE_DATABASE_SCHEMA.md](HARDWARE_DATABASE_SCHEMA.md) to add or update the 4 files under `devices/<Brand>/<Model>/`:
+2. Follow [HARDWARE_DATABASE_SCHEMA.md](HARDWARE_DATABASE_SCHEMA.md) to add or update the 5 required files under `devices/<Brand>/<Model>/`:
    - `device.json`
    - `capabilities.json`
    - `unlock-recipe.md`
-   - `thought-chain.md` *(Tip: `android-cam-unlock-kb` Stage 6 generates all 4 files automatically from your workspace checkpoints and `THOUGHT_CHAIN_AND_PITFALLS.md`!)*
+   - `thought-chain.md`
+   - `progress.md` *(Completed + Not Started / Uncompleted checklist)* *(Tip: `android-cam-unlock-kb` Stage 6 generates all 5 files automatically from your workspace checkpoints and `THOUGHT_CHAIN_AND_PITFALLS.md`!)*
 3. If your device's SoC does not yet have an entry under `hardware-database/<SoC_Vendor>/<SoC>/README.md`, create one documenting platform-level HAL/CamX/MTK invariants and linking your device.
 4. **Run the exact CI validators locally before pushing**:
    ```bash

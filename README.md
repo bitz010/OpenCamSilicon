@@ -21,9 +21,9 @@
 | Path | Role | Highlights |
 |---|---|---|
 | **[hardware-database/](hardware-database/)** | **Community SoC & CMOS Sensor Register Database** | SoC HAL invariants (`Qualcomm/SM8850`, `SM8650`, `SM8550`, `MediaTek/MT6985`) + cross-generation **[Sony IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)** (38 stems + [IMX989](hardware-database/Sony/IMX989/README.md)), **[OmniVision OV](hardware-database/OmniVision/Common-Register-Map/README.md)** (45 drivers + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)), **[SmartSens SC](hardware-database/SmartSens/Common-Register-Map/README.md)** (47 models + [STX9500U 3-Ch DCG+LOFIC](hardware-database/SmartSens/STX9500U/README.md)), and **[Samsung ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)** (20 stems incl. 200MP `HP3SP`/`HPE`, `GN8` iDCG & telephoto `3K1`/`3M5SX`) register maps |
-| **[devices/](devices/)** | **Community Device Hardware Database (PR Standard)** | Per-device `device.json`, `capabilities.json`, `unlock-recipe.md`, and **mandatory `thought-chain.md`** reverse-engineering logs |
+| **[devices/](devices/)** | **Community Device Hardware Database (PR Standard)** | Per-device `device.json`, `capabilities.json`, `unlock-recipe.md`, **mandatory `thought-chain.md`** reasoning log, and **mandatory `progress.md`** (Completed + Not Started log) |
 | **[docs/en/](docs/en/README.md)** | **English Documentation Portal** | English architecture index, cross-platform reverse-engineering playbooks, and benchmark summaries |
-| **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **Local & GitHub Actions PR Gate** | Enforces schema validity, honest verification tiers, zero OEM binaries, and mandatory `thought-chain.md` reasoning logs |
+| **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **Local & GitHub Actions PR Gate** | Enforces schema validity, honest verification tiers, zero OEM binaries, mandatory `thought-chain.md`, and mandatory `progress.md` (Completed vs. Not Started) |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **Full 12-Chapter Cross-Platform Manual (ZH)** | Deep-dive chapters 00–11 covering Sensor I2C/PLL, CSI-2/C-PHY/D-PHY, HAL3/CamX, 50MP/ISZ, DCG16/LOFIC, HFR/SMVR, and complete flagship blueprints |
 | **[02_X90_Pro_项目文档与参考资料/](02_X90_Pro_项目文档与参考资料/README_项目进度.md)** | **MediaTek MT6985 Case Archive (vivo X90 Pro)** | IMX989 + IMX758 + IMX663 + S5KGD2 iteration logs, issue closures, and Sony sensor porting references |
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **Reversible KernelSU Module Script Templates** | Partition-safe bind-mount & `on/off/status` shell templates, WebUI, and Python rebuild scripts (source only) |
@@ -43,7 +43,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 | Skill | Use Case | Key Capabilities |
 |---|---|---|
 | **[android-cam-unlock-standalone](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **Zero-Dependency Standalone** | Self-contained CamX v6 binary decoder/CRC64 tool, ARM64 ELF Capstone disassembler, read-only ADB recon, and full English playbooks |
-| **[android-cam-unlock-kb](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **Connected to OpenCamSilicon KB** | Actively reuses `hardware-database/`, `devices/`, `thought-chain.md`, and cross-platform manuals up front (while verifying every offset/hash on the target device's own binaries), and exports PR-ready `devices/<Brand>/<Model>/` + `thought-chain.md` in Stage 6 |
+| **[android-cam-unlock-kb](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **Connected to OpenCamSilicon KB** | Actively reuses `hardware-database/`, `devices/`, `thought-chain.md`, and cross-platform manuals up front (while verifying every offset/hash on the target device's own binaries), and exports PR-ready `devices/<Brand>/<Model>/` (including `thought-chain.md` & `progress.md`) in Stage 6 |
 
 ### Quick Install
 
@@ -78,6 +78,7 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
   2. `capabilities.json` — Verified FPS, resolutions, native bit-depth (rejects `RAW16` container spoofing), DCG/ISZ, line rates, and hardware walls
   3. `unlock-recipe.md` — Register diffs, HAL/CamX/LKM methodology, and reversible KSU instructions (**zero OEM binaries**)
   4. **`thought-chain.md` (Mandatory)** — Reverse-engineering thought chain & pitfalls log (`Phenomenon → Anchors & Deduction → Ruled-Out Paths & Pitfalls → Hardware Walls → Minimal Verification Loop`)
+  5. **`progress.md` (Mandatory)** — Honest progress log explicitly separating **Completed** vs. **Not Started / Uncompleted** work (PRs without this file will fail CI)
 - **Automated CI Gate**: Every Pull Request is validated automatically by GitHub Actions (`validate_hardware_db.py` + 30-test Skill suite). Unverified entries cannot claim `live_verified`.
 
 ---
@@ -86,12 +87,12 @@ Located under [07_Codex_Skills/](07_Codex_Skills/), both skills share byte-ident
 
 | Device | SoC | Platform | Status | Profile & Thought Chain |
 |---|---|---|---|---|
-| **vivo X90 Pro** | MediaTek `MT6985` | MTK HAL3 + V4L2 LKM | `live_verified` | [device.json](devices/vivo/X90-Pro/device.json) · [capabilities.json](devices/vivo/X90-Pro/capabilities.json) · [thought-chain.md](devices/vivo/X90-Pro/thought-chain.md) |
-| **OnePlus Pad 3 Pro** | Qualcomm `SM8850` | Qualcomm CamX v6 | `live_verified` | [device.json](devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](devices/OnePlus/Pad-3-Pro/capabilities.json) · [thought-chain.md](devices/OnePlus/Pad-3-Pro/thought-chain.md) |
-| **Xiaomi 17 Ultra** | Qualcomm `SM8850` | CamX v6 + Vulkan Camera 9 Fusion | `live_verified` | [device.json](devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](devices/Xiaomi/17-Ultra/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Ultra/thought-chain.md) |
-| **Redmi K70 Pro** *(Community PR #1)* | Qualcomm `SM8650` | Qualcomm CamX / HyperOS 3 | `live_verified` | [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) |
-| **Xiaomi 17 Pro** *(Offline OTA + Unicorn)* | Qualcomm `SM8850` | CamX v6 (`STX9500U` Real-Time DCG/LOFIC) | `offline_candidate` | [device.json](devices/Xiaomi/17-Pro/device.json) · [capabilities.json](devices/Xiaomi/17-Pro/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Pro/thought-chain.md) |
-| **Xiaomi 17 Pro Max** *(Live DCG16 Slider Verified)* | Qualcomm `SM8850` | CamX v6 (`STX9500U` Real-Time DCG/LOFIC) | `offline_candidate` | [device.json](devices/Xiaomi/17-Pro-Max/device.json) · [capabilities.json](devices/Xiaomi/17-Pro-Max/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Pro-Max/thought-chain.md) |
+| **vivo X90 Pro** | MediaTek `MT6985` | MTK HAL3 + V4L2 LKM | `live_verified` | [device.json](devices/vivo/X90-Pro/device.json) · [capabilities.json](devices/vivo/X90-Pro/capabilities.json) · [thought-chain.md](devices/vivo/X90-Pro/thought-chain.md) · [progress.md](devices/vivo/X90-Pro/progress.md) |
+| **OnePlus Pad 3 Pro** | Qualcomm `SM8850` | Qualcomm CamX v6 | `live_verified` | [device.json](devices/OnePlus/Pad-3-Pro/device.json) · [capabilities.json](devices/OnePlus/Pad-3-Pro/capabilities.json) · [thought-chain.md](devices/OnePlus/Pad-3-Pro/thought-chain.md) · [progress.md](devices/OnePlus/Pad-3-Pro/progress.md) |
+| **Xiaomi 17 Ultra** | Qualcomm `SM8850` | CamX v6 + Vulkan Camera 9 Fusion | `live_verified` | [device.json](devices/Xiaomi/17-Ultra/device.json) · [capabilities.json](devices/Xiaomi/17-Ultra/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Ultra/thought-chain.md) · [progress.md](devices/Xiaomi/17-Ultra/progress.md) |
+| **Redmi K70 Pro** *(Community PR #1)* | Qualcomm `SM8650` | Qualcomm CamX / HyperOS 3 | `live_verified` | [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) · [progress.md](devices/Redmi/K70-Pro/progress.md) |
+| **Xiaomi 17 Pro** *(Offline OTA + Unicorn)* | Qualcomm `SM8850` | CamX v6 (`STX9500U` Real-Time DCG/LOFIC) | `offline_candidate` | [device.json](devices/Xiaomi/17-Pro/device.json) · [capabilities.json](devices/Xiaomi/17-Pro/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Pro/thought-chain.md) · [progress.md](devices/Xiaomi/17-Pro/progress.md) |
+| **Xiaomi 17 Pro Max** *(Live DCG16 Slider Verified)* | Qualcomm `SM8850` | CamX v6 (`STX9500U` Real-Time DCG/LOFIC) | `offline_candidate` | [device.json](devices/Xiaomi/17-Pro-Max/device.json) · [capabilities.json](devices/Xiaomi/17-Pro-Max/capabilities.json) · [thought-chain.md](devices/Xiaomi/17-Pro-Max/thought-chain.md) · [progress.md](devices/Xiaomi/17-Pro-Max/progress.md) |
 
 ---
 

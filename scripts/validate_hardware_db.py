@@ -2,15 +2,16 @@
 """Automated CI & local validator for OpenCamSilicon repository, hardware-database/, and devices/.
 
 Enforces:
-1. Required 4 files per device: device.json, capabilities.json, unlock-recipe.md, thought-chain.md
+1. Required 5 files per device: device.json, capabilities.json, unlock-recipe.md, thought-chain.md, progress.md
 2. Strict JSON typing (rejects bool-as-int, list-as-tier, null modeId, non-numeric retailSpecFps),
    honest verificationStatus (drafts/candidates may omit unknown measured fields; live_verified
    requires >=1 live_verified mode, verificationEvidence, cameraId membership, retail/stock FPS
    floor within 0.5 fps, tier geometry, native bit-depth proof, and overclockWalls on OC modes).
 3. Mandatory reverse-engineering thought-chain log (`thought-chain.md`) with >=5 headings covering
    all 5 reasoning pillars.
-4. Matching SoC platform doc under `hardware-database/<socVendor>/<soc>/README.md` & ASCII paths.
-5. Repo-wide zero forbidden OEM binaries, zero personal workstation paths/ADB serials, and zero
+4. Mandatory honest progress log (`progress.md`) explicitly separating Completed vs Not Started / Uncompleted items.
+5. Matching SoC platform doc under `hardware-database/<socVendor>/<soc>/README.md` & ASCII paths.
+6. Repo-wide zero forbidden OEM binaries, zero personal workstation paths/ADB serials, and zero
    broken or repo-escaping relative Markdown links.
 """
 
@@ -33,6 +34,7 @@ VALID_TIERS = {"full_res", "isz", "4k", "16x9", "binned", "1080p_hfr", "8k", "ot
 VALID_PATHS = {"raw", "video"}
 FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz"}
 PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
+PROGRESS_PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
 PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)")
 SERIAL_RE = re.compile(r"(?:adb\s+-s\s+|序列号[^\n]{0,8}|serial[=:\s]+)[`\"']?(?![A-Z_]*REDACTED|SYNTH_FLAGSHIP|SERIAL|DEVICE_ID)([0-9A-Za-z]{8,20})\b", re.IGNORECASE)
 ASCII_DIR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -44,6 +46,11 @@ THOUGHT_CHAIN_PILLARS = [
     ("Ruled-Out Paths & Pitfalls", re.compile(r"(排除|踩坑|坑点|ruled.?out|pitfall)", re.IGNORECASE)),
     ("Hardware Walls & OC Limits", re.compile(r"(硬件墙|物理墙|边界|极限|wall|ceiling|limit)", re.IGNORECASE)),
     ("Minimal Verification Loop", re.compile(r"(验证|闭环|复现|verif|reproduc)", re.IGNORECASE)),
+]
+
+PROGRESS_LOG_PILLARS = [
+    ("Completed / 已完成", re.compile(r"(已完成|完成项|已实现|已验证|completed|done|implemented)", re.IGNORECASE)),
+    ("Not Started / Uncompleted / 未完成", re.compile(r"(未完成|未开始|尚未开始|待办|待完成|暂未|remaining|not started|uncompleted|pending|todo|in progress)", re.IGNORECASE)),
 ]
 
 
@@ -145,7 +152,7 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         if not ASCII_DIR_RE.fullmatch(part):
             errors.append(f"{rel_dir}: directory segment {part!r} must use ASCII [A-Za-z0-9._-]+")
 
-    required = ("device.json", "capabilities.json", "unlock-recipe.md", "thought-chain.md")
+    required = ("device.json", "capabilities.json", "unlock-recipe.md", "thought-chain.md", "progress.md")
     for fname in required:
         fp = dev_dir / fname
         if not fp.is_file() or fp.stat().st_size == 0:
@@ -165,6 +172,24 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         for label, pat in THOUGHT_CHAIN_PILLARS:
             if not pat.search(tc_text):
                 errors.append(f"{rel_dir}/thought-chain.md: missing required reasoning section `{label}`")
+
+    # 1b. Validate progress.md (MANDATORY honest progress log: Completed + Not Started / Uncompleted!)
+    prog_path = dev_dir / "progress.md"
+    if prog_path.is_file():
+        prog_text = prog_path.read_text(encoding="utf-8", errors="replace")
+        if len(prog_text.strip()) < 200:
+            errors.append(f"{rel_dir}/progress.md: too short (<200 chars); must list both completed and uncompleted/not-started items")
+        if PROGRESS_PLACEHOLDER_RE.search(prog_text):
+            errors.append(f"{rel_dir}/progress.md: contains unresolved placeholder/TBD/FIXME text")
+        prog_headings = re.findall(r"(?m)^#{1,4}\s+\S+", prog_text)
+        if len(prog_headings) < 2:
+            errors.append(f"{rel_dir}/progress.md: must contain at least 2 structured section headings separating completed vs uncompleted items (found {len(prog_headings)})")
+        prog_items = re.findall(r"(?m)^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?\S+|\d+\.\s+\S+|\|\s*[^-|][^|]*\|)", prog_text)
+        if len(prog_items) < 2:
+            errors.append(f"{rel_dir}/progress.md: must contain structured checklist/bullet/table items for completed and uncompleted work (found {len(prog_items)})")
+        for label, pat in PROGRESS_LOG_PILLARS:
+            if not pat.search(prog_text):
+                errors.append(f"{rel_dir}/progress.md: missing required section `{label}`")
 
     # 2. Validate unlock-recipe.md
     rec_path = dev_dir / "unlock-recipe.md"

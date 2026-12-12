@@ -2,7 +2,7 @@
 
 # OpenCamSilicon Hardware Database Schema (`v1.0`)
 
-本文档定义 `OpenCamSilicon` 社区硬件数据库（`hardware-database/` 与 `devices/`）的统一目录、JSON Schema、验证等级规范与思维链日志要求，由 [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) 在本地和 GitHub Actions CI 中自动强制校验。
+本文档定义 `OpenCamSilicon` 社区硬件数据库（`hardware-database/` 与 `devices/`）的统一目录、JSON Schema、验证等级规范、思维链日志要求与进度清单规范，由 [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) 在本地和 GitHub Actions CI 中自动强制校验。
 
 ---
 
@@ -15,11 +15,12 @@
 
 ### 2. 机型级条目：`devices/<Brand>/<Model>/`
 - 路径命名使用 ASCII 字母、数字与连字符（例如 `devices/vivo/X90-Pro/`、`devices/OnePlus/Pad-3-Pro/`、`devices/Xiaomi/17-Ultra/`）。
-- **必须包含以下 4 个文件**（缺一不可）：
+- **必须包含以下 5 个文件**（缺一不可）：
   1. `device.json` — 设备资料、固件版本、测试环境与全镜头传感器/Camera ID 清单
   2. `capabilities.json` — 全镜头 × 全挡位实测成果、RAW/Video 双轨参数、行频与硬件墙记录
   3. `unlock-recipe.md` — 解锁与超频方案（寄存器/模式表/HAL/LKM 思路，禁止上传原厂二进制）
   4. `thought-chain.md` — **强制要求：逆向思维链与排障坑点日志**
+  5. `progress.md` — **强制要求：诚实进度日志（必须同时写明「已完成」与「未完成 / 未开始」清单）**
 
 ---
 
@@ -142,3 +143,12 @@
 3. **`## 3. 排除的路径与踩坑记录`（Ruled-Out Paths & Pitfalls）**：试过哪些行不通的路径、遇到什么坑（如共享 `symbolID`、`FindBestSensorMode` 取整误选、`maxRAWSizes` 属性、C-PHY/D-PHY、SIGPIPE 等）以及如何根治。
 4. **`## 4. 硬件物理墙与超频边界`（Hardware Walls & OC Limits）**：实测或推演出的极限点在哪里、撞到了哪类物理墙（PGA GBW / CSI 带宽 / VTS/HTS / 暗底噪声 / 散热）。
 5. **`## 5. 最小验证闭环`（Minimal Verification Loop）**：其他人如何复现你的检测、开关回退与像素级验证。
+
+---
+
+## 六、`progress.md`（强制进度日志规范：已完成 + 未完成）
+
+由于相机逆向涵盖 RAW 流、视频流、DCG 比率、LOFIC 14+12 融合、全像素/ISZ、高帧率、超频与多摄等众多分支，每个贡献的机型目录下都**必须**包含非空的 `progress.md`（正文 `>= 200` 字符、至少 `2` 个章节标题、至少 `2` 条结构化列表/表格项、禁止未填完的 `TBD`/`FIXME`/`placeholder` 占位），且必须同时写清以下两大块：
+
+1. **`## 1. 已完成`（Completed）**：实事求是列出当前已经解码、实现或实机验证的能力（明确区分 RAW 流与视频流、离线仿真与真机实测）。
+2. **`## 2. 未完成与未开始`（Not Started / Uncompleted）**：诚实列出尚未完成或完全还没开始的功能项（例如 LOFIC 融合管线、50MP/ISZ/8K 解锁、低分高帧、传感器超频、第三方视频流、副摄逆向或待补测项），便于用户准确预期与社区接力。

@@ -12,7 +12,7 @@
 - `hardware-database/OmniVision/Common-Register-Map/README.md` (`omnivision_register_summary.json`), `hardware-database/OmniVision/OV50X/README.md`, & `hardware-database/OmniVision/Automotive-OX-HDR-PWL/README.md` — Cross-generation OmniVision `OV*`/`OX*`/`OS*` SCCB register bible (8-bit / `0xFD` page / 16-bit families, exposure/gain packing, HDR triple/quad banks, Group Hold, automotive `OX03C10`/`OX08B40` on-chip HDR combine & PWL LUTs, and full 43-mode `OV50X` LOFIC+DCG audit).
 - `hardware-database/SmartSens/Common-Register-Map/README.md` (`smartsens_register_summary.json`) — Cross-generation SmartSens `SC*` register bible (47 models across `GS`/`CS`/`AI`/`HAI`/`SL`/`IOT`/Classic, `0x32xx` timing & `0x326D` extended VTS, `0x3Exx` exposure/coarse-fine gain/DCG banks, `0x3812` group hold & gain-logic patches, Pad 3 Pro `SC1320CS`/`SC820CS`, and 4-step offline LOFIC hunting blueprint).
 - `hardware-database/Samsung/Common-Register-Map/README.md` (`samsung_register_summary.json`) — Cross-generation Samsung ISOCELL `S5K*` register bible (20 model stems across 200MP `HP3SP`/`HPE`, 50MP `GN8`/`GN9SP`/`JN1`/`JN5`, 32MP `GD2`/`JD1`, and telephoto `3K1`/`3M5SX`: direct SMIA `0x0000–0x0FFF`, indirect AHB page-window `0xFCFC`/`0x6028`/`0x602A`/`0x6F12`, composed RAW12 iDCG `0x021E`/`0x0262`/`0x0722`, and `0x0702`/`0x0704` long-exposure shifts).
-- `devices/<Brand>/<Model>/device.json`, `capabilities.json`, `unlock-recipe.md`, `thought-chain.md` — Verified per-device hardware profiles, real OC walls, and reverse-engineering thought chains.
+- `devices/<Brand>/<Model>/device.json`, `capabilities.json`, `unlock-recipe.md`, `thought-chain.md`, `progress.md` — Verified per-device hardware profiles, real OC walls, reverse-engineering thought chains, and honest completed/uncompleted progress logs.
 - `docs/en/README.md` — English documentation portal.
 
 ## Generic Methodology (`01_通用移植教程/`)
@@ -37,11 +37,12 @@
 - Xiaomi 17 Ultra SM8850 flagship case: `01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md` and `08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/`. Covers OV50X LOFIC+DCG16 fusion, all-lens unlock, and stock dual-IFE 200MP preservation.
 
 ## KB Sync & Upstream PR Checklist (Stage 6 — New Device / New Release)
-1. Create or update `<KB_ROOT>/devices/<Brand>/<Model>/` following `HARDWARE_DATABASE_SCHEMA.md` with ALL 4 required files:
+1. Create or update `<KB_ROOT>/devices/<Brand>/<Model>/` following `HARDWARE_DATABASE_SCHEMA.md` with ALL 5 required files:
    - `device.json`
    - `capabilities.json`
    - `unlock-recipe.md`
    - `thought-chain.md` (**MANDATORY**: reverse-engineering thought chain & pitfalls log!)
+   - `progress.md` (**MANDATORY**: honest progress log explicitly listing both **Completed** and **Not Started / Uncompleted** items!)
 2. Create or update `<KB_ROOT>/hardware-database/<SoC_Vendor>/<SoC>/README.md` with SoC-level platform notes and link the new device.
 3. Update `01_通用移植教程/案例索引.md` with the new device row and key unlocked parameters, and append newly discovered platform divergences or pitfalls to `01_通用移植教程/00_逆向思维链与跨机型排障方法论.md`.
 4. Validate before committing or opening an upstream Pull Request:

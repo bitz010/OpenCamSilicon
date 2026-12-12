@@ -23,7 +23,7 @@
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
 | **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8650` / `SM8550` / `MT6985`）+ 手机四大 CMOS 跨代总表：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗 + [IMX989](hardware-database/Sony/IMX989/README.md)）、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)）、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)**（47 颗型号 + [STX9500U 三路 DCG+LOFIC](hardware-database/SmartSens/STX9500U/README.md)）与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)**（20 颗型号，含 2 亿 `HP3SP`/`HPE`、`GN8` iDCG 与长焦 `3K1`/`3M5SX`） |
-| **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与**必填 `thought-chain.md`（逆向思维链日志）** |
+| **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md`、**必填 `thought-chain.md`（逆向思维链日志）** 与 **必填 `progress.md`（已完成/未完成进度日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–11 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
 | **[02_X90_Pro_项目文档与参考资料/](02_X90_Pro_项目文档与参考资料/README_项目进度.md)** | **联发科天玑 9200 案例文档（vivo X90 Pro）** | IMX989 + IMX758 + IMX663 + S5KGD2 全镜头高像素/DCG16/4K120 迭代记录、问题闭环日志（ISSUES）与 Sony 传感器移植参考资料 |
@@ -44,7 +44,7 @@
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
 | **`android-cam-unlock-standalone`** | **零依赖独立开箱即用** | 不依赖任何外部知识库目录，内置高通 CamX v6 解码器、ARM64 ELF 反汇编器、只读 ADB 侦察器与全套方法论手册 |
-| **`android-cam-unlock-kb`** | **与本开源知识库联动** | 开局优先检索 `hardware-database/`、`devices/`、`thought-chain.md` 与历史案例复用先验经验（同时强制在目标机自身固件上核验具体偏移与哈希，绝不盲粘），并在 Stage 6 自动生成 PR 所需的设备四件套与思维链日志 |
+| **`android-cam-unlock-kb`** | **与本开源知识库联动** | 开局优先检索 `hardware-database/`、`devices/`、`thought-chain.md` 与历史案例复用先验经验（同时强制在目标机自身固件上核验具体偏移与哈希，绝不盲粘），并在 Stage 6 自动生成 PR 所需的设备五件套（含思维链与已完成/未完成进度日志） |
 
 ### 安装方式
 
@@ -78,9 +78,9 @@
 - **联发科天玑 9200 完整蓝本**：[09 · vivo X90 Pro 全镜头高像素、DCG16 14-bit 与 4K120 解锁](01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **高通 SM8850 完整蓝本（案例 #2）**：[10 · OnePlus Pad 3 Pro 高通 CamX v6 与思特威双摄全解锁超频](01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **高通 SM8850 LOFIC 旗舰蓝本（案例 #3）**：[11 · Xiaomi 17 Ultra OV50X 14+12 60fps LOFIC+DCG16 与全镜头解锁](01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md)
-- **社区实机硬件库（PR #1 · `live_verified`）**：**Redmi K70 Pro（高通 SM8650 · OVX8000 / OV50D40 / OV13B10 / OV16A1Q）** — [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) · [SM8650 平台笔记](hardware-database/Qualcomm/SM8650/README.md)
-- **离线 OTA 逆向候选（`offline_candidate`）**：**Xiaomi 17 Pro（`pandora` · 高通 SM8850 · 思特威 STX9500U 实时 DCG/LOFIC）** — [device.json](devices/Xiaomi/17-Pro/device.json) · [capabilities.json](devices/Xiaomi/17-Pro/capabilities.json) · [中文思维链](devices/Xiaomi/17-Pro/thought-chain.zh-CN.md) · [STX9500U 寄存器档案](hardware-database/SmartSens/STX9500U/README.md)
-- **实时 DCG16 首测实证（`offline_candidate`）**：**Xiaomi 17 Pro Max（`popsicle` · 高通 SM8850 · STX9500U 零重启滑块实拍验证）** — [案例 #4 源码与图谱](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md) · [device.json](devices/Xiaomi/17-Pro-Max/device.json) · [中文思维链](devices/Xiaomi/17-Pro-Max/thought-chain.zh-CN.md)
+- **社区实机硬件库（PR #1 · `live_verified`）**：**Redmi K70 Pro（高通 SM8650 · OVX8000 / OV50D40 / OV13B10 / OV16A1Q）** — [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) · [progress.md](devices/Redmi/K70-Pro/progress.md) · [SM8650 平台笔记](hardware-database/Qualcomm/SM8650/README.md)
+- **离线 OTA 逆向候选（`offline_candidate`）**：**Xiaomi 17 Pro（`pandora` · 高通 SM8850 · 思特威 STX9500U 实时 DCG/LOFIC）** — [device.json](devices/Xiaomi/17-Pro/device.json) · [capabilities.json](devices/Xiaomi/17-Pro/capabilities.json) · [中文思维链](devices/Xiaomi/17-Pro/thought-chain.zh-CN.md) · [progress.md](devices/Xiaomi/17-Pro/progress.md) · [STX9500U 寄存器档案](hardware-database/SmartSens/STX9500U/README.md)
+- **实时 DCG16 首测实证（`offline_candidate`）**：**Xiaomi 17 Pro Max（`popsicle` · 高通 SM8850 · STX9500U 零重启滑块实拍验证）** — [案例 #4 源码与图谱](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md) · [device.json](devices/Xiaomi/17-Pro-Max/device.json) · [中文思维链](devices/Xiaomi/17-Pro-Max/thought-chain.zh-CN.md) · [progress.md](devices/Xiaomi/17-Pro-Max/progress.md)
 
 ---
 
@@ -95,6 +95,7 @@
   2. `capabilities.json`：实测成果（实际帧率、分辨率、原生位深、DCG/ISZ、行频、硬件墙与验证等级，未验证数据不可标为 `live_verified`）
   3. `unlock-recipe.md`：解锁与超频方案（寄存器差异、补丁思路与可逆方案，**严禁原厂二进制**）
   4. `thought-chain.md`：**必填的逆向思维链与排障坑点日志**（现象 → 锚点推理 → 排除路径 → 硬件墙 → 最小验证闭环）
+  5. `progress.md`：**必填的诚实进度日志**（必须同时列明**已完成项**与**未完成 / 未开始项**，缺此文件 CI 将自动拦截）
 - **自动 CI 校验**：每个 PR 自动触发 GitHub Actions 运行 `python scripts/validate_hardware_db.py` 与 `python 07_Codex_Skills/tests/test_skill_tools.py`。
 
 ---

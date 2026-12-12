@@ -27,9 +27,16 @@
 
 ---
 
+## Progress Log Summary (Completed vs Not Started) / 进度日志摘要（已完成 vs 未完成）
+
+- **Completed / 已完成** *(also recorded in `progress.md`)*:
+- **Not Started / Uncompleted / 未完成与未开始** *(also recorded in `progress.md`)*:
+
+---
+
 ## Pre-Merge Checklist / 合并前必检清单
 
-- [ ] Includes `device.json`, `capabilities.json`, `unlock-recipe.md`, and **mandatory `thought-chain.md`**
+- [ ] Includes all 5 mandatory files: `device.json`, `capabilities.json`, `unlock-recipe.md`, **`thought-chain.md`**, and **`progress.md`** (listing both Completed & Not Started / Uncompleted items)
 - [ ] `verificationStatus` is honestly labeled (unverified entries are NOT marked `live_verified`)
 - [ ] Zero proprietary OEM binaries (`.so`/`.bin`/`.ko`/`.zip`/`.apk`) or raw captures (`.mcraw`/`.raw`/`.dng`)
 - [ ] Device serials, personal accounts, and local workstation paths have been scrubbed

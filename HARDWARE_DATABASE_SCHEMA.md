@@ -2,7 +2,7 @@
 
 # OpenCamSilicon Hardware Database Schema (`v1.0`)
 
-This document specifies the directory layout, JSON schemas, verification tiers, and mandatory thought-chain log format enforced across `hardware-database/` and `devices/` by [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) in both local checks and GitHub Actions CI.
+This document specifies the directory layout, JSON schemas, verification tiers, mandatory thought-chain log, and mandatory progress log format enforced across `hardware-database/` and `devices/` by [scripts/validate_hardware_db.py](scripts/validate_hardware_db.py) in both local checks and GitHub Actions CI.
 
 ---
 
@@ -15,11 +15,12 @@ This document specifies the directory layout, JSON schemas, verification tiers, 
 
 ### Device Entries: `devices/<Brand>/<Model>/`
 - Use ASCII letters, digits, and hyphens for directory names (e.g., `devices/vivo/X90-Pro/`, `devices/OnePlus/Pad-3-Pro/`, `devices/Xiaomi/17-Ultra/`).
-- **Must contain all 4 files**:
+- **Must contain all 5 files**:
   1. `device.json` — Hardware metadata, firmware build, test environment, and complete sensor/Camera ID inventory
   2. `capabilities.json` — Per-lens / per-mode benchmark matrix, RAW/Video paths, bit-depth, line-rate parameters, and hardware walls
   3. `unlock-recipe.md` — Unlock & overclock methodology (register diffs, HAL/CamX/LKM approach; **zero OEM binaries**)
   4. `thought-chain.md` — **Mandatory reverse-engineering thought chain & pitfalls log**
+  5. `progress.md` — **Mandatory honest progress log explicitly separating Completed vs. Not Started / Uncompleted items**
 
 ---
 
@@ -142,3 +143,12 @@ Every device directory MUST include a substantive `thought-chain.md` (`>= 400` c
 3. **`## 3. Ruled-Out Paths & Pitfalls`**: Dead ends eliminated and real traps encountered (e.g., shared `symbolID`, `FindBestSensorMode` rounded-FPS collisions, `maxRAWSizes`, `SIGPIPE`, SELinux/tmpfs `noexec`).
 4. **`## 4. Hardware Walls & OC Limits`**: Real physical ceilings reached (PGA GBW, CSI link bandwidth, line-rate `L = FLL × fps`, dark floor, thermal).
 5. **`## 5. Minimal Verification Loop`**: Reproducible steps to toggle on/off, verify rollback, and measure pixel purity.
+
+---
+
+## 6. `progress.md` Specification (Mandatory)
+
+Because camera reverse-engineering spans many independent tracks (RAW streams, video streams, DCG ratio, LOFIC 14+12 fusion, full-res/ISZ, high-FPS HFR, sensor overclocking, and secondary lenses), every device directory MUST include a substantive `progress.md` (`>= 200` chars, `>= 2` section headings, `>= 2` structured checklist/bullet/table items, zero `TBD`/`FIXME`/`placeholder` stubs) covering BOTH mandatory pillars:
+
+1. **`## 1. Completed` / `已完成`**: Explicitly list what has actually been decoded, implemented, or live-verified—clearly distinguishing RAW streams vs. video streams and offline decoding vs. live hardware proof.
+2. **`## 2. Not Started / Uncompleted` / `未完成与未开始`**: Explicitly list every major capability that has NOT been completed or started yet (e.g., LOFIC fusion pipeline, 50MP/ISZ/8K unlocks, low-res HFR, sensor overclocking, third-party video streams, secondary lenses, or pending live verification).
