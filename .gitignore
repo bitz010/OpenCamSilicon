@@ -8,6 +8,7 @@
 *.jpg
 *.jpeg
 *.webp
+!09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/assets/*.png
 
 # Compiled & proprietary OEM binaries (never commit OEM blobs!)
 *.so
