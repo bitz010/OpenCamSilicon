@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>17 Pro / Pro Max · 实时 DCG 控制</title>
+<link rel="stylesheet" href="style.css?v=200">
+</head>
+<body>
+<!-- Compact Non-Scrolling Apple-Rounded Floating Overlay (?floating=1) -->
+<div class="floating-panel" id="floatingPanel">
+  <div class="fl-head">
+    <div class="fl-status"><span class="dot" id="flDot"></span><span id="flConn">读取中</span></div>
+    <span class="mono fl-badge" id="flBadge">16.00×</span>
+  </div>
+  <div class="fl-row">
+    <button id="flAuto" class="fl-btn">原厂动态</button>
+    <button id="flFixed" class="fl-btn">手动锁比</button>
+  </div>
+  <div class="fl-presets">
+    <button class="fl-chip" data-fl-dcg="4">4×</button>
+    <button class="fl-chip" data-fl-dcg="8">8×</button>
+    <button class="fl-chip" data-fl-dcg="12">12×</button>
+    <button class="fl-chip" data-fl-dcg="16">16×</button>
+  </div>
+  <div class="fl-slider">
+    <div class="fl-slider-h"><span>DCG 比率</span><strong class="mono" id="flDcgVal">16.00×</strong></div>
+    <input id="flDcg" type="range" min="1" max="16" step="0.25" value="16">
+  </div>
+  <div class="fl-slider">
+    <div class="fl-slider-h">
+      <span>LOFIC 底限</span>
+      <div class="fl-lofic-r">
+        <button id="flLoficToggle" class="fl-mini-btn">原厂</button>
+        <strong class="mono" id="flLoficVal">1.40×</strong>
+      </div>
+    </div>
+    <input id="flLofic" type="range" min="1" max="4" step="0.05" value="1.4">
+  </div>
+</div>
+
+<!-- Full WebUI / Controller App -->
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <div>
+        <div class="eyebrow">PANDORA / POPSICLE · STX9500U · V2.2</div>
+        <h1>17P / PM DCG 实时控</h1>
+      </div>
+    </div>
+    <button id="refreshAll" class="icon-btn" aria-label="刷新状态" title="刷新状态">↻</button>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Floating Overlay Launcher (works in BOTH KSU WebUI & Standalone APK) -->
+  <section class="card overlay-cta">
+    <div>
+      <h2>苹果圆角悬浮窗</h2>
+      <p id="overlayStatusText" class="sub">可在相机 / MotionCam 界面上方拖拽并实时调 DCG 比率</p>
+    </div>
+    <button id="openOverlayBtn" class="btn primary-sm">开启悬浮窗</button>
+  </section>
+
+  <!-- Hero Status Card -->
+  <section class="card hero">
+    <div class="hero-top">
+      <div>
+        <div class="label-xs">主摄 STX9500U 当前策略</div>
+        <div class="hero-title" id="heroModeTitle">读取中…</div>
+      </div>
+      <span id="mountPill" class="pill">检测中</span>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <span class="m-k">DCG 比率</span>
+        <strong class="m-v mono" id="heroDcg">—</strong>
+      </div>
+      <div class="metric">
+        <span class="m-k">LOFIC 底限</span>
+        <strong class="m-v mono" id="heroLofic">—</strong>
+      </div>
+      <div class="metric">
+        <span class="m-k">驱动挂载</span>
+        <strong class="m-v" id="heroMount">—</strong>
+      </div>
+    </div>
+    <p id="heroNote" class="subnote">零重启逐帧生效：拖动滑块后约 16–33 ms 写入驱动，无需重开相机。</p>
+  </section>
+
+  <!-- Real-Time DCG Ratio Card -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>DCG 比率实时调节</h2>
+        <p class="sub">覆盖全部 10 档 DCG / LOFIC 模式（M3/4/11/12/14/17/18/26/27/29）</p>
+      </div>
+      <span id="dcgStatePill" class="pill subtle">手动锁比</span>
+    </div>
+
+    <div class="segment" role="group" aria-label="DCG 模式">
+      <button id="modeFixed" class="seg-btn" data-mode="fixed" aria-pressed="true">
+        <span class="seg-title">手动锁比率</span>
+        <span class="seg-desc">强锁目标比率 · 无视白天 8× 回落</span>
+      </button>
+      <button id="modeAuto" class="seg-btn" data-mode="auto" aria-pressed="false">
+        <span class="seg-title">原厂动态 (Auto)</span>
+        <span class="seg-desc">100% 透传小米 AEC 动态曲线</span>
+      </button>
+    </div>
+
+    <div class="slider-card" id="dcgSliderBox">
+      <div class="slider-head">
+        <span>目标 DCG 比率（保留各档 HCG 硬件防呆上限）</span>
+        <output class="mono" id="dcgVal">16.00×</output>
+      </div>
+      <input id="dcgSlider" type="range" min="1" max="16" step="0.25" value="16">
+      <div class="chip-row">
+        <button class="chip" data-dcg="1">1×</button>
+        <button class="chip" data-dcg="2">2×</button>
+        <button class="chip" data-dcg="4">4×</button>
+        <button class="chip" data-dcg="8">8×</button>
+        <button class="chip" data-dcg="12">12×</button>
+        <button class="chip" data-dcg="16">16×</button>
+      </div>
+    </div>
+
+    <!-- Live Per-Mode Real Ceiling Estimator -->
+    <div class="ceiling-grid">
+      <div class="ceiling-item">
+        <span class="c-k">M12/18/27 · M3/11/17 (255×)</span>
+        <strong class="c-v mono" id="ceil255">满血至 ISO 797</strong>
+      </div>
+      <div class="ceiling-item">
+        <span class="c-k">M4 (4:3 LOFIC) · M26 (96×)</span>
+        <strong class="c-v mono" id="ceil96">满血至 ISO 300</strong>
+      </div>
+      <div class="ceiling-item">
+        <span class="c-k">M14/M29 ISZ (63.75×)</span>
+        <strong class="c-v mono" id="ceil64">满血至 ISO 199</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real-Time LOFIC Floor Card -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>LOFIC 最低模拟增益底限</h2>
+        <p class="sub">仅影响 M4/M12/M18/M27 高光通道 · 原厂默认钳在 1.40×</p>
+      </div>
+      <span id="loficPill" class="pill subtle">原厂 1.40×</span>
+    </div>
+
+    <div class="segment" role="group" aria-label="LOFIC 底限模式">
+      <button id="loficStock" class="seg-btn" data-lmode="stock" aria-pressed="true">
+        <span class="seg-title">原厂默认 (1.40×)</span>
+        <span class="seg-desc">完全保持 Q7=0xB3 原始钳位</span>
+      </button>
+      <button id="loficCustom" class="seg-btn" data-lmode="custom" aria-pressed="false">
+        <span class="seg-title">自定义底限</span>
+        <span class="seg-desc">可下探 1.00× 或拉高对比高光余量</span>
+      </button>
+    </div>
+
+    <div class="slider-card" id="loficSliderBox">
+      <div class="slider-head">
+        <span>LOFIC 通道最低模拟增益</span>
+        <output class="mono" id="loficVal">1.40×</output>
+      </div>
+      <input id="loficSlider" type="range" min="1" max="4" step="0.05" value="1.4">
+      <div class="chip-row">
+        <button class="chip" data-lofic="1">1.00× 解锁</button>
+        <button class="chip" data-lofic="1.4">1.40× 原厂</button>
+        <button class="chip" data-lofic="2">2.00×</button>
+        <button class="chip" data-lofic="4">4.00×</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Module Mount Switch & Live Diagnostics (visible in BOTH KSU WebUI & Standalone APK!) -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>内核挂载开关与实时诊断</h2>
+        <p class="sub">自动识别 17 Pro / 17 Pro Max 主摄并复刻原厂 SELinux 标签（零刷分区）</p>
+      </div>
+    </div>
+    <div class="quick-row">
+      <button id="btnMountOn" class="btn primary-fill">启用实时挂载 (On)</button>
+      <button id="btnMountOff" class="btn danger-ghost">原厂还原 (Off)</button>
+    </div>
+    <details class="diag-box" id="diagBox">
+      <summary>展开模块诊断（PID 1 / Provider / 开机日志）</summary>
+      <pre id="diagOut" class="diag-pre">点击右上角刷新或启用后查看实时诊断输出…</pre>
+    </details>
+  </section>
+
+  <footer class="foot">OpenCamSilicon · Xiaomi 17 Pro / Pro Max (STX9500U) Real-Time DCG v2.2</footer>
+</div>
+<script src="app.js?v=200"></script>
+</body>
+</html>

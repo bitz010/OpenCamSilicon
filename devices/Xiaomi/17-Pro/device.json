@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "brand": "Xiaomi",
+  "model": "17 Pro",
+  "codename": "pandora",
+  "socVendor": "Qualcomm",
+  "soc": "SM8850",
+  "halStack": "Qualcomm CamX v6 (884 B SensorDriverData / 472 B ResolutionData) + Xiaomi CHI / libmiaec.so",
+  "firmwareVersion": "HyperOS OS4.0.10.0.XBLCNXM (OTA top-level Android 17 / SDK 37; /odm partition reports Android 16 / SDK 36)",
+  "verificationStatus": "offline_candidate",
+  "testEnvironment": {
+    "androidVersion": "17 (OTA metadata) / 16 (/odm partition)",
+    "kernelVersion": "Offline OTA extraction (no live device attached)",
+    "rootMethod": "KernelSU / APatch fail-closed bind-mount (offline packaged)",
+    "probeTool": "Offline CamX v6 parser + llvm-objdump + Unicorn ARM64 emulation (5,858 checks) + Playwright UI regression"
+  },
+  "cameras": [
+    {
+      "cameraId": "wide",
+      "facing": "back",
+      "role": "main",
+      "sensorModel": "SmartSens STX9500U (Light Fusion 950L; dual-vendor pandora_ofilm_stx9500u_wide_i & pandora_sunny_stx9500u_wide_ii)",
+      "chipId": "0xB77D (reg 0x3107)",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY (RAW10 / RAW12 / RAW14 dual-stream)",
+      "stockMaxFps": 480.9,
+      "retailSpecMaxFps": 60,
+      "notes": "39 modes per vendor (1,636 init writes, ISO100Gain=2.0x -> 1x=ISO 50). Four 14+12 LOFIC+DCG modes (M4/M12/M18/M27), six pure 14-bit DCG modes (M3/M11/M14/M17/M26/M29, incl. ISZ M14/M29), one standalone RAW12 LOFIC calibration mode (M38), 8K30 (M34), 4K120 (M35), 1080p240 (M36), and 720p480 (M37). Both vendor .so libraries share 100% identical .text math/branch offsets."
+    },
+    {
+      "cameraId": "tele",
+      "facing": "back",
+      "role": "telephoto",
+      "sensorModel": "Samsung S5KJN5 (dual-vendor pandora_ofilm_s5kjn5_tele_ii & pandora_sunny_s5kjn5_tele_i)",
+      "chipId": "0x38E5 (reg 0x0000)",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY (RAW10 / RAW12 DSG)",
+      "stockMaxFps": 240.58,
+      "retailSpecMaxFps": 60,
+      "notes": "15 modes per vendor (ISO100Gain=4.0x -> 1x=ISO 25). Includes 50MP 15.13fps (M0/M4/M11), three ISZ modes (M2/M6/M9 with 0x0B30=0x0102/0106/0109), DSG RAW12 mode M7 (AG 1-20x = ISO 25-500), LBMF dual-exposure (M3/M10), 4K60 (M12), and 1080p120/240 (M13/M14)."
+    },
+    {
+      "cameraId": "ultra",
+      "facing": "back",
+      "role": "ultrawide",
+      "sensorModel": "OmniVision OV50M (pandora_sunny_ov50m_ultra_i)",
+      "chipId": "0x504D (reg 0x300B)",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "4-lane D-PHY (RAW10 / RAW14)",
+      "stockMaxFps": 120,
+      "retailSpecMaxFps": 60,
+      "notes": "12 modes (ISO100Gain=2.0x). Includes 50MP 12fps (M0), 2880x2160 ISZ (M9), 4096x2560@30 RAW14 dual-gain M3 (fixed 2.5x ratio: LCG 1-6.375x ISO 50-318.75, HCG 1.25-15.9375x ISO 62.5-796.875), 4K60 (M5/M6), and 1080p120 (M7)."
+    },
+    {
+      "cameraId": "front",
+      "facing": "front",
+      "role": "front",
+      "sensorModel": "OmniVision OV50M (pandora_sunny_ov50m_front_i)",
+      "chipId": "0x504D (reg 0x300B)",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "4-lane D-PHY (RAW10 / RAW14)",
+      "stockMaxFps": 120,
+      "retailSpecMaxFps": 60,
+      "notes": "8 modes (ISO100Gain=2.0x). Includes 50MP 11.5fps (M0), 4096x2304@30 RAW14 dual-gain M3 (fixed 2.5x ratio), 4096x2304@60 (M5), and 1080p120 (M6)."
+    }
+  ]
+}

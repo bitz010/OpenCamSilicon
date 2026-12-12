@@ -22,7 +22,7 @@
 
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
-| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8650` / `SM8550` / `MT6985`）+ 手机四大 CMOS 跨代总表：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗 + [IMX989](hardware-database/Sony/IMX989/README.md)）、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)）、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)**（47 颗型号，含双曝光/DCG 及离线 LOFIC 定位蓝图）与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)**（20 颗型号，含 2 亿 `HP3SP`/`HPE`、`GN8` iDCG 与长焦 `3K1`/`3M5SX`） |
+| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8650` / `SM8550` / `MT6985`）+ 手机四大 CMOS 跨代总表：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗 + [IMX989](hardware-database/Sony/IMX989/README.md)）、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)）、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)**（47 颗型号 + [STX9500U 三路 DCG+LOFIC](hardware-database/SmartSens/STX9500U/README.md)）与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)**（20 颗型号，含 2 亿 `HP3SP`/`HPE`、`GN8` iDCG 与长焦 `3K1`/`3M5SX`） |
 | **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md` 与**必填 `thought-chain.md`（逆向思维链日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–11 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
@@ -32,6 +32,7 @@
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **专题实验复核文档** | Camera2 50MP 副摄机制分析、DCG 暗部噪声复核报告、低 ISO 相位对焦光学复核记录 |
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）与进度日志 |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
+| **[09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)** | **高通 SM8850 旗舰案例 #4（Xiaomi 17 Pro / Pro Max）** | 思特威 STX9500U 481 B 零重启逐帧 ARM64 代码空洞（`1×–16×` DCG + `1×–4×` LOFIC 底限）、原生 C 控制器 + WebUI + 苹果圆角悬浮窗源码、双机超清模式图谱与 17 Pro Max 真机 MotionCam 实拍验证 |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **两套 v7.2 自动化逆向 Codex Skills + 回归测试** | `android-cam-unlock-standalone`（零知识库独立版）与 `android-cam-unlock-kb`（联动本知识库版）+ 30 项自动回归测试套件 |
 
 ---
@@ -78,6 +79,8 @@
 - **高通 SM8850 完整蓝本（案例 #2）**：[10 · OnePlus Pad 3 Pro 高通 CamX v6 与思特威双摄全解锁超频](01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **高通 SM8850 LOFIC 旗舰蓝本（案例 #3）**：[11 · Xiaomi 17 Ultra OV50X 14+12 60fps LOFIC+DCG16 与全镜头解锁](01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md)
 - **社区实机硬件库（PR #1 · `live_verified`）**：**Redmi K70 Pro（高通 SM8650 · OVX8000 / OV50D40 / OV13B10 / OV16A1Q）** — [device.json](devices/Redmi/K70-Pro/device.json) · [capabilities.json](devices/Redmi/K70-Pro/capabilities.json) · [thought-chain.md](devices/Redmi/K70-Pro/thought-chain.md) · [SM8650 平台笔记](hardware-database/Qualcomm/SM8650/README.md)
+- **离线 OTA 逆向候选（`offline_candidate`）**：**Xiaomi 17 Pro（`pandora` · 高通 SM8850 · 思特威 STX9500U 实时 DCG/LOFIC）** — [device.json](devices/Xiaomi/17-Pro/device.json) · [capabilities.json](devices/Xiaomi/17-Pro/capabilities.json) · [中文思维链](devices/Xiaomi/17-Pro/thought-chain.zh-CN.md) · [STX9500U 寄存器档案](hardware-database/SmartSens/STX9500U/README.md)
+- **实时 DCG16 首测实证（`offline_candidate`）**：**Xiaomi 17 Pro Max（`popsicle` · 高通 SM8850 · STX9500U 零重启滑块实拍验证）** — [案例 #4 源码与图谱](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md) · [device.json](devices/Xiaomi/17-Pro-Max/device.json) · [中文思维链](devices/Xiaomi/17-Pro-Max/thought-chain.zh-CN.md)
 
 ---
 

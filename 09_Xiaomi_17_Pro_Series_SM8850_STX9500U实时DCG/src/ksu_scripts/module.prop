@@ -1,0 +1,6 @@
+id=pandora_stx9500u_dcg16_lock
+name=Xiaomi 17 Pro / Pro Max STX9500U Real-Time DCG Control
+version=v2.2.0
+versionCode=220
+author=OpenCamSilicon
+description=Unified reversible bind-mount for Xiaomi 17 Pro (pandora) & 17 Pro Max (popsicle) STX9500U with real-time DCG ratio (Auto/1x-16x) & LOFIC floor (Stock 1.4x/1x-4x) + KSU WebUI + Apple-rounded floating overlay APK.

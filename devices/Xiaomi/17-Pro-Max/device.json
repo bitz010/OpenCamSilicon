@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "brand": "Xiaomi",
+  "model": "17 Pro Max",
+  "codename": "popsicle",
+  "socVendor": "Qualcomm",
+  "soc": "SM8850",
+  "halStack": "Qualcomm CamX v6 (884 B SensorDriverData / 472 B ResolutionData) + Xiaomi CHI / AISP",
+  "firmwareVersion": "HyperOS OS4 (popsicle stock main-camera binaries & aispsensormodesettings.json)",
+  "verificationStatus": "offline_candidate",
+  "testEnvironment": {
+    "androidVersion": "16 / 17 (HyperOS OS4)",
+    "kernelVersion": "SM8850 Android GKI (live MotionCam MCRAW DCG16 slider verified; full on/off reversible audit pending)",
+    "rootMethod": "KernelSU / APatch reversible staged bind-mount (v2.2)",
+    "probeTool": "CamX v6 parser + llvm-objdump + Unicorn ARM64 emulation (5,858 checks on popsicle) + live MotionCam Pro 4096x3072@29.89fps MCRAW"
+  },
+  "cameras": [
+    {
+      "cameraId": "wide",
+      "facing": "back",
+      "role": "main",
+      "sensorModel": "SmartSens STX9500U (Light Fusion 950L; dual-vendor popsicle_ofilm_stx9500u_wide_i & popsicle_semco_stx9500u_wide_ii)",
+      "chipId": "0xB77D (reg 0x3107)",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "3-trio C-PHY (RAW10 / RAW12 / RAW14 dual-stream)",
+      "stockMaxFps": 480.92,
+      "retailSpecMaxFps": 60,
+      "notes": "PhysicalId 1 (RGGB/GBRG). All 39 modes (M00-M38) across Ofilm & SEMCO sensormodules have 0 diffs vs Xiaomi 17 Pro (pandora), and driver .so .text has 0 non-string math/branch diffs. Live tested in MotionCam Pro (4096x3072@29.89fps MCRAW, ISO 50 1/30s) with v2.2 Apple-rounded floating overlay: sliding DCG 1.00x <-> 16.00x zero-restart drops below-SNR-1 from 34-35% to 5-7% on the next frame."
+    },
+    {
+      "cameraId": "ultra",
+      "facing": "back",
+      "role": "ultrawide",
+      "sensorModel": "Ultrawide (PhysicalId 3, RGGB/GBRG; sensormodule.bin pending)",
+      "chipId": "pending_bin",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "pending_bin",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 60,
+      "notes": "From aispsensormodesettings.json: M0=50MP (8192x6144), M1/M4=12.5MP binning (4096x3072 / 4096x2304), maxTotalGain 256x (SE/SN 512x). Exact sensormodule.bin not yet uploaded."
+    },
+    {
+      "cameraId": "ultra_tele",
+      "facing": "back",
+      "role": "telephoto",
+      "sensorModel": "5x Periscope Ultra Telephoto (PhysicalId 5, BGGR/GRBG; PhysicalId 2 marked no use; sensormodule.bin pending)",
+      "chipId": "pending_bin",
+      "nativeResolution": "8192x6144",
+      "csiPhy": "pending_bin",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 60,
+      "notes": "From aispsensormodesettings.json: M1/M8 binning, M2/M9 ISZ Quad 12.5MP, M4/M11 50MP (8192x6144 / 8192x4608), M3/M10 LBMF dual-exp, maxTotalGain 256x (SE/SN 296x). Exact sensormodule.bin not yet uploaded."
+    },
+    {
+      "cameraId": "front",
+      "facing": "front",
+      "role": "front",
+      "sensorModel": "Front Camera (PhysicalId 17, RGGB; sensormodule.bin pending)",
+      "chipId": "pending_bin",
+      "nativeResolution": "4096x3072",
+      "csiPhy": "pending_bin",
+      "stockMaxFps": 30,
+      "retailSpecMaxFps": 30,
+      "notes": "From aispsensormodesettings.json: M1/M2 binning (4096x3072 / 4096x2304), maxTotalGain 256x. Exact sensormodule.bin not yet uploaded."
+    }
+  ]
+}
