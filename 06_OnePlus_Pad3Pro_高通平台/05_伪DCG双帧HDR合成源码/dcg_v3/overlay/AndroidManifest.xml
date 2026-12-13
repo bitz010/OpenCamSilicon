@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dcg.control" android:versionCode="1" android:versionName="3.0-dev">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28" />
+ <uses-permission android:name="android.permission.INTERNET" />
+ <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+ <application android:label="DCG 悬浮控制" android:debuggable="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <activity android:name=".ControlActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+  <service android:name=".RatioService" android:exported="false" />
+ </application>
+</manifest>

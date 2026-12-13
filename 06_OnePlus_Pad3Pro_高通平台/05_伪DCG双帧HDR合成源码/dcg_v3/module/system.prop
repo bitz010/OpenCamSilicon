@@ -1,0 +1,3 @@
+# Expose the firmware's additional RAW sizes; this does not create sensor modes
+# or guarantee a higher capture rate. Verified on the SHA-pinned OPD2513 vendor.
+persist.vendor.camera.maxRAWSizes=55

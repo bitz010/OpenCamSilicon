@@ -1,0 +1,130 @@
+{
+  "html": {
+    "rows": 161,
+    "cells": 2254,
+    "valueChecks": 9609,
+    "exactTextChecks": 2254,
+    "glyphRects": 9901,
+    "hits": [],
+    "fullSelectorGeometry": {
+      "wide_a:v0": {
+        "width": 2160,
+        "height": 5625,
+        "bodyWidth": 2160,
+        "boxes": 423,
+        "glyphRects": 1575,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "wide_a:v1": {
+        "width": 2160,
+        "height": 5523,
+        "bodyWidth": 2160,
+        "boxes": 409,
+        "glyphRects": 1535,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "wide_b:v0": {
+        "width": 2160,
+        "height": 5625,
+        "bodyWidth": 2160,
+        "boxes": 423,
+        "glyphRects": 1575,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "wide_b:v1": {
+        "width": 2160,
+        "height": 5523,
+        "bodyWidth": 2160,
+        "boxes": 409,
+        "glyphRects": 1535,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "tele_a:v0": {
+        "width": 2160,
+        "height": 4322,
+        "bodyWidth": 2160,
+        "boxes": 297,
+        "glyphRects": 1094,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "tele_b:v0": {
+        "width": 2160,
+        "height": 4322,
+        "bodyWidth": 2160,
+        "boxes": 297,
+        "glyphRects": 1094,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "ultra_a:v0": {
+        "width": 2160,
+        "height": 3497,
+        "bodyWidth": 2160,
+        "boxes": 185,
+        "glyphRects": 761,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "front_a:v0": {
+        "width": 2160,
+        "height": 3395,
+        "bodyWidth": 2160,
+        "boxes": 171,
+        "glyphRects": 732,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      }
+    },
+    "mobileViewport": 390,
+    "interactive": "lens, module, selector, capability, live search, index jump and mobile table scroll passed"
+  },
+  "png": {
+    "dimensions": [
+      2160,
+      21395
+    ],
+    "rows": 117,
+    "cells": 1638,
+    "valueChecks": 6995,
+    "exactTextChecks": 1638,
+    "layout": {
+      "width": 2160,
+      "height": 21395,
+      "bodyWidth": 2160,
+      "boxes": 1756,
+      "glyphRects": 5740,
+      "overlapChecks": 0,
+      "hitCount": 0,
+      "hits": []
+    },
+    "domSha256": "a4c833e97d63f24c3a74be4d2179dc6489aa94b93ae2a3360c03a03d7814f634",
+    "pixelsSha256": "47485f3314675bd7057cc9451da8ec2717705c01aaead13554e986d7c43daa4a",
+    "secondPixelsSha256": "47485f3314675bd7057cc9451da8ec2717705c01aaead13554e986d7c43daa4a",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "externalRequests": 0,
+  "chrome": "158.0.8127.109",
+  "identicalDisplayedRows": {
+    "wide_a/wide_b:v1": 26,
+    "tele_a/tele_b:v0": 18
+  },
+  "firmware": {
+    "manifestEntries": 1834,
+    "filesIncludingManifest": 1835,
+    "exactPrePostSHA256": true
+  }
+}

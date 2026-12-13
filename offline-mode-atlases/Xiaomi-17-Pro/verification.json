@@ -1,0 +1,24 @@
+{
+  "device": "Xiaomi 17 Pro (pandora)",
+  "atlasStandard": "legacy_pre_v2",
+  "scope": "all_4_lenses_offline_table",
+  "externalRequests": 0,
+  "outputs": {
+    "Xiaomi17Pro_全镜头模式表.html": {
+      "bytes": 360684,
+      "sha256": "2f5b99b07d9128156eb76fba8b3f5862aac9c8831993f7c5714f6c1f9f8c2095"
+    },
+    "Xiaomi17Pro_传感器模式介绍图.png": {
+      "bytes": 1992103,
+      "sha256": "0bc16c3f2578f69e8b12a99baf2a951590ddf0328ff91e4e68fd6a69b242e8aa",
+      "dimensions": [
+        2160,
+        4778
+      ]
+    },
+    "Xiaomi17Pro_离线取证报告.md": {
+      "bytes": 17053,
+      "sha256": "e76e35bddd8fd7086f997272592267064aa114e0b9572498b8ccb797d1ce8489"
+    }
+  }
+}

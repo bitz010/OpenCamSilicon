@@ -17,12 +17,14 @@ Enforces:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import posixpath
 import re
+import struct
 from urllib.parse import unquote
 
 
@@ -49,7 +51,7 @@ THOUGHT_CHAIN_PILLARS = [
 ]
 
 PROGRESS_LOG_PILLARS = [
-    ("Completed / 已完成", re.compile(r"(已完成|完成项|已实现|已验证|completed|done|implemented)", re.IGNORECASE)),
+    ("Completed / 已完成", re.compile(r"(已完成|(?<!未)完成项|已实现|已验证|(?<![A-Za-z])completed\b|(?<![A-Za-z])done\b|(?<![A-Za-z])implemented\b)", re.IGNORECASE)),
     ("Not Started / Uncompleted / 未完成", re.compile(r"(未完成|未开始|尚未开始|待办|待完成|暂未|remaining|not started|uncompleted|pending|todo|in progress)", re.IGNORECASE)),
 ]
 
@@ -381,6 +383,125 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         errors.append(f"{rel_dir}/capabilities.json: root must be a JSON object")
 
 
+def validate_offline_atlas_dir(atlas_dir: Path, errors: list[str]) -> None:
+    """Validate pure offline mode-atlas folders under offline-mode-atlases/<Brand-Model>/."""
+    rel_dir = atlas_dir.relative_to(REPO_ROOT).as_posix()
+    if not ASCII_DIR_RE.fullmatch(atlas_dir.name):
+        errors.append(f"{rel_dir}: directory name {atlas_dir.name!r} must use ASCII [A-Za-z0-9._-]+")
+
+    # Mandatory interactive HTML, 2160px PNG infographic, analysis report, progress.md, thought-chain.md
+    htmls = [p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".html" and p.stat().st_size > 0]
+    pngs = [p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png" and p.stat().st_size > 0]
+    reports = [
+        p for p in atlas_dir.iterdir()
+        if p.is_file() and p.suffix.lower() == ".md" and p.name not in {"progress.md", "thought-chain.md"} and p.stat().st_size > 200
+    ]
+    if not htmls:
+        errors.append(f"{rel_dir}: missing non-empty standalone HTML mode atlas")
+    if not pngs:
+        errors.append(f"{rel_dir}: missing non-empty PNG sensor mode infographic")
+    else:
+        for png_path in pngs:
+            hdr = png_path.read_bytes()[:24]
+            if len(hdr) < 24 or hdr[:8] != b"\x89PNG\r\n\x1a\n" or hdr[12:16] != b"IHDR":
+                errors.append(f"{rel_dir}/{png_path.name}: invalid PNG header")
+            else:
+                width, height = struct.unpack(">II", hdr[16:24])
+                if width != 2160 or height <= 0:
+                    errors.append(f"{rel_dir}/{png_path.name}: infographic PNG must be 2160px wide (got {width}x{height})")
+    if not reports:
+        errors.append(f"{rel_dir}: missing independent Markdown analysis report")
+
+    vpath = atlas_dir / "verification.json"
+    if not vpath.is_file() or vpath.stat().st_size == 0:
+        errors.append(f"{rel_dir}: missing or empty required file `verification.json`")
+    else:
+        try:
+            vdata = json.loads(vpath.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"{rel_dir}/verification.json: invalid JSON ({exc})")
+            vdata = None
+        if not isinstance(vdata, dict):
+            if vdata is not None:
+                errors.append(f"{rel_dir}/verification.json: root must be a JSON object")
+        else:
+            if "externalRequests" in vdata and vdata["externalRequests"] != 0:
+                errors.append(f"{rel_dir}/verification.json: externalRequests must be 0")
+            png_meta = vdata.get("png")
+            is_legacy = vdata.get("atlasStandard") == "legacy_pre_v2"
+            if isinstance(png_meta, dict):
+                if png_meta.get("exactSecondRender") is not True:
+                    errors.append(f"{rel_dir}/verification.json: png.exactSecondRender must be true")
+                layout = png_meta.get("layout")
+                if isinstance(layout, dict) and layout.get("hits"):
+                    errors.append(f"{rel_dir}/verification.json: png.layout.hits must be empty")
+                if not png_meta.get("pixelsSha256") and not png_meta.get("rgbSha256"):
+                    errors.append(f"{rel_dir}/verification.json: missing PNG pixel SHA-256 hash")
+            elif not is_legacy:
+                errors.append(f"{rel_dir}/verification.json: missing `png` render verification block")
+            outputs_meta = vdata.get("outputs")
+            if is_legacy and (not isinstance(outputs_meta, dict) or not outputs_meta):
+                errors.append(f"{rel_dir}/verification.json: legacy_pre_v2 entry must declare `outputs` SHA-256 manifest")
+            if outputs_meta is not None and not isinstance(outputs_meta, dict):
+                errors.append(f"{rel_dir}/verification.json: `outputs` must be a JSON object")
+            elif isinstance(outputs_meta, dict):
+                for fname, finfo in outputs_meta.items():
+                    if not isinstance(finfo, dict):
+                        errors.append(f"{rel_dir}/verification.json: outputs[{fname!r}] must be a JSON object")
+                        continue
+                    fp = atlas_dir / fname
+                    if not fp.is_file():
+                        errors.append(f"{rel_dir}/verification.json: listed output `{fname}` missing")
+                        continue
+                    bval = finfo.get("bytes")
+                    hval = finfo.get("sha256")
+                    if type(bval) is not int or bval <= 0:
+                        errors.append(f"{rel_dir}/verification.json: `{fname}` missing valid integer `bytes`")
+                    if not isinstance(hval, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", hval):
+                        errors.append(f"{rel_dir}/verification.json: `{fname}` missing valid 64-hex `sha256`")
+                    raw = fp.read_bytes()
+                    if type(bval) is int and len(raw) != bval:
+                        errors.append(f"{rel_dir}/verification.json: `{fname}` size mismatch ({len(raw)} != {bval})")
+                    if isinstance(hval, str) and len(hval) == 64 and hashlib.sha256(raw).hexdigest().lower() != hval.lower():
+                        errors.append(f"{rel_dir}/verification.json: `{fname}` sha256 mismatch")
+
+    for fname in ("progress.md", "thought-chain.md"):
+        fp = atlas_dir / fname
+        if not fp.is_file() or fp.stat().st_size == 0:
+            errors.append(f"{rel_dir}: missing or empty required file `{fname}`")
+
+    tc_path = atlas_dir / "thought-chain.md"
+    if tc_path.is_file():
+        tc_text = tc_path.read_text(encoding="utf-8", errors="replace")
+        if len(tc_text.strip()) < 400:
+            errors.append(f"{rel_dir}/thought-chain.md: too short (<400 chars)")
+        if PLACEHOLDER_RE.search(tc_text):
+            errors.append(f"{rel_dir}/thought-chain.md: contains unresolved placeholder/TODO text")
+        headings = re.findall(r"(?m)^#{1,4}\s+\S+", tc_text)
+        if len(headings) < 5:
+            errors.append(f"{rel_dir}/thought-chain.md: must contain at least 5 structured section headings (found {len(headings)})")
+        for label, pat in THOUGHT_CHAIN_PILLARS:
+            if not pat.search(tc_text):
+                errors.append(f"{rel_dir}/thought-chain.md: missing required reasoning section `{label}`")
+
+    prog_path = atlas_dir / "progress.md"
+    if prog_path.is_file():
+        prog_text = prog_path.read_text(encoding="utf-8", errors="replace")
+        if len(prog_text.strip()) < 200:
+            errors.append(f"{rel_dir}/progress.md: too short (<200 chars)")
+        if PROGRESS_PLACEHOLDER_RE.search(prog_text):
+            errors.append(f"{rel_dir}/progress.md: contains unresolved placeholder/TBD/FIXME text")
+        prog_headings = re.findall(r"(?m)^#{1,4}\s+\S+", prog_text)
+        if len(prog_headings) < 2:
+            errors.append(f"{rel_dir}/progress.md: must contain at least 2 headings separating completed vs uncompleted items (found {len(prog_headings)})")
+        prog_items = re.findall(r"(?m)^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?\S+|\d+\.\s+\S+|\|\s*[^-|][^|]*\|)", prog_text)
+        if len(prog_items) < 2:
+            errors.append(f"{rel_dir}/progress.md: must contain structured checklist/bullet/table items (found {len(prog_items)})")
+        for label, pat in PROGRESS_LOG_PILLARS:
+            if not pat.search(prog_text):
+                errors.append(f"{rel_dir}/progress.md: missing required section `{label}`")
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -417,7 +538,17 @@ def main() -> int:
     else:
         errors.append("Missing `devices/` directory")
 
-    print(f"[validate_hardware_db] soc_entries={soc_count} device_entries={dev_count} errors={len(errors)}")
+    atlas_count = 0
+    atlas_root = REPO_ROOT / "offline-mode-atlases"
+    if atlas_root.is_dir():
+        atlas_readme = atlas_root / "README.md"
+        if not atlas_readme.is_file() or atlas_readme.stat().st_size < 200:
+            errors.append("offline-mode-atlases/README.md: missing or too short")
+        for atlas_dir in sorted(p for p in atlas_root.iterdir() if p.is_dir()):
+            atlas_count += 1
+            validate_offline_atlas_dir(atlas_dir, errors)
+
+    print(f"[validate_hardware_db] soc_entries={soc_count} device_entries={dev_count} offline_atlases={atlas_count} errors={len(errors)}")
     for e in errors:
         print(f"  FAIL: {e}")
     return 0 if not errors else 1

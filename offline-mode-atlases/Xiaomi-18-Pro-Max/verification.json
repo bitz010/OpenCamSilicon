@@ -1,0 +1,36 @@
+{
+  "v0FamilyPairsIdenticalDisplayedRows": {
+    "wide_c/wide_d": 27,
+    "wide_a/wide_b": 27,
+    "tele_a/tele_b": 18,
+    "front_a/front_b": 9
+  },
+  "html": {
+    "rows": 281,
+    "cells": 3934,
+    "valueChecks": 9852,
+    "interactive": "tab, selector, capability, live search, index jump and mobile table scroll passed"
+  },
+  "png": {
+    "dimensions": [
+      2160,
+      13885
+    ],
+    "rows": 94,
+    "cells": 1316,
+    "valueChecks": 3231,
+    "layout": {
+      "width": 2160,
+      "height": 13885,
+      "bodyWidth": 2160,
+      "boxes": 1407,
+      "glyphRects": 3783,
+      "hits": []
+    },
+    "domSha256": "18c55f319c303a859d86e48e8be068ed4e8b31dc686b97fa4cab6ab0810c3961",
+    "pixelsSha256": "3982e5106b88a36d422aae3da4ab5078bc841ea6e92830f9ad57ee3c6243b9e0",
+    "exactSecondRender": true
+  },
+  "externalRequests": 0,
+  "manifestMatches": 167
+}

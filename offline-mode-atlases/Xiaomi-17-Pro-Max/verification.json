@@ -1,0 +1,17 @@
+{
+  "device": "Xiaomi 17 Pro Max (popsicle)",
+  "atlasStandard": "legacy_pre_v2",
+  "scope": "main_camera_only_pending_full_ota",
+  "externalRequests": 0,
+  "outputs": {
+    "Xiaomi17ProMax_模式表_Astra版.html": {
+      "bytes": 89431,
+      "sha256": "105514757607b6411e9135341c6b103f9e3b0d4e6d195df87700672d0512d746"
+    },
+    "Xiaomi17ProMax_传感器模式介绍图.png": {
+      "bytes": 2053629,
+      "sha256": "822a8e418bb0052e6426cd5e3f7d4af18f5f99581d582e2ba60b882f9e6d2db9",
+      "dimensions": [2160, 4942]
+    }
+  }
+}

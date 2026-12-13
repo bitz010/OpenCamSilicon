@@ -1,0 +1,2687 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>小米 17 Pro Max · 传感器档案 / Astra</title>
+<style>
+:root{--paper:#f2f5fb;--white:#fff;--ink:#151e37;--muted:#4e5c76;--line:#dbe3f0;--blue:#203fc9;--wash:#e9eeff;--night:#151e40;--ice:#c4d3ff;--mono:"Cascadia Mono",Consolas,"SFMono-Regular",monospace;--sans:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;--rad:18px}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 var(--sans)} button,input,select{font:inherit;color:inherit} button,select{cursor:pointer} button{touch-action:manipulation} [hidden]{display:none!important} a{color:inherit;text-decoration:none} a:hover{color:var(--blue)} :focus-visible{outline:3px solid #4260db;outline-offset:3px} code,kbd,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums} kbd{font-size:.78rem;border:1px solid var(--line);border-radius:4px;padding:0 .35em;color:var(--muted)} svg{display:block;flex:none} h1,h2,h3,p,dl,dd{margin:0} small{font-size:.8rem} .shell{width:min(1280px,calc(100% - 88px));margin-inline:auto} .skip{position:fixed;left:12px;top:10px;z-index:5;background:white;padding:8px 16px;transform:translateY(-150%)} .skip:focus{transform:translateY(0)} .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bar{background:var(--white);border-bottom:1px solid var(--line)} .bar-inner{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px} .brand{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:750;white-space:nowrap} .mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--blue);color:white} .navlinks{display:flex;align-items:center;flex-wrap:wrap;gap:22px;color:var(--muted);font-size:13px} .edition{font:11px var(--mono);letter-spacing:.14em;color:var(--blue);border:1px solid #c9d4fa;border-radius:4px;padding:6px 8px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);gap:clamp(22px,4vw,62px);padding-block:34px 30px;align-items:center} .eyebrow,.index{font:700 11px/1.3 var(--mono);letter-spacing:.14em;color:var(--blue)} .eyebrow{display:flex;gap:9px;align-items:center;margin-bottom:12px} .eyebrow:before{content:"";display:block;width:23px;height:2px;background:currentColor} h1{font-size:clamp(32px,4.65vw,69px);line-height:1.06;letter-spacing:-.065em;font-weight:800;text-wrap:balance} .title-sub{margin-top:11px;font-size:clamp(16px,1.65vw,23px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 11px;font-weight:680} .title-sub code{font-size:.85em;color:var(--blue)} .vendors{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:12px} .vendors span{display:flex;align-items:center;gap:6px;flex-wrap:wrap} .vendors code{color:var(--ink);font-size:11px;border:1px solid var(--line);padding:0 5px;border-radius:4px;background:white}
+.diff{margin-top:17px;padding:10px 12px 11px;border-left:3px solid var(--blue);border-radius:0 9px 9px 0;background:var(--wash);display:grid;gap:2px} .diff strong{font-size:14px;color:#233d9e} .diff p{font-size:12px;color:#36466f} .hardware{margin-top:13px;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:11px} .hardware dt,.hardware dd{display:inline} .hardware dd{margin-left:5px;color:var(--ink)}
+.map{padding:19px 21px 17px;background:var(--night);color:#f2f5ff;border-radius:var(--rad);box-shadow:0 12px 26px -17px #0f1b58b0;position:relative;overflow:hidden;isolation:isolate} .map:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(125deg,transparent 0 21px,#a4b7fd12 21px 22px);mask-image:linear-gradient(115deg,transparent 40%,black)} .map-head{display:flex;justify-content:space-between;align-items:start;gap:9px;margin-bottom:11px} .map-head h2{font-size:16px;line-height:1.3} .map-head p,.map-foot{color:var(--ice);font-size:11px} .map-head small{color:var(--ice);padding:3px 6px;border:1px solid #53659e;border-radius:4px;font:10px var(--mono);white-space:nowrap} .map-grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px} .map-grid button{display:grid;place-items:center;min-width:0;padding:0;height:34px;border:1px solid transparent;border-radius:5px;background:var(--tile,#2c3a65);color:var(--tile-ink,#eef3ff);font:700 11px var(--mono)} .map-grid button:hover,.map-grid button:focus-visible{border-color:#fff;color:white;background:#354881;outline-color:#e4ecff} .map-grid button.is-out{background:#202945;color:#adb9d2;border-color:#3a4665} .map-grid button[aria-current=true]{outline:2px solid #fff;outline-offset:1px;z-index:1} .map-foot{margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center} .map-foot span{white-space:nowrap;display:inline-flex;gap:4px;align-items:center} .map-foot i{background:var(--tile,#7384aa);display:block;border-radius:2px;width:7px;height:7px} .tone-lofic{--tile:#dfbffc;--tile-ink:#321548;--soft:#f3e8ff;--deep:#53267a} .tone-dcg{--tile:#9eafff;--tile-ink:#162564;--soft:#e8edff;--deep:#263f99} .tone-full{--tile:#f8d296;--tile-ink:#402900;--soft:#fff2dd;--deep:#754500} .tone-hfr{--tile:#9ddfd6;--tile-ink:#103c39;--soft:#e1f6f2;--deep:#155b54} .tone-isz{--tile:#d9e5ff;--tile-ink:#243b6d;--soft:#eaf1ff;--deep:#314e88} .tone-dual{--tile:#f5becd;--tile-ink:#512438;--soft:#fcecf1;--deep:#893754}
+section{scroll-margin-top:16px} .section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px} .section-head h2{font-size:clamp(23px,2.6vw,33px);line-height:1.2;letter-spacing:-.04em;margin-top:4px} .section-head p{margin-top:4px;color:var(--muted);font-size:13px} .surface{background:white;border:1px solid var(--line);border-radius:var(--rad)} .tools{padding:13px 15px 11px;display:grid;gap:9px;border-bottom:1px solid var(--line)} .toolbar{display:flex;gap:8px;align-items:stretch} .searchbox{display:flex;gap:8px;align-items:center;flex:1;min-width:0;padding:0 10px;border:1px solid #ccd7ea;border-radius:8px;color:var(--muted);background:#f9fbff;min-height:40px} .searchbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #dde5ff} .searchbox input{width:100%;min-width:0;border:0;outline:none;background:transparent;font-size:13px;color:var(--ink)} .searchbox input::placeholder{color:#586783} .control{background:white;border:1px solid #ccd7ea;border-radius:8px;padding:7px 10px;min-height:40px;font-size:13px} .export{display:inline-flex;gap:7px;align-items:center;justify-content:center;background:var(--blue);color:white;border-color:var(--blue);white-space:nowrap;font-weight:650} .export:hover{background:#1631ab} .export:disabled{background:#dbe3f4;border-color:#dbe3f4;color:#4e5c76;cursor:not-allowed} .chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .chip{display:inline-flex;align-items:center;gap:7px;min-height:35px;border-radius:7px;padding:4px 9px;background:white;border:1px solid var(--line);font-size:12px;font-weight:650} .chip:hover{border-color:#8496c1} .chip[aria-pressed=true]{background:var(--wash);border-color:#a9b8f8;color:#1d38ab} .chip b{font:11px var(--mono);color:var(--muted)} .chip[aria-pressed=true] b{color:inherit} .statusbar{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:12px;color:var(--muted)} #counter{color:var(--ink);font-weight:700} .statusbar .link-btn{border:0;background:none;color:var(--blue);font-weight:650;padding:2px 4px;font-size:12px}
+.mode-table{border-spacing:0;width:100%;table-layout:fixed;font-size:13px} .mode-table thead th{padding:8px 13px;text-align:left;background:#eef2fa;color:#45536e;font-size:11px;font-weight:750;border-bottom:1px solid var(--line)} .mode-table th:first-child{padding-left:15px} .mode-table col:nth-child(1){width:31%} .mode-table col:nth-child(2){width:15%} .mode-table col:nth-child(3){width:11%} .mode-table col:nth-child(4){width:18%} .mode-table col:nth-child(5){width:10%} .mode-table col:nth-child(6){width:15%} .mode-table tbody tr>td,.mode-table tbody tr>th{padding:7px 13px;border-bottom:1px solid #e6ebf4;text-align:left;vertical-align:middle} .mode-table tbody tr>th{padding-left:15px} .mode-table tbody:last-child tr:last-child> *{border-bottom:0} .row:hover,.row.is-open{background:#f5f7ff} .row{scroll-margin-top:14px} .mode-trigger{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:34px;background:none;border:0;text-align:left;padding:1px 0;font-size:13px;font-weight:650} .mode-trigger .arrow{color:var(--muted);transition:transform .15s} .mode-trigger[aria-expanded=true] .arrow{transform:rotate(180deg)} .mode-id{background:var(--soft,#e9eef7);color:var(--deep,#3e4e70);border-radius:5px;padding:4px 7px;font:700 12px var(--mono);white-space:nowrap} .iso{font-weight:750;color:var(--blue)} .muted{color:var(--muted)} .number{font-family:var(--mono);font-variant-numeric:tabular-nums} .subline{display:block;color:var(--muted);font-size:10px;font-family:var(--sans);line-height:1.35;margin-top:2px} .mode-table tbody tr.detail td{padding:0} .detail-grid{padding:15px;display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:9px 14px;background:#f8faff;border-bottom:1px solid var(--line)} .detail-box{min-width:0} .detail-box h3{font-size:12px;margin:0 0 5px;color:var(--muted)} .detail-box p{font-size:12px;margin:3px 0} .streamlist{list-style:none;margin:0;padding:0;display:grid;gap:4px} .streamlist li{display:flex;flex-wrap:wrap;gap:3px 6px;font-size:12px} .streamlist li span:first-child{color:var(--blue);font-weight:700} .reggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:4px} .reggrid div{min-width:0;border:1px solid #dfe6f6;border-radius:5px;background:white;padding:3px 5px;font:11px/1.4 var(--mono)} .reggrid dt{color:var(--muted)} .reggrid dd{font-weight:750;margin-top:1px} .detail-foot{grid-column:1/-1;display:flex;gap:3px 12px;flex-wrap:wrap;padding-top:7px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)} .empty{text-align:center;padding:33px 12px}.empty p{color:var(--muted);font-size:13px;margin:3px 0 9px}
+.reference{margin-top:34px} .reference-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px} .panel{padding:16px;min-width:0} .panel h3{font-size:16px;margin-bottom:10px} .gain-lanes{display:grid;gap:6px} .gain-lane{display:grid;grid-template-columns:62px minmax(0,1fr);gap:7px;align-items:start;padding:8px 9px;border-radius:7px;background:#f1f4fc} .gain-lane strong{color:var(--blue);font-size:12px} .gain-lane code,.source code{overflow-wrap:anywhere;font-size:12px} .otp{margin-top:9px;color:var(--muted);overflow-wrap:anywhere;font-size:12px} .core{border-collapse:collapse;width:100%;table-layout:fixed} .core td,.core th{border-bottom:1px solid var(--line);padding:6px 7px;vertical-align:top;text-align:left;font-size:12px;overflow-wrap:anywhere} .core tbody tr:last-child>*{border:0} .core th:first-child{width:32%} .core strong{color:var(--blue)} .core small{display:block;color:var(--muted);margin-top:2px;font-size:11px} .camera-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} .slot{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-bottom:8px;color:var(--blue)} .slot code{font-size:11px;font-weight:700} .no-bin{border:1px solid #dce4f3;background:#f0f3fa;border-radius:5px;padding:1px 5px;color:#495775;font-size:10px} .camera h3{margin-bottom:4px} .camera h3 small{display:block;color:var(--muted);font-weight:500;font-size:11px} .camera-meta{display:flex;flex-wrap:wrap;gap:0 12px;color:var(--muted);font-size:12px} .camera ul{margin:10px 0 8px;padding-left:17px;font-size:12px;color:#263653;overflow-wrap:anywhere} .camera li+li{margin-top:4px} .camera .note{font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:7px;overflow-wrap:anywhere} .source{margin:25px 0 28px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px} .source summary{cursor:pointer;font-weight:670;color:var(--ink)} .source p{margin:6px 0} .source article{margin:9px 0} .source article code{display:block} footer{padding:0 0 25px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:10px} footer a{color:var(--blue)}
+@media(max-width:1040px){.shell{width:calc(100% - 48px)}.map-grid{grid-template-columns:repeat(10,minmax(0,1fr))}.map-grid button{height:31px}.hero{gap:23px}.map{padding:15px}.mode-table col:nth-child(1){width:29%}.mode-table col:nth-child(4){width:20%}}
+@media(max-width:800px){.shell{width:calc(100% - 36px)}.hero{grid-template-columns:minmax(0,1fr);padding-block:25px 24px;gap:16px}.map-grid{grid-template-columns:repeat(13,minmax(0,1fr))}.map-grid button{height:33px}.detail-grid{grid-template-columns:1fr 1fr}.detail-box:last-of-type{grid-column:1/-1}.camera-grid{grid-template-columns:1fr}.camera h3 small{display:inline;margin-left:7px}.reference-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.bar-inner{min-height:52px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 7px;padding-top:8px}.navlinks{display:flex;grid-column:1/-1;grid-row:2;gap:8px 18px;font-size:12px}.navlinks a{display:flex;align-items:center;min-height:34px}.edition{justify-self:end}.shell{width:calc(100% - 28px)}.map-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.map-grid button{height:32px}.map{padding:13px}.map-foot{margin-top:8px}.title-sub{margin-top:8px}.vendors{margin-top:6px}.diff{margin-top:11px}.eyebrow{margin-bottom:8px}.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.toolbar .control{min-width:0;width:100%;font-size:12px;padding-inline:6px}.export{gap:5px}.export svg{width:14px}.searchbox{grid-column:1/-1}.searchbox kbd{display:none}.tools{padding:9px;gap:7px;grid-template-columns:minmax(0,1fr)}.chip{padding:4px 7px;min-height:36px}.statusbar .hint{display:none}.mode-table,.mode-table tbody{display:block}.mode-table colgroup{display:none}.mode-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.mode-table .row{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:5px 10px 8px;border-bottom:1px solid var(--line)}.mode-table tbody tr.row> :is(th,td){display:block;padding:0;border:0;overflow-wrap:anywhere}.mode-table .row th{grid-column:1/-1}.mode-table .row td::before{content:attr(data-label);display:block;color:var(--muted);font:10px/1.3 var(--sans)}.mode-table .row td:last-child{grid-column:1/-1}.subline{display:inline;margin-left:3px}.mode-table .detail:not([hidden]),.mode-table .detail td{display:block}.detail-grid{padding:10px;gap:8px;grid-template-columns:1fr}.detail-box:last-of-type{grid-column:auto}.mode-table tbody:last-child .row:last-of-type,.mode-table tbody:last-child:not(:has(.detail:not([hidden]))) .row:nth-last-child(2){border-bottom:0}.panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#modes">跳到模式表</a>
+<header class="bar"><div class="shell bar-inner">
+<a class="brand" href="#top"><span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/></svg></span>传感器档案</a>
+<nav class="navlinks" aria-label="页面目录"><a href="#modes">主摄模式</a><a href="#registers">寄存器速查</a><a href="#cameras">副摄槽位</a></nav>
+<span class="edition">ASTRA / OFFLINE</span>
+</div></header>
+<main class="shell">
+<div class="hero">
+<div><div class="eyebrow" id="eyebrow"></div><h1>小米 17 Pro Max</h1><p class="title-sub" id="sensor"></p><div class="vendors" id="vendors"></div><div class="diff" id="diff"></div><dl class="hardware" id="hardware"></dl></div>
+<aside class="map" aria-labelledby="map-title"><div class="map-head"><div><h2 id="map-title">主摄模式索引</h2><p>点选编号，直达该档参数</p></div><small id="map-range"></small></div><div class="map-grid" id="map-grid"></div><div class="map-foot" id="legend" aria-label="模式索引图例"></div></aside>
+</div>
+<section id="modes" aria-labelledby="modes-title">
+<div class="section-head"><div><span class="index">01 / MODES</span><h2 id="modes-title">主摄模式表</h2><p>逐档查看输出与读出时序；展开查看流尺寸、AISP 用途及寄存器原值。</p></div></div>
+<div class="surface">
+<div class="tools">
+<div class="toolbar"><label class="searchbox"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg><span class="sr">搜索主摄模式</span><input type="search" id="search" placeholder="搜 M27、4096×3072、0x3E1D、双曝光…" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label>
+<select class="control" id="sort" aria-label="排序"><option value="mode">按模式编号</option><option value="pixels">分辨率从高到低</option><option value="fps">帧率从高到低</option><option value="iso">DCG16 ISO 从高到低</option></select>
+<button class="control export" type="button" id="export"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>导出当前 CSV</button></div>
+<div class="chips" id="filters" role="group" aria-label="按主摄模式特征筛选"></div>
+<div class="statusbar"><span id="counter" role="status"></span><span class="hint">筛选可叠加 · 同时满足所有已选条件</span><button class="link-btn" type="button" id="reset" hidden>清除筛选</button></div>
+</div>
+<table class="mode-table" id="table" aria-label="小米 17 Pro Max 主摄模式"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th scope="col">模式 / 类型</th><th scope="col">分辨率</th><th scope="col">FPS</th><th scope="col">LLP / FLL</th><th scope="col">Binning</th><th scope="col">满血 DCG16 最高 ISO</th></tr></thead><tbody id="mode-rows"></tbody></table>
+<div id="empty" class="empty" hidden><strong>没有匹配的模式</strong><p>试试缩短关键词，或取消一个筛选条件。</p><button class="control" type="button" id="empty-reset">清除筛选</button></div>
+</div>
+</section>
+<section class="reference" id="registers" aria-labelledby="registers-title"><div class="section-head"><div><span class="index">02 / REGISTER REFERENCE</span><h2 id="registers-title">增益与 LOFIC 寄存器</h2><p>按通路查地址；每档的实值请回到模式表展开对应行。</p></div></div><div class="reference-grid"><article class="surface panel"><h3>三路独立增益</h3><div class="gain-lanes" id="gain"></div><p class="otp" id="otp"></p></article><article class="surface panel"><h3>LOFIC 核心控制群</h3><table class="core" aria-label="LOFIC 核心控制寄存器"><thead><tr><th scope="col">地址</th><th scope="col">LOFIC 取值 / 用途</th></tr></thead><tbody id="core"></tbody></table></article></div></section>
+<section class="reference" id="cameras" aria-labelledby="cameras-title"><div class="section-head"><div><span class="index">03 / AISP SLOTS</span><h2 id="cameras-title">副摄槽位</h2><p>仅列 <code>aispsensormodesettings.json</code> 提供的槽位；暂缺这三路的 <code>sensormodule.bin</code>，不填寄存器。</p></div></div><div id="camera-grid" class="camera-grid"></div></section>
+<details class="source"><summary>数据来源与模组文件</summary><div id="source"></div></details>
+<noscript><p>请开启浏览器的 JavaScript。所有数据已经内嵌，不需要联网。</p></noscript>
+<footer><span>小米 17 Pro Max · 传感器档案</span><a href="#top">返回顶部 ↑</a></footer>
+</main>
+<script type="application/json" id="sensor-data">{
+  "device": {
+    "name": "Xiaomi 17 Pro Max",
+    "codename": "popsicle",
+    "soc": "Qualcomm SM8850",
+    "mainSensor": "SmartSens STX9500U (光影猎人 950L)",
+    "chipId": "0xB77D (reg 0x3107)",
+    "i2c": "0x20 (8-bit) / 0x10 (7-bit)",
+    "mclkHz": 19200000,
+    "activeArray": [
+      8192,
+      6144
+    ],
+    "iso100Gain": 2.0,
+    "baseIso": 50,
+    "vendors": [
+      {
+        "name": "欧菲 Ofilm (wide_i)",
+        "bin": "com.qti.sensormodule.popsicle_ofilm_stx9500u_wide_i.bin",
+        "binSize": 5492704,
+        "so": "com.qti.sensor.popsicle_ofilm_stx9500u_wide_i.so",
+        "soSha256": "2c835e8d04485443f0c276bf7169ecef27b355c71d0b361ac04ed7ed854f5855"
+      },
+      {
+        "name": "三星电机 SEMCO (wide_ii)",
+        "bin": "com.qti.sensormodule.popsicle_semco_stx9500u_wide_ii.bin",
+        "binSize": 5493308,
+        "so": "com.qti.sensor.popsicle_semco_stx9500u_wide_ii.so",
+        "soSha256": "01669408839abd7bc498a085171c695b912b8f2ba8e87a994957994993a43aac"
+      }
+    ],
+    "vsPandoraSummary": "全 39 档（M00–M38）分辨率、帧率、LLP/FLL、流组合及逐条寄存器表与 Xiaomi 17 Pro (pandora) 0 差异；驱动 .so 算术/分支逻辑 0 差异。",
+    "gainRegisters": {
+      "HCG": "0x3E07[22:18] / 0x3E2C[17:16] / 0x3E08[15:8] / 0x3E09[7:0] (Q7: 0x0080=1.0x)",
+      "LCG": "0x3E81[22:18] / 0x3E90[17:16] / 0x3E82[15:8] / 0x3E83[7:0] (Q7: 0x0080=1.0x)",
+      "LOFIC": "0x3E11[22:18] / 0x3E3C[17:16] / 0x3E12[15:8] / 0x3E13[7:0] (Q7: 0x00B3..0x07F8 = 1.40x..15.9375x)",
+      "otpIntrinsic": "sensorCGRatio=10.0x (9.0-11.0x) · sensorLoficRatio=11.2x (10.08-12.32x)"
+    },
+    "loficCoreRegs": [
+      {
+        "reg": "0x3E1D",
+        "val": "0x1D",
+        "desc": "最干净三态控制位：普通 0x0F / 纯 DCG 0xFF / 5 档 LOFIC 0x1D"
+      },
+      {
+        "reg": "0x3E15",
+        "val": "0x40",
+        "desc": "DCG/LOFIC 共用标志位（普通模式 0x00）"
+      },
+      {
+        "reg": "0x3250",
+        "val": "0x7F",
+        "desc": "前端读出模式位（非 LOFIC 为 0x00，仅 720p480 M37=0xFF）"
+      },
+      {
+        "reg": "0x5013 / 0x5014",
+        "val": "0x83 / 0x30",
+        "desc": "片上管线开关（普通 01/00 · 纯 DCG 81/10 · LOFIC 83/30 · 双 RAW10 8F/50）"
+      },
+      {
+        "reg": "0x380B",
+        "val": "0x5B (M38=0x56)",
+        "desc": "输出流通道选择器（非 LOFIC 独立开关：59 单流 / 5D 双流 / 5B 14+12 / 56 单 RAW12）"
+      }
+    ]
+  },
+  "mainModes": [
+    {
+      "mode": 0,
+      "code": "M00",
+      "category": "50MP 全像素 RAW10",
+      "width": 8192,
+      "height": 6144,
+      "aspect": "8192:6144",
+      "fps": 25.01,
+      "llp": 846,
+      "fll": 6352,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 8192,
+          "height": 6144
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": true,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 1,
+      "code": "M01",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 768
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 0,
+          "label": "Binning 常规",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 2,
+      "code": "M02",
+      "category": "ISZ 光学裁切 RAW10",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 768
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 15,
+          "label": "ISZ 12.5MP",
+          "isISZ": true
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 3,
+      "code": "M03",
+      "category": "纯 14-bit DCG",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.03,
+      "llp": 496,
+      "fll": 9024,
+      "lineHz": 270967.7,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 768
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 384
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0xFF",
+        "0x3E15": "0x40",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x81",
+        "0x5014": "0x10",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 2,
+          "label": "DCG+Binning (纯14b)",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 4,
+      "code": "M04",
+      "category": "14+12 LOFIC+DCG",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.02,
+      "llp": 464,
+      "fll": 9648,
+      "lineHz": 289655.2,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2C",
+          "bits": 12,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 768
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 384
+        }
+      ],
+      "tags": {
+        "lofic": true,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 96.0,
+        "lcgMaxGain": 48.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 300.0,
+        "ratioAtIso797": 6.02
+      },
+      "keyRegs": {
+        "0x3E1D": "0x1D",
+        "0x3E15": "0x40",
+        "0x3250": "0x7F",
+        "0x380B": "0x5B",
+        "0x5013": "0x83",
+        "0x5014": "0x30",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 17,
+          "label": "DXGLofic (14+12)",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 5,
+      "code": "M05",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 5,
+          "label": "DOL2 双曝光",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 6,
+      "code": "M06",
+      "category": "双曝光 LBMF",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 768
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x5D",
+        "0x5013": "0x8F",
+        "0x5014": "0x50",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 10,
+          "label": "LBMF+Binning",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 7,
+      "code": "M07",
+      "category": "ISZ 双曝光 LBMF",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 25.05,
+      "llp": 808,
+      "fll": 6640,
+      "lineHz": 166336.6,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x5D",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 9,
+          "label": "LBMF+ISZ",
+          "isISZ": true
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 8,
+      "code": "M08",
+      "category": "50MP 全像素 RAW10",
+      "width": 8192,
+      "height": 6144,
+      "aspect": "8192:6144",
+      "fps": 25.01,
+      "llp": 846,
+      "fll": 6352,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 8192,
+          "height": 6144
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": true,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 4,
+          "label": "Quad 50MP",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 9,
+      "code": "M09",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 10,
+      "code": "M10",
+      "category": "ISZ 光学裁切 RAW10",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 11,
+      "code": "M11",
+      "category": "纯 14-bit DCG",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 30.03,
+      "llp": 496,
+      "fll": 9024,
+      "lineHz": 270967.7,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x02",
+          "bits": 14,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 640
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 320
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0xFF",
+        "0x3E15": "0x40",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x81",
+        "0x5014": "0x10",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 12,
+      "code": "M12",
+      "category": "14+12 LOFIC+DCG",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 30.08,
+      "llp": 538,
+      "fll": 8304,
+      "lineHz": 249814.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2C",
+          "bits": 12,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 640
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 320
+        }
+      ],
+      "tags": {
+        "lofic": true,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0x1D",
+        "0x3E15": "0x40",
+        "0x3250": "0x7F",
+        "0x380B": "0x5B",
+        "0x5013": "0x83",
+        "0x5014": "0x30",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 13,
+      "code": "M13",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 14,
+      "code": "M14",
+      "category": "ISZ 14-bit DCG",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 30.09,
+      "llp": 680,
+      "fll": 6568,
+      "lineHz": 197647.1,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 63.75,
+        "lcgMaxGain": 31.875,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 199.219,
+        "ratioAtIso797": 4.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0xFF",
+        "0x3E15": "0x40",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x81",
+        "0x5014": "0x10",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 15,
+      "code": "M15",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 576
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 0,
+          "label": "Binning 常规",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 16,
+      "code": "M16",
+      "category": "ISZ 光学裁切 RAW10",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 576
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 15,
+          "label": "ISZ 12.5MP",
+          "isISZ": true
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 17,
+      "code": "M17",
+      "category": "纯 14-bit DCG",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.03,
+      "llp": 496,
+      "fll": 9024,
+      "lineHz": 270967.7,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 576
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 288
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0xFF",
+        "0x3E15": "0x40",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x81",
+        "0x5014": "0x10",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 2,
+          "label": "DCG+Binning (纯14b)",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 18,
+      "code": "M18",
+      "category": "14+12 LOFIC+DCG",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.08,
+      "llp": 538,
+      "fll": 8304,
+      "lineHz": 249814.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2C",
+          "bits": 12,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 576
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 288
+        }
+      ],
+      "tags": {
+        "lofic": true,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0x1D",
+        "0x3E15": "0x40",
+        "0x3250": "0x7F",
+        "0x380B": "0x5B",
+        "0x5013": "0x83",
+        "0x5014": "0x30",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 17,
+          "label": "DXGLofic (14+12)",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 19,
+      "code": "M19",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 5,
+          "label": "DOL2 双曝光",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 20,
+      "code": "M20",
+      "category": "双曝光 LBMF",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 576
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x5D",
+        "0x5013": "0x8F",
+        "0x5014": "0x50",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 10,
+          "label": "LBMF+Binning",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 21,
+      "code": "M21",
+      "category": "ISZ 双曝光 LBMF",
+      "width": 4096,
+      "height": 2304,
+      "aspect": "4096:2304",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2304
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x5D",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 9,
+          "label": "LBMF+ISZ",
+          "isISZ": true
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 22,
+      "code": "M22",
+      "category": "50MP 全像素 RAW10",
+      "width": 8192,
+      "height": 4608,
+      "aspect": "8192:4608",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 8192,
+          "height": 4608
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": true,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [
+        {
+          "code": 4,
+          "label": "Quad 50MP",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 23,
+      "code": "M23",
+      "category": "4K60 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 60.11,
+      "llp": 680,
+      "fll": 3288,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 768
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 24,
+      "code": "M24",
+      "category": "4K60 Binning",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 60.0,
+      "llp": 680,
+      "fll": 3288,
+      "lineHz": 197280.0,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 37,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": null,
+        "0x3E15": null,
+        "0x3250": null,
+        "0x380B": "0x59",
+        "0x5013": null,
+        "0x5014": null,
+        "0x3E1B": null
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 25,
+      "code": "M25",
+      "category": "ISZ 光学裁切 RAW10",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 60.09,
+      "llp": 808,
+      "fll": 2768,
+      "lineHz": 166336.6,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 37,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": null,
+        "0x3E15": null,
+        "0x3250": null,
+        "0x380B": "0x59",
+        "0x5013": null,
+        "0x5014": null,
+        "0x3E1B": null
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 26,
+      "code": "M26",
+      "category": "纯 14-bit DCG",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 60.06,
+      "llp": 504,
+      "fll": 5328,
+      "lineHz": 320000.0,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 37,
+      "streams": [
+        {
+          "dt": "0x02",
+          "bits": 14,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 640
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 320
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 96.0,
+        "lcgMaxGain": 48.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 300.0,
+        "ratioAtIso797": 6.02
+      },
+      "keyRegs": {
+        "0x3E1D": null,
+        "0x3E15": null,
+        "0x3250": null,
+        "0x380B": "0x59",
+        "0x5013": null,
+        "0x5014": null,
+        "0x3E1B": null
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 27,
+      "code": "M27",
+      "category": "14+12 LOFIC+DCG",
+      "width": 3936,
+      "height": 2208,
+      "aspect": "3936:2208",
+      "fps": 60.04,
+      "llp": 464,
+      "fll": 7236,
+      "lineHz": 434482.8,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 3936,
+          "height": 2208
+        },
+        {
+          "dt": "0x2C",
+          "bits": 12,
+          "width": 3936,
+          "height": 2208
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 3936,
+          "height": 552
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1968,
+          "height": 276
+        }
+      ],
+      "tags": {
+        "lofic": true,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": true
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 255.0,
+        "lcgMaxGain": 128.0,
+        "lcgMinGain": 1.0,
+        "full16MaxIso": 796.875,
+        "ratioAtIso797": 16.0
+      },
+      "keyRegs": {
+        "0x3E1D": "0x1D",
+        "0x3E15": "0x40",
+        "0x3250": "0x7F",
+        "0x380B": "0x5B",
+        "0x5013": "0x83",
+        "0x5014": "0x30",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 28,
+      "code": "M28",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 29,
+      "code": "M29",
+      "category": "ISZ 14-bit DCG",
+      "width": 4096,
+      "height": 2560,
+      "aspect": "4096:2560",
+      "fps": 60.0,
+      "llp": 600,
+      "fll": 5600,
+      "lineHz": 336000.0,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 37,
+      "streams": [
+        {
+          "dt": "0x2D",
+          "bits": 14,
+          "width": 4096,
+          "height": 2560
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2048,
+          "height": 640
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": true,
+        "dcg14Only": true,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": 63.75,
+        "lcgMaxGain": 31.875,
+        "lcgMinGain": 2.5,
+        "full16MaxIso": 199.219,
+        "ratioAtIso797": 4.0
+      },
+      "keyRegs": {
+        "0x3E1D": null,
+        "0x3E15": null,
+        "0x3250": null,
+        "0x380B": "0x59",
+        "0x5013": null,
+        "0x5014": null,
+        "0x3E1B": null
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 30,
+      "code": "M30",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 0,
+          "label": "Binning 常规",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 31,
+      "code": "M31",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [
+        {
+          "code": 4,
+          "label": "Quad 50MP",
+          "isISZ": false
+        }
+      ],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 32,
+      "code": "M32",
+      "category": "ISZ 光学裁切 RAW10",
+      "width": 2880,
+      "height": 2160,
+      "aspect": "2880:2160",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 2880,
+          "height": 2160
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1440,
+          "height": 540
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": true,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 33,
+      "code": "M33",
+      "category": "普通 Binning",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.06,
+      "llp": 680,
+      "fll": 6576,
+      "lineHz": 197647.1,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1278,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": null,
+        "0x3250": "0x00",
+        "0x380B": null,
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 34,
+      "code": "M34",
+      "category": "8K30 RAW10",
+      "width": 7680,
+      "height": 4320,
+      "aspect": "7680:4320",
+      "fps": 30.09,
+      "llp": 846,
+      "fll": 5280,
+      "lineHz": 158865.2,
+      "hbin": 1,
+      "vbin": 1,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 7680,
+          "height": 4320
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 3840,
+          "height": 1080
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": true,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x77"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 35,
+      "code": "M35",
+      "category": "高帧率 120fps",
+      "width": 3840,
+      "height": 2160,
+      "aspect": "3840:2160",
+      "fps": 120.04,
+      "llp": 734,
+      "fll": 2288,
+      "lineHz": 274659.4,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 3840,
+          "height": 2160
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 3840,
+          "height": 540
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": true,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 36,
+      "code": "M36",
+      "category": "高帧率 240fps",
+      "width": 1920,
+      "height": 1080,
+      "aspect": "1920:1080",
+      "fps": 240.46,
+      "llp": 524,
+      "fll": 1600,
+      "lineHz": 384732.8,
+      "hbin": 4,
+      "vbin": 4,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1920,
+          "height": 270
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": true,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0x00",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 37,
+      "code": "M37",
+      "category": "高帧率 481fps",
+      "width": 1280,
+      "height": 720,
+      "aspect": "1280:720",
+      "fps": 480.92,
+      "llp": 524,
+      "fll": 800,
+      "lineHz": 384732.8,
+      "hbin": 4,
+      "vbin": 4,
+      "regCount": 1067,
+      "streams": [
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "dt": "0x2B",
+          "bits": 10,
+          "width": 1280,
+          "height": 180
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": false,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": true,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x0F",
+        "0x3E15": "0x00",
+        "0x3250": "0xFF",
+        "0x380B": "0x59",
+        "0x5013": "0x01",
+        "0x5014": "0x00",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    },
+    {
+      "mode": 38,
+      "code": "M38",
+      "category": "单路 RAW12 LOFIC (工厂标定)",
+      "width": 4096,
+      "height": 3072,
+      "aspect": "4096:3072",
+      "fps": 30.02,
+      "llp": 464,
+      "fll": 9648,
+      "lineHz": 289655.2,
+      "hbin": 2,
+      "vbin": 2,
+      "regCount": 1054,
+      "streams": [
+        {
+          "dt": "0x2C",
+          "bits": 12,
+          "width": 4096,
+          "height": 3072
+        }
+      ],
+      "tags": {
+        "lofic": false,
+        "loficRaw12": true,
+        "dcg": false,
+        "dcg14Only": false,
+        "isz": false,
+        "full50": false,
+        "hfr": false,
+        "dualExp": false
+      },
+      "dcgSpec": {
+        "hcgMaxGain": null,
+        "lcgMaxGain": null,
+        "lcgMinGain": null,
+        "full16MaxIso": null,
+        "ratioAtIso797": null
+      },
+      "keyRegs": {
+        "0x3E1D": "0x1D",
+        "0x3E15": "0x40",
+        "0x3250": "0x7F",
+        "0x380B": "0x56",
+        "0x5013": "0x83",
+        "0x5014": "0x30",
+        "0x3E1B": "0x7F"
+      },
+      "aisp": [],
+      "vsPandora": "100% 一致 (0 差异)"
+    }
+  ],
+  "otherCamerasFromAisp": [
+    {
+      "physicalId": 3,
+      "role": "后置超广角 (rear ultra)",
+      "bayer": "RGGB / GBRG",
+      "maxTotalGain": "256× (夜景 SE/SN 512×)",
+      "modes": [
+        "M0: 50MP 8192×6144 (Quad)",
+        "M1: 12.5MP 4096×3072 (Binning)",
+        "M4: 4096×2304 (Binning)"
+      ],
+      "note": "仅来自 aispsensormodesettings.json，暂未提供该镜头 sensormodule.bin"
+    },
+    {
+      "physicalId": 5,
+      "role": "后置 5× 潜望超长焦 (rear ultra tele)",
+      "bayer": "BGGR / GRBG",
+      "maxTotalGain": "256× (夜景 SE/SN 296×)",
+      "modes": [
+        "M1/M8: 4096×3072 / 4096×2304 (Binning)",
+        "M2/M9: 4096×3072 / 4096×2304 (ISZ Quad)",
+        "M4/M11: 8192×6144 / 8192×4608 (50MP Quad)",
+        "M3/M10: 4096×3072 / 4096×2304 (LBMF 双曝光)"
+      ],
+      "note": "PhysicalId 2 标注 no use；仅来自 aispsensormodesettings.json，暂未提供该镜头 sensormodule.bin"
+    },
+    {
+      "physicalId": 17,
+      "role": "前置 (front)",
+      "bayer": "RGGB",
+      "maxTotalGain": "256×",
+      "modes": [
+        "M1: 4096×3072 (Binning)",
+        "M2: 4096×2304 (Binning)"
+      ],
+      "note": "仅来自 aispsensormodesettings.json，暂未提供该镜头 sensormodule.bin"
+    }
+  ]
+}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const DATA=JSON.parse($('sensor-data').textContent);
+const {device,mainModes,otherCamerasFromAisp}=DATA;
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:10});
+const n=value=>fmt.format(value);
+const regKeys=Object.keys(mainModes[0].keyRegs);
+const dimensions=m=>`${m.width}×${m.height}`;
+const binning=m=>`${m.hbin}×${m.vbin}`;
+const isLofic=m=>m.tags.lofic||m.tags.loficRaw12;
+const filters=[
+ {key:'lofic',label:'LOFIC',tone:'lofic',test:isLofic},
+ {key:'dcg14Only',label:'纯 DCG14',tone:'dcg',test:m=>m.tags.dcg14Only},
+ {key:'isz',label:'ISZ',tone:'isz',test:m=>m.tags.isz},
+ {key:'full50',label:'50MP & 8K',tone:'full',test:m=>m.tags.full50},
+ {key:'hfr',label:'高帧率',tone:'hfr',test:m=>m.tags.hfr},
+ {key:'dualExp',label:'双曝光',tone:'dual',test:m=>m.tags.dualExp}
+];
+const tone=m=>filters.find(f=>f.test(m))?.tone||'';
+const tagLabels=m=>filters.filter(f=>f.test(m)).map(f=>f.label);
+const byCode=new Map(mainModes.map(m=>[m.code,m]));
+const selected=new Set();
+let expanded=null,visible=[];
+const norm=value=>String(value).normalize('NFKC').toLowerCase().replace(/[×✕*]/g,'x').replace(/(\d)\s*x\s*(?=\d)/g,'$1x');
+const streamLabel=s=>`${s.bits}-bit · DT ${s.dt} · ${dimensions(s)}`;
+const aispLabel=a=>`${a.code} · ${a.label}${a.isISZ&&!/isz/i.test(a.label)?' · ISZ':''}`;
+const streamTerms=s=>[streamLabel(s),s.dt==='0x02'?'':`RAW${s.bits}`];
+const getIso=m=>m.dcgSpec.full16MaxIso;
+const shortIso=value=>Number(value.toFixed(1));
+const approx=value=>value!==null&&value<200&&value!==shortIso(value)?shortIso(value):null;
+const index=new Map(mainModes.map(m=>[m.code,norm([
+ m.code,m.category,dimensions(m),m.aspect,m.fps,`${m.fps} FPS`,m.llp,m.fll,m.lineHz,binning(m),
+ getIso(m)===null?'':`DCG16 ISO ${getIso(m)} ${approx(getIso(m))??''}`,
+ ...tagLabels(m),...m.streams.flatMap(streamTerms),...m.aisp.flatMap(a=>[aispLabel(a),`AISP ${a.code}`]),
+ ...Object.entries(m.keyRegs).map(([k,v])=>`${k}=${v} ${k.slice(2)}=${v}`)
+].join(' | '))]));
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const first=mainModes[0].code,last=mainModes[mainModes.length-1].code;
+$('eyebrow').textContent=`${device.codename.toUpperCase()} / ${device.soc.toUpperCase()}`;
+const sensorParts=device.mainSensor.match(/^(.*?)\s+(\S+)\s+\((.*?)\)$/);
+$('sensor').innerHTML=sensorParts?`<code>${esc(sensorParts[2])}</code><span>${esc(sensorParts[3])} · 主摄</span>`:esc(device.mainSensor);
+const vendors=device.vendors.map(v=>{
+ const [,vendor,module]=v.name.match(/^(.*?)\s+\(([^)]+)\)$/)||[null,v.name,''];
+ return {v,vendor,module:module&&v.bin.includes(`semco_stx9500u_${module}.`)?`semco_${module}`:module};
+});
+$('vendors').innerHTML=vendors.map(({vendor,module})=>`<span>${esc(vendor)}${module?`<code>${esc(module)}</code>`:''}</span>`).join('');
+const proof=device.vsPandoraSummary.match(/^(全 \d+ 档).*?(\d+ 差异)/);
+$('diff').innerHTML=`${proof?`<strong>${esc(proof[1])}与 17 Pro ${esc(proof[2])}</strong>`:''}<p>${esc(device.vsPandoraSummary)}</p>`;
+$('hardware').innerHTML=[['阵列',device.activeArray.join('×')],['Chip ID',device.chipId],['MCLK',`${device.mclkHz/1e6} MHz`],['I²C',device.i2c],['基准 ISO',device.baseIso],['ISO 100 增益',`${device.iso100Gain}×`]].map(([k,v])=>`<div><dt>${esc(k)}</dt><dd class="mono">${esc(v)}</dd></div>`).join('');
+$('map-range').textContent=`${first}–${last}`;
+$('map-grid').innerHTML=mainModes.map(m=>`<button type="button" class="tone-${tone(m)}" data-jump="${esc(m.code)}" title="${esc(m.category)} · ${dimensions(m)} · ${m.fps} FPS" aria-label="查看 ${esc(m.code)}：${esc(m.category)}">${esc(m.code)}</button>`).join('');
+$('legend').innerHTML=[...filters,{label:'其他',tone:'other'}].map(f=>`<span class="tone-${f.tone}"><i aria-hidden="true"></i>${esc(f.label)}</span>`).join('');
+$('filters').innerHTML=filters.map(f=>`<button type="button" class="chip" data-filter="${f.key}" aria-pressed="false"${f.key==='hfr'?' title="按 JSON 高帧率标记筛选，不含 60 FPS 模式"':''}><span>${esc(f.label)}</span><b>${mainModes.filter(f.test).length}</b></button>`).join('');
+const {otpIntrinsic,...gain}=device.gainRegisters;
+$('gain').innerHTML=Object.entries(gain).map(([lane,regs])=>`<div class="gain-lane"><strong>${esc(lane)}</strong><code>${esc(regs)}</code></div>`).join('');
+$('otp').textContent=`OTP · ${otpIntrinsic}`;
+$('core').innerHTML=device.loficCoreRegs.map(r=>`<tr><th scope="row"><code>${esc(r.reg)}</code></th><td><strong><code>${esc(r.val)}</code></strong><small>${esc(r.desc)}</small></td></tr>`).join('');
+$('camera-grid').innerHTML=otherCamerasFromAisp.map(camera=>{
+ const [,role,alias]=camera.role.match(/^(.*?)\s+\(([^)]+)\)$/)||[null,camera.role,''];
+ return `<article class="surface panel camera"><div class="slot"><code>PhysicalId ${camera.physicalId}</code><span class="no-bin">暂缺 .bin</span></div><h3>${esc(role)}${alias?`<small>${esc(alias)}</small>`:''}</h3><div class="camera-meta"><span>Bayer <code>${esc(camera.bayer)}</code></span><span>最大总增益 <strong>${esc(camera.maxTotalGain)}</strong></span></div><ul>${camera.modes.map(mode=>`<li>${esc(mode)}</li>`).join('')}</ul><p class="note">${esc(camera.note)}</p></article>`;
+}).join('');
+$('source').innerHTML=`<p>唯一数据源：<code>popsicle_sensormode/popsicle_modes_data.json</code>（随页面内嵌）。主摄：${esc(device.mainSensor)}。</p>`+device.vendors.map(v=>`<article><strong>${esc(v.name)}</strong><code>${esc(v.bin)} · ${n(v.binSize)} 字节</code><code>${esc(v.so)}</code><code>SHA-256: ${esc(v.soSha256)}</code></article>`).join('');
+const arrow='<svg class="arrow" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 6 4 4 4-4"/></svg>';
+function detailMarkup(m){
+ const s=m.dcgSpec;
+ return `<div class="detail-grid">
+  <div class="detail-box"><h3>流组合 · ${m.streams.length} 路</h3><ul class="streamlist">${m.streams.map((v,i)=>`<li><span class="mono">${String(i+1).padStart(2,'0')}</span><code>${esc(streamLabel(v))}</code></li>`).join('')}</ul></div>
+  <div class="detail-box"><h3>AISP 用途</h3>${m.aisp.length?m.aisp.map(a=>`<p>${esc(aispLabel(a))}</p>`).join(''):'<p class="muted">源数据未列用途标签</p>'}
+  ${s.full16MaxIso!==null?`<p>HCG 最大 ${s.hcgMaxGain}× · LCG ${s.lcgMinGain}–${s.lcgMaxGain}×</p><p>ISO 797 时 DCG 倍率：${s.ratioAtIso797}×</p>`:''}</div>
+  <div class="detail-box"><h3>关键寄存器</h3><dl class="reggrid">${regKeys.map(reg=>`<div><dt>${esc(reg)}</dt><dd>${esc(m.keyRegs[reg])}</dd></div>`).join('')}</dl></div>
+  <div class="detail-foot"><span>行频 <code>${n(m.lineHz)} Hz</code></span><span>寄存器表 ${n(m.regCount)} 条</span><span>对比 pandora：${esc(m.vsPandora)}</span>${tagLabels(m).length?`<span>${esc(tagLabels(m).join(' · '))}</span>`:''}</div>
+ </div>`;
+}
+function rowMarkup(m){
+ const id=m.code,open=expanded===id,iso=getIso(m),rounded=approx(iso);
+ return `<tr class="row${open?' is-open':''}" id="row-${id}">
+  <th scope="row"><button class="mode-trigger tone-${tone(m)}" type="button" id="button-${id}" data-toggle="${id}" aria-expanded="${open}" aria-controls="detail-${id}"><span class="mode-id">${id}</span><span>${esc(m.category)}</span>${arrow}</button></th>
+  <td class="number" data-label="分辨率">${dimensions(m)}</td>
+  <td class="number" data-label="FPS">${m.fps}</td>
+  <td class="number" data-label="LLP / FLL">${m.llp} / ${m.fll}<span class="subline" title="行频">${n(m.lineHz)} Hz</span></td>
+  <td class="number" data-label="Binning">${binning(m)}</td>
+  <td class="number ${iso===null?'muted':'iso'}" data-label="满血 DCG16 最高 ISO">${iso===null?'—':iso}${rounded===null?'':`<span class="subline">约 ${rounded}</span>`}</td>
+ </tr><tr class="detail" id="detail-${id}"${open?'':' hidden'}><td colspan="6">${open?detailMarkup(m):''}</td></tr>`;
+}
+const comparators={mode:(a,b)=>a.mode-b.mode,pixels:(a,b)=>b.width*b.height-a.width*a.height,fps:(a,b)=>b.fps-a.fps,iso:(a,b)=>(getIso(b)??-1)-(getIso(a)??-1)};
+function syncMap(){
+ const matches=new Set(visible.map(m=>m.code));
+ for(const b of $('map-grid').querySelectorAll('button')){
+  b.classList.toggle('is-out',!matches.has(b.dataset.jump));
+  if(b.dataset.jump===expanded)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+ }
+}
+function render(){
+ const tokens=norm($('search').value).trim().split(/\s+/).filter(Boolean);
+ const tests=filters.filter(f=>selected.has(f.key));
+ const order=comparators[$('sort').value];
+ visible=mainModes.filter(m=>tests.every(f=>f.test(m))&&tokens.every(t=>index.get(m.code).includes(t))).sort((a,b)=>order(a,b)||a.mode-b.mode);
+ if(!visible.some(m=>m.code===expanded))expanded=null;
+ $('mode-rows').innerHTML=visible.map(rowMarkup).join('');
+ $('table').hidden=!visible.length;
+ $('empty').hidden=!!visible.length;
+ $('export').disabled=!visible.length;
+ $('reset').hidden=!(tokens.length||selected.size);
+ const status=`显示 ${visible.length} / ${mainModes.length} 档`;
+ if($('counter').textContent!==status)$('counter').textContent=status;
+ for(const b of $('filters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(selected.has(b.dataset.filter)));
+ syncMap();
+}
+function setOpened(id){
+ if(expanded&&$('row-'+expanded)){
+  $('row-'+expanded).classList.remove('is-open');
+  $('button-'+expanded).setAttribute('aria-expanded','false');
+  $('detail-'+expanded).hidden=true;
+ }
+ expanded=id;
+ if(id){
+  const detail=$('detail-'+id);
+  if(!detail.cells[0].firstElementChild)detail.cells[0].innerHTML=detailMarkup(byCode.get(id));
+  detail.hidden=false;
+  $('row-'+id).classList.add('is-open');
+  $('button-'+id).setAttribute('aria-expanded','true');
+ }
+ syncMap();
+}
+function reset(){selected.clear();$('search').value='';render();$('search').focus();}
+$('search').addEventListener('input',render);
+$('sort').addEventListener('change',render);
+$('reset').addEventListener('click',reset);
+$('empty-reset').addEventListener('click',reset);
+$('filters').addEventListener('click',event=>{
+ const button=event.target.closest('[data-filter]');if(!button)return;
+ const key=button.dataset.filter;
+ if(selected.has(key))selected.delete(key);else selected.add(key);
+ render();
+});
+$('mode-rows').addEventListener('click',event=>{
+ const trigger=event.target.closest('[data-toggle]');if(trigger)setOpened(expanded===trigger.dataset.toggle?null:trigger.dataset.toggle);
+});
+$('map-grid').addEventListener('click',event=>{
+ const tile=event.target.closest('[data-jump]');if(!tile)return;
+ const id=tile.dataset.jump;
+ if(!visible.some(m=>m.code===id)){selected.clear();$('search').value='';render();}
+ setOpened(id);$('button-'+id).focus({preventScroll:true});$('row-'+id).scrollIntoView({block:'start',behavior:reduceMotion.matches?'instant':'smooth'});
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea,select,[contenteditable]')){e.preventDefault();$('search').focus();}
+});
+function toCsv(rows){
+ const header=['模式','类型','宽','高','源幅宽比','FPS','LLP','FLL','行频 (Hz)','横向 Binning','纵向 Binning','流组合 (位深/DT/尺寸)','AISP 用途 (编号/标签)','特征',...regKeys,'满血 DCG16 最高 ISO','HCG 最大增益','LCG 最小增益','LCG 最大增益','ISO 797 时 DCG 倍率','寄存器条目数','对比 pandora'];
+ const records=rows.map(m=>[m.code,m.category,m.width,m.height,m.aspect,m.fps,m.llp,m.fll,m.lineHz,m.hbin,m.vbin,m.streams.map(streamLabel).join(' | '),m.aisp.map(aispLabel).join(' | '),tagLabels(m).join(' | '),...regKeys.map(k=>m.keyRegs[k]),getIso(m),m.dcgSpec.hcgMaxGain,m.dcgSpec.lcgMinGain,m.dcgSpec.lcgMaxGain,m.dcgSpec.ratioAtIso797,m.regCount,m.vsPandora]);
+ const quote=value=>`"${String(value??'').replace(/"/g,'""')}"`;
+ return [header,...records].map(record=>record.map(quote).join(',')).join('\r\n')+'\r\n';
+}
+$('export').addEventListener('click',()=>{
+ if(!visible.length)return;
+ const url=URL.createObjectURL(new Blob(['\uFEFF',toCsv(visible)],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');link.href=url;link.download=`${device.codename}_主摄模式_${visible.length}档.csv`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+});
+render();
+</script>
+</body>
+</html>

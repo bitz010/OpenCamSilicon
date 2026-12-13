@@ -30,7 +30,7 @@
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **可逆 KernelSU 模块脚本模板（源码）** | `dcg.sh` / `customize.sh` / `hot-install.sh` / `rebuild_v40_oc.py` / WebUI 模板（零分区刷写，仅保留纯脚本文本源码，无原厂二进制） |
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **可逆 LKM 与 NDK Camera2 压测源码** | `x90_dcg_helper_v4.c`（kprobe 运行时寄存器注入）与跨机型通用无头压测源码 `oc_work/cam2_oc_bench.cpp`（`libcamera2ndk` + `libmediandk`） |
 | **[05_实验数据与备份/](05_实验数据与备份/)** | **专题实验复核文档** | Camera2 50MP 副摄机制分析、DCG 暗部噪声复核报告、低 ISO 相位对焦光学复核记录 |
-| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）与进度日志 |
+| **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）、**2 帧伪 DCG HAL 融合参考源码**（`recovered_source_only`）与进度日志 |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
 | **[09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)** | **高通 SM8850 案例 #4（Xiaomi 17 Pro / Pro Max · 早期进度）** | **当前仅完成**：主摄 STX9500U 实时 DCG 比率（`1×–16×`）与 LOFIC 增益倍率底限（`1×–4×`）零重启代码空洞 + 悬浮窗（`v2.2`，17 Pro Max MotionCam 已实测）；**LOFIC 融合、50MP/ISZ/超频、视频流与 Max 副摄均未开始**（见 [TODO_ROADMAP](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/TODO_ROADMAP.md)） |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **两套 v7.2 自动化逆向 Codex Skills + 回归测试** | `android-cam-unlock-standalone`（零知识库独立版）与 `android-cam-unlock-kb`（联动本知识库版）+ 30 项自动回归测试套件 |
@@ -112,3 +112,30 @@
 
 - 文档、脚本、用户态压测工具与 Codex Skills 采用 **[MIT License](LICENSE)** 开源。
 - `04_内核驱动源码/` 下的 Linux 内核可加载模块（LKM）源码额外兼容 **GPL-2.0-only**。
+
+---
+
+## 七、离线逆向模式表（纯固件离线分析专区）
+
+> **与主项目严格分离**：本专区位于 [offline-mode-atlases/](offline-mode-atlases/README.md)，专门收录**无真机条件下的纯原厂 OTA 固件离线逆向模式表**。所有条目状态均为 `offline_only`，**绝不混入上方已实机解锁的 `devices/` 主矩阵**；待拿到真机跑通实拍与可逆模块后再按 PR 规范晋升至主硬件库。
+
+### 离线逆向模式表基本要求（硬性准入规范）
+
+1. **原件校验与零私有二进制**：基于官方 OTA 完整提取全部 `sensormodule`、`sensor.so`、`tuned.bin`、`camera.qcom.core.so` 并校验 SHA-256 / CRC64；**仓库严禁提交任何原厂 `.so` / `.bin` / `.img` / `.raw` / `.zip` 文件**及本机绝对路径。
+2. **全镜头、全模组、全 Selector、全双供覆盖**：严禁漏掉次级 `sensorVersion` / `selector` 或多供应商差异；2160px 长图仅允许合并 14 列逐格 100% 完全相同的行，凡有任何差异（如 `ADC` 标志、静态载荷、槽位变更）必须分表保留。
+3. **14 列全字段缺一不可**：逐档给出「模式/能力、输出/比例、FPS、LLP/FLL、行频（`FLL×FPS`）/行周期/有效读出时间（`H/fline`）、OP MHz/PHY、主图像流、短图像流、PDAF 流、META 流、模拟增益/实写寄存器与码、片上 DG、原厂 `ISO100Gain` 标尺（1× / 主路模拟上限 / DCG16 首次打满，含 `FCVTAS` 整数路径）、静态写数/标志」，拒绝半残废摘要表。
+4. **必须原厂 ARM64 指令级回放实证（禁止静态猜表）**：必须串联回放 `CalculateExposure → FillExposureSettings`，严格区分“回调回报值”与“I²C 实写值”；**硬件 LOFIC 判定红线**要求模式枚举 + 真实增益底码/控制寄存器 + 单曝光不写独立短快门三重实锤，严禁把 DCG+VS 或软件别名冒充硬件 LOFIC。
+5. **五件套完整交付（纯离线也必须带日志与思维链）**：每个机型目录下必须齐备——① **纯离线 14 列交互网页（HTML，0 外部请求）**、② **2160px 超清中文长图（PNG，Chrome 双重渲染像素一致、0 字形裁切溢出 + `verification.json`）**、③ **独立深度分析报告（MD；含硬件 LOFIC 者另附对标实机成品的双流控制寄存器与增益倍率专表）**、④ **必填进度日志（`progress.md`，列明已完成与待实机项）**、⑤ **必填排坑思维链（`thought-chain.md`，涵盖 5 大逆向推理支柱）**。
+
+### 已收录离线逆向模式表
+
+| 机型（代号 / SoC） | 硬件 LOFIC 核验结论 | 交互网页（14 列） | 2160px 超清图 | 深度报告 / 寄存器专表 | 进度日志 & 思维链 |
+|---|---|---|---|---|---|
+| **Xiaomi 18 Pro Max** (`madrid` · SM8950) | **18 系列唯一有硬件 LOFIC**（`0xBFA1 wide_c/d` M06/M12/M17，动态 `hdrDeclineRatio` 上限 `V/1.17f`） | [18PM HTML](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_全镜头模式表_Astra版.html) | [18PM PNG](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_传感器模式介绍图_Astra版.png) | [主摄 LOFIC](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_主摄LOFIC深度分析.md) · [副摄](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_副摄与调优分析.md) · [LOFIC 寄存器与倍率专表（对标 17U）](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_LOFIC双流控制寄存器与增益倍率专表_对标17U.md) | [progress.md](offline-mode-atlases/Xiaomi-18-Pro-Max/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18-Pro-Max/thought-chain.md) |
+| **Xiaomi 18 Pro** (`hongkong` · SM8950) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS，底码 `0x0080`） | [18P HTML](offline-mode-atlases/Xiaomi-18-Pro/Xiaomi18Pro_全镜头模式表_Astra版.html) | [18P PNG](offline-mode-atlases/Xiaomi-18-Pro/Xiaomi18Pro_传感器模式介绍图_Astra版.png) | [18 Pro 分析报告](offline-mode-atlases/Xiaomi-18-Pro/hongkong_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-18-Pro/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18-Pro/thought-chain.md) |
+| **Xiaomi 18** (`venice` · SM8950 `art`) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS，主摄双供 `v0 M05` 有 `ADC 0/1` 差异） | [18 HTML](offline-mode-atlases/Xiaomi-18/Xiaomi18_全镜头模式表_Astra版.html) | [18 PNG](offline-mode-atlases/Xiaomi-18/Xiaomi18_传感器模式介绍图_Astra版.png) | [18 分析报告](offline-mode-atlases/Xiaomi-18/venice_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-18/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18/thought-chain.md) |
+| **Xiaomi 17** (`pudding` · SM8850) | **无实证硬件 LOFIC**（`OVX9500` 5 档 RAW14 DCG，1×=ISO 63.98，8K M17 起步 ISO 43.74） | [17 HTML](offline-mode-atlases/Xiaomi-17/Xiaomi17_全镜头模式表_Astra版.html) | [17 PNG](offline-mode-atlases/Xiaomi-17/Xiaomi17_传感器模式介绍图_Astra版.png) | [17 分析报告](offline-mode-atlases/Xiaomi-17/pudding_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-17/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-17/thought-chain.md) |
+| **Xiaomi 17 Pro** (`pandora` · SM8850) | **主摄 `STX9500U` 有硬件 LOFIC**（早期四镜头 128 档图谱；4 档双流 LOFIC + M38 单路 RAW12 LOFIC，底限 `1.40×`） | [17P HTML](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_全镜头模式表.html) | [17P PNG](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_传感器模式介绍图.png) | [17 Pro 离线取证](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_离线取证报告.md) | [progress.md](offline-mode-atlases/Xiaomi-17-Pro/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-17-Pro/thought-chain.md) |
+| **Xiaomi 17 Pro Max** (`popsicle` · SM8850 · **待全 OTA 补全**) | **主摄 `STX9500U` 有硬件 LOFIC**（当前仅主摄 39 档 `M00–M38`，副摄待全固件补全） | [17PM 主摄 HTML](offline-mode-atlases/Xiaomi-17-Pro-Max/Xiaomi17ProMax_模式表_Astra版.html) | [17PM 主摄 PNG](offline-mode-atlases/Xiaomi-17-Pro-Max/Xiaomi17ProMax_传感器模式介绍图.png) | [17 Pro Max 主摄初版](offline-mode-atlases/Xiaomi-17-Pro-Max/Xiaomi17ProMax_主摄初步分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-17-Pro-Max/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-17-Pro-Max/thought-chain.md) |
+
+> 完整规范细则见 [offline-mode-atlases/README.md](offline-mode-atlases/README.md)。

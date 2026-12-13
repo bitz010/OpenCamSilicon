@@ -22,3 +22,12 @@
 
 ## 4. Reversible KernelSU Packaging
 - Stage overlays in `tmpfs` mounted with explicit `exec`, clone SELinux contexts via `stat -c %C` + `chcon`, bind-mount via `nsenter -t 1 -m -- mount --bind`, stop provider before `umount`, and enforce stock SHA-256 verification + mismatch `abort` inside `customize.sh`.
+
+## 5. 2-Frame Bracketed Exposure Pseudo-DCG HAL Fusion (`recovered_source_only`)
+- **Scope**: Software HAL-level 2-frame exposure-bracketing fusion for sensors without hardware DCG (`SC1320CS`). This does **not** prove hardware DCG on `SC1320CS` and does not replace real dual-conversion-gain silicon.
+- **Source Location**: Scrubbed source-only reference archived under [06_OnePlus_Pad3Pro_高通平台/05_伪DCG双帧HDR合成源码/](../../../06_OnePlus_Pad3Pro_高通平台/05_伪DCG双帧HDR合成源码/PAD3PRO_2FRAME_PSEUDO_DCG_AUDIT.md) (`dcg_v3/native/` core provider + Vulkan compute shader, `dcg_v3/tests/` host verification, `dcg_v3/module/` script templates; zero OEM binaries or prebuilt APKs).
+- **Integration Path**:
+  1. Ensure `maxRAWSizes=55` and donor Camera2 RAW16 streaming are healthy before enabling the virtual Camera 9 provider wrapper.
+  2. Pair short/long frames strictly by per-frame ISO, exposure time, frame duration, timestamp, and sync fence (never by a global cross-session parity counter).
+  3. Fuse the two linear RAW16 buffers in `capture.inc` + `gpu.cpp` / `gpu.comp` using `M = (ISO_high / ISO_low) * (T_high / T_low)` with highlight roll-off (`B_H + 0.85*(W_H - B_H)` to `B_H + 0.97*(W_H - B_H)`) and checked low-frame fallback on GPU or motion-threshold failure, releasing both buffer leases cleanly.
+  4. Keep scope strictly RAW16 until live Android NDK link, Camera 9 enumeration, real vendor handle/stride semantics, and clean hot-disable provider restoration are logged with scrubbed live evidence.

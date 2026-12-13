@@ -79,6 +79,15 @@ c1e621f0eba17f591350551ef1339554a8e8e18ef9be7cbbd4c5b97909db3a4f  staged_module/
 
 [原厂表和 Camera2 上限](02_逆向分析与思维链/sensor_re_report.md) · v1.0 实机成绩 · Wave 3E 长曝
 
+<a name="pad3pro-2frame-pseudo-dcg"></a>
+
+## 2 帧不同曝光 HAL 融合伪 DCG 参考实现（`recovered_source_only`）
+
+针对后摄 `SC1320CS` 本身不具备硬件双转换增益（DCG）电路的限制，本目录同步归档了早先研发的 **2 帧不同曝光 HAL 融合伪 DCG（Simulated / Pseudo-DCG）开源参考实现**，位于 [05_伪DCG双帧HDR合成源码/](05_伪DCG双帧HDR合成源码/PAD3PRO_2FRAME_PSEUDO_DCG_AUDIT.md)：
+
+- **架构与演进**：早期 `hal_shim/dcg_shim.cpp` 验证了两帧交替曝光思路；新版 `dcg_v3/native/`（`provider.cpp`、`capture.inc`、`gpu.cpp`、`gpu.comp`）改为基于真实每帧 metadata（ISO、曝光时间、时间戳、帧时长）、fence 与 buffer lease 严格配对，在 RAW16 线性域按 `M = (ISO_high / ISO_low) × (T_high / T_low)` 融合并处理饱和权重回落（`B_H + 0.85×(W_H - B_H)` → `B_H + 0.97×(W_H - B_H)`）及鬼影回退。
+- **当前状态（诚实边界）**：**`recovered_source_only`（宿主机三组核心测试通过，待实机复验）**。已完成 174 份纯源码脱敏归档（零原厂二进制、零本机路径、零设备序列号），宿主机 C++ 套件 `7/7`、控制脚本测试 `14/14`、探测工具测试 `2/2` 通过（依赖原厂 `camera.qcom.core.so` 外部夹具的 RAW 枚举完整套件未纳入宿主机离线运行）；Android NDK 实机链接、虚拟 Camera 9 实机 RAW16 出图、YUV/JPEG/DNG 输出与运动补偿尚未完成实机验收，不计入 `live_verified`。
+
 <a name="pad3pro-reproduce"></a>
 
 ## 复现与热开关速查

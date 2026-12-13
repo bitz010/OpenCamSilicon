@@ -1,0 +1,6 @@
+id=simulated_dcg_hal
+name=Simulated DCG Global Camera HAL (Camera ID 9)
+version=v1.0.0
+versionCode=100
+author=Antigravity AI
+description=Exposes Virtual Camera ID 9 globally to all Android apps with hardware-accelerated Dual Conversion Gain RAW fusion on Snapdragon 8 Elite.

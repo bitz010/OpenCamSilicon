@@ -1,0 +1,6 @@
+id=simulated_dcg_hal
+name=OnePlus Pad 3 Pro Simulated DCG RAW HAL (Camera ID 9)
+version=v2.0.0
+versionCode=200
+author=Antigravity AI
+description=Kernel-level in-HAL real-time Dual Conversion Gain (DCG) RAW video fusion engine for OnePlus Pad 3 Pro (SM8850P, SC1320CS). Exposes Virtual Camera ID 9 globally with 16-bit linear Bayer RAW_SENSOR output, directly compatible with MotionCam Pro.

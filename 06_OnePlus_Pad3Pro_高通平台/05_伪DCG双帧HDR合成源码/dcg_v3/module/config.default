@@ -1,0 +1,6 @@
+enabled=0
+ratio=4
+iso_low=0
+iso_high=1600
+exposure_mode=ratio
+exposure_high_ns=20833333

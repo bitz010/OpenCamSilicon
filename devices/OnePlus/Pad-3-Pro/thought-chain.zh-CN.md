@@ -26,3 +26,8 @@
 1. 跑 `rebuild_pad3pro_v10.py --self-test`（36/36 通过）并校验全部 CamX v6 `.bin` 尾部 CRC64。
 2. 实机依次执行 `padcam.sh on`、`padcam.sh status`、`padcam.sh off`、`padcam.sh on`，确认 `mounts=4/4` 与 `0/4`、`maxRAWSizes=55` 与删除恢复，以及原厂相机 `com.oplus.camera` 热启动零崩溃。
 3. 以 `su 1000` 运行无头 `cam2_oc_bench` 完成全 7 档量产验收（v1.0 `480` 帧：120 RAW + 360 YUV；v1.1 新增 `100` 帧 16:9 RAW16：后摄 50 + 前摄 50），确认 0 丢帧且 `PIXEL_INTEGRITY=PASS`。
+
+## 6. 双帧伪 DCG HAL 融合架构与证据边界（`recovered_source_only`）
+- **两条独立证据链**：`SC1320CS` 硬件超频与多尺寸 RAW 解锁回答传感器和 CamX 能否原生输出（`live_verified`）；而双帧伪 DCG 子项目（[05_伪DCG双帧HDR合成源码/](../../../06_OnePlus_Pad3Pro_高通平台/05_伪DCG双帧HDR合成源码/PAD3PRO_2FRAME_PSEUDO_DCG_AUDIT.md)）探索的是在不支持硬件 DCG 的传感器上，由 Camera HAL 把两帧不同曝光合并输出单个 RAW16 buffer（当前状态 `recovered_source_only`）。
+- **旧版 Shim 与 `dcg_v3` 演进**：旧版 `hal_shim/dcg_shim.cpp` 依赖固定 vtable 偏移与全局帧奇偶性，丢帧、重排或多 session 会错配；`dcg_v3/native/`（`provider.cpp`、`capture.inc`、`gpu.cpp`、`gpu.comp`）改用真实每帧 metadata、timestamp、frame duration、fence 与 buffer lease 配对，在 RAW16 线性 CFA 域按 `M = (ISO_high / ISO_low) × (T_high / T_low)` 融合，高光接近饱和时平滑降低长帧权重，像素差异超阈值时回退至低帧。
+- **诚实边界与后续顺序**：当前未实现光流、几何配准与卷帘快门运动补偿，输出仅覆盖 RAW16 buffer（不含 DNG/YUV/JPEG）；宿主机 23/23 测试通过只验证配对逻辑、融合公式与失败回滚，不能替代 OnePlus Pad 3 Pro 实机 Camera 9 出图证据。后续实机推进顺序为：先核实 donor stream 真实 format/stride/fence/handle → 验证双帧实机元数据与时延 → 静态线性比例与运动鬼影量化 → 补齐 DNG/YUV 与热关闭恢复。

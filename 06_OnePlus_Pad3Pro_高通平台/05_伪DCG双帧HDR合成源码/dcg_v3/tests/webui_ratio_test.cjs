@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,{textContent:'',value:'',checked:false,disabled:false,required:false,listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return elements.get(id);};
+let config={enabled:1,exposure_mode:"ratio",exposure_high_ns:20833333,ratio:4,iso_low:0,iso_high:1600};const commands=[];
+const data=()=>({schema:1,config:{...config},native:null,boottime_ms:10000});
+const context={document:{getElementById:get,hidden:true},window:{},setInterval(){},setTimeout,clearTimeout};context.window.ksu={exec(cmd,options,cb){commands.push(cmd);const m=cmd.match(/ set (\d+) ([0-9.]+) (\d+) (\d+) (ratio|manual|max) (\d+)$/);if(m)config={...Object.fromEntries(['enabled','ratio','iso_low','iso_high'].map((key,i)=>[key,Number(m[i+1])])),exposure_mode:m[5],exposure_high_ns:Number(m[6])};context.window[cb](0,JSON.stringify(data()),'');}};
+vm.createContext(context);for(const f of ['status.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../module/webroot',f),'utf8'),context);
+const change=value=>{get('ratio').value=String(value);get('controls').listeners.input({target:get('ratio')});};const save=()=>get('controls').listeners.submit({preventDefault(){}});
+(async()=>{await new Promise(resolve=>setImmediate(resolve));
+ change(-3);assert.equal(get('ratio-op').textContent,'÷');assert.equal(String(get('ratio-out').value),'3');assert.equal(get('ratio-actual').textContent,'0.333333');await save();assert.match(commands.at(-1),/ set 1 0\.333333 0 1600 ratio 20833333$/);assert.equal(Number(get('ratio').value),-3,'save readback retains negative choice');
+ change(-1);await save();assert.equal(config.ratio,1);assert.equal(Number(get('ratio').value),-1,'-1 not forcibly changed to +1');
+ change(0);assert.equal(Number(get('ratio').value),-1,'zero retains previous side at nearest valid magnitude');await save();assert.equal(config.ratio,1);
+ change(0.3);assert.equal(Number(get('ratio').value),1);assert.equal(get('ratio-op').textContent,'×');
+ change(-0.3);assert.equal(Number(get('ratio').value),-1);
+ change(10);await save();assert.equal(config.ratio,10);
+ change(-10);await save();assert.equal(config.ratio,0.1);assert.equal(get('ratio-actual').textContent,'0.1');
+ config={...config,ratio:0.7};context.render(data(),true);await save();assert.equal(config.ratio,0.7,'loading a positive ratio must not quantize it until the slider changes');
+ get('exposure_mode').value='manual';get('exposure_high').value='1/120';await save();assert.equal(config.exposure_mode,'manual');assert.equal(config.exposure_high_ns,8333333);assert.equal(get('manual-controls').hidden,false);assert.equal(get('ratio-controls').hidden,true);
+ get('exposure_high').value='8.5 ms';await save();assert.equal(config.exposure_high_ns,8500000);
+ for(const input of ['0','oops','1/0','1001 ms']){get('exposure_high').value=input;const count=commands.length;await save();assert.equal(commands.length,count);}
+ get('exposure_high').value='1/48';get('exposure_mode').value='max';await save();assert.equal(config.exposure_mode,'max');assert.equal(get('max-note').hidden,false);assert.equal(config.iso_low,0);
+ const html=fs.readFileSync(path.join(__dirname,'../module/webroot/index.html'),'utf8');assert.match(html,/id="ratio"[^>]*min="-10"[^>]*max="10"[^>]*step="0\.1"/);
+ console.log('Signed ratio UI PASS: reciprocal negatives, zero gap, +/-1 roundtrip, 0.1/10 boundaries and non-quantized readback');
+})().catch(e=>{console.error(e);process.exitCode=1;});

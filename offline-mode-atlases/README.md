@@ -1,0 +1,58 @@
+# 离线逆向模式表专区（Offline Reverse-Engineered Sensor Mode Atlases）
+
+> **定位声明**：本目录独立于主项目的已实机解锁库（`devices/` 与 `01–09` 实机案例），专门收录**基于原厂 OTA 固件离线解包 + ARM64 驱动指令级仿真回放**产出的全镜头传感器模式图谱、增益/ISO/DCG/LOFIC 深度审计、进度日志与排坑思维链。  
+> **红线边界**：所有条目均为 **`offline_only`（纯固件离线分析）**，**不等同于实机解锁验证通过**；任何离线条目必须拿到真机并完成可逆部署、像素纯净度与实拍闭环后，方可按 [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) 规范晋升至 `devices/` 主硬件库。
+
+---
+
+## 一、离线逆向模式表基本要求（硬性准入规范）
+
+提交或维护本专区内的任何机型，必须满足以下 **6 条硬性标准**（`scripts/validate_hardware_db.py` 将在本地与 GitHub Actions 自动拦截不合格提交）：
+
+1. **原件完整性与零原厂二进制合规**
+   - 必须从对应机型官方 OTA 完整提取全部 `com.qti.sensormodule.*.bin`、`com.qti.sensor.*.so`、`com.qti.tuned.*.bin` 及 `camera.qcom.core.so`（或联发科对应驱动/调参原件），并在分析过程中校验 SHA-256 与容器 CRC64。
+   - **严禁向本仓库提交任何原厂私有 `.so` / `.bin` / `.ko` / `.img` / `.apk` / `.zip` / `.raw` / `.mcraw` 文件**，且不得泄露个人主机绝对路径或 ADB 序列号。
+2. **全镜头、全模组、全 Selector、全供应商无遗漏覆盖**
+   - 必须覆盖全部后置/前置镜头、全部多供应商变体（如 `wide_a/b/c/d`、`sunny/ofilm/aac`）以及全部 `sensorVersion` / `selector` 表（`v0` / `v1` / `v2`）。
+   - 长图仅允许合并 **14 列逐格 100% 完全一致** 的双供显示行并注明合并依据；只要任意一格存在差异（如 `ADC` 配置、静态写数、次级 selector 槽位变化），必须分开完整保留。
+3. **14 列全字段一个不少（拒绝残缺摘要表）**
+   - 每一档模式必须完整呈现以下 14 列实证字段：
+     1. **模式 / 能力**（模式号、200MP / 50MP / 8K / ISZ / 真 LOFIC / DCG+VS / 纯 DCG / LBMF / 4K120 / 240fps / 480fps / 线性）
+     2. **输出 / 比例**（宽 × 高与约分宽高比）
+     3. **FPS**（名义帧率）
+     4. **LLP / FLL**（`lineLengthPixelClock` / `frameLengthLines`）
+     5. **行频 / 行周期 / 有效读出时间**（`fline = FLL × FPS`、`1 / fline`、`T_read = H / fline`；严禁用 `OPClk / LLP` 误算行频）
+     6. **OP MHz / PHY**（`outputPixelClock`、C-PHY trio / D-PHY lane）
+     7. **主图像流**（VC / DT / 位宽 / 宽 × 高）
+     8. **短图像流**（VC / DT / 位宽 / 宽 × 高，无则标 `—`）
+     9. **PDAF 流**（VC / DT / 位宽 / 宽 × 高）
+     10. **META 流**（VC / DT / 位宽 / 宽 × 高）
+     11. **模拟增益 / 实写寄存器与码**（单路 AG 或 HCG / LCG / VS 分路真实上下限、16 进制寄存器地址与实写码）
+     12. **片上数字增益（DG）**（倍数与 16 进制码）
+     13. **原厂 ISO 标尺**（由 `tuned.bin` 真实 `ISO100Gain` + HAL 转换公式推导的 `1×` 基准 ISO、主路模拟上限 ISO、**DCG 16× 第一次打满等效 ISO**，含 `FCVTAS` 整数路径；严禁拍脑袋填 ISO 50）
+     14. **静态写数 / 模式标志**（`resSettings` 条数、能力枚举与异表标识）
+4. **原厂 ARM64 指令级回放实证（禁止静态猜表）**
+   - 必须对原版 `sensor.so` 的 `CalculateExposure → FillExposureSettings` 执行逐档指令级回放，严格区分**“回调回报值”**与**“I²C 实际下发寄存器/码”**（防止被单写 AG 的伪双增益槽、移位写码或回报倍率误导）。
+   - **硬件 LOFIC 判定红线**：必须同时具备硬件模式枚举（如 `DCGCOMBINELOFIC`）、实写增益底码/控制寄存器差分与单曝光不写独立短快门等硬证据；严禁将 `DCG+VS`（`DCGCOMBINEVERYSHORT`）、双路 RAW 流或 HAL 软件别名混称为硬件 LOFIC。
+5. **五件套完整交付物（含进度日志与排坑思维链）**
+   - 每台离线机型目录 `offline-mode-atlases/<Brand-Model>/` 必须包含：
+     1. **纯离线单文件 14 列交互网页（`*.html`）**：0 外部网络请求，支持镜头/模组/selector 切换、能力筛选、实时搜索、索引跳转与 390px 移动端表格横向滚动；
+     2. **2160px 超清中文传感器模式介绍图（`*.png`）**：Headless Chrome 双重独立渲染像素 SHA-256 完全一致（`exactSecondRender: true`），全字形零裁切、零溢出、零重叠（`hits: []`），并附 `verification.json`；
+     3. **独立深度分析报告（`*.md`）**：含全模式表、原厂 `ISO100Gain` / HAL 反汇编证据、`.text → .plt` 代码空洞评估（若具备硬件 LOFIC，另附对标实机成品的双流控制寄存器与增益倍率专表）；
+     4. **`progress.md`（必填）**：诚实区分**已完成（离线）**与**未开始 / 待实机验证**项；
+     5. **`thought-chain.md`（必填）**：记录完整离线逆向过程、锚点推理、排除的误判与踩坑、物理/驱动边界与自动化验证闭环（至少 5 大核心章节）。
+6. **自动验收门槛**
+   - HTML 与 PNG 的每一个单元格文本必须与独立解码 + 回放数据源逐格比对零误差，并在仓库提交前通过 `python scripts/validate_hardware_db.py`。
+
+---
+
+## 二、已收录离线逆向机型总览
+
+| 机型（代号 / SoC / 固件） | 硬件 LOFIC 核验结论 | 14 列离线交互网页 | 2160px 超清长图 | 深度分析报告 | 进度日志 & 思维链 |
+|---|---|---|---|---|---|
+| **Xiaomi 18 Pro Max** (`madrid` · SM8950 · `OS4.0.36.0.XEOCNXM`) | **18 系列唯一有硬件 LOFIC**（`0xBFA1 wide_c/d` M06/M12/M17；动态 `hdrDeclineRatio` 上限 `V/1.17f`；`wide_a/b` `0xBF89` 无） | [18PM HTML](Xiaomi-18-Pro-Max/Xiaomi18ProMax_全镜头模式表_Astra版.html)（281 行） | [18PM PNG](Xiaomi-18-Pro-Max/Xiaomi18ProMax_传感器模式介绍图_Astra版.png) | [主摄 LOFIC](Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_主摄LOFIC深度分析.md) · [副摄调优](Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_副摄与调优分析.md) · [LOFIC 寄存器与倍率专表（对标 17U）](Xiaomi-18-Pro-Max/Xiaomi18ProMax_LOFIC双流控制寄存器与增益倍率专表_对标17U.md) | [progress.md](Xiaomi-18-Pro-Max/progress.md) · [thought-chain.md](Xiaomi-18-Pro-Max/thought-chain.md) |
+| **Xiaomi 18 Pro** (`hongkong` · SM8950 · `OS4.0.36.0.XFRCNXM`) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS，底码 `0x0080`；第 7 模组为 `front_temp`） | [18P HTML](Xiaomi-18-Pro/Xiaomi18Pro_全镜头模式表_Astra版.html)（174 行） | [18P PNG](Xiaomi-18-Pro/Xiaomi18Pro_传感器模式介绍图_Astra版.png) | [18 Pro 报告](Xiaomi-18-Pro/hongkong_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-18-Pro/progress.md) · [thought-chain.md](Xiaomi-18-Pro/thought-chain.md) |
+| **Xiaomi 18** (`venice` · SM8950 `art` · `OS4.0.6.0.XEQCNXM`) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS；主摄 `wide_a/b` v0 M05 存在 `ADC 0/1` 差异） | [18 HTML](Xiaomi-18/Xiaomi18_全镜头模式表_Astra版.html)（161 行） | [18 PNG](Xiaomi-18/Xiaomi18_传感器模式介绍图_Astra版.png) | [18 报告](Xiaomi-18/venice_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-18/progress.md) · [thought-chain.md](Xiaomi-18/thought-chain.md) |
+| **Xiaomi 17** (`pudding` · SM8850 · `OS4.0.0.32.XPCCNXM`) | **无实证硬件 LOFIC**（`OVX9500` 5 档 RAW14 DCG，1×=ISO 63.98，8K M17 实写起点 ISO 43.74，`0x3588/89` 0 动态写） | [17 HTML](Xiaomi-17/Xiaomi17_全镜头模式表_Astra版.html)（124 行，可点看 Fill 写列） | [17 PNG](Xiaomi-17/Xiaomi17_传感器模式介绍图_Astra版.png) | [17 报告](Xiaomi-17/pudding_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-17/progress.md) · [thought-chain.md](Xiaomi-17/thought-chain.md) |
+| **Xiaomi 17 Pro** (`pandora` · SM8850 · 早期四镜头图谱) | **主摄 `STX9500U` 具备硬件 LOFIC**（4 档双流 LOFIC，另有 `M38` 单路 RAW12 LOFIC；原厂底限 `1.40×`，`0x3250=0x7F`；静态全量寄存器待按 17U 口径补核） | [17P HTML](Xiaomi-17-Pro/Xiaomi17Pro_全镜头模式表.html)（128 档） | [17P PNG](Xiaomi-17-Pro/Xiaomi17Pro_传感器模式介绍图.png) | [17 Pro 离线取证](Xiaomi-17-Pro/Xiaomi17Pro_离线取证报告.md) | [progress.md](Xiaomi-17-Pro/progress.md) · [thought-chain.md](Xiaomi-17-Pro/thought-chain.md) |
+| **Xiaomi 17 Pro Max** (`popsicle` · SM8850 · **主摄初版 / 待全 OTA 补全**) | **主摄 `STX9500U` 具备硬件 LOFIC**（当前仅主摄 39 档 `M00–M38`，缺长焦/超广/前摄与全套 `tuned.bin`，即将拉取完整 OTA 补全） | [17PM 主摄 HTML](Xiaomi-17-Pro-Max/Xiaomi17ProMax_模式表_Astra版.html) | [17PM 主摄 PNG](Xiaomi-17-Pro-Max/Xiaomi17ProMax_传感器模式介绍图.png) | [17 Pro Max 主摄初版](Xiaomi-17-Pro-Max/Xiaomi17ProMax_主摄初步分析报告.md) | [progress.md](Xiaomi-17-Pro-Max/progress.md) · [thought-chain.md](Xiaomi-17-Pro-Max/thought-chain.md) |

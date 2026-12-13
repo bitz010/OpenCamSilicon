@@ -1,0 +1,249 @@
+{
+  "html": {
+    "traceChecks": 124,
+    "fileBytes": 325200,
+    "rows": 124,
+    "cells": 1736,
+    "valueChecks": 7328,
+    "exactTextChecks": 1736,
+    "glyphRects": 7272,
+    "hits": [],
+    "fullSelectorGeometry": {
+      "wide_a:v0": {
+        "width": 2160,
+        "height": 5696,
+        "bodyWidth": 2160,
+        "boxes": 467,
+        "glyphRects": 1516,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "wide_b:v0": {
+        "width": 2160,
+        "height": 5696,
+        "bodyWidth": 2160,
+        "boxes": 467,
+        "glyphRects": 1516,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "tele_a:v0": {
+        "width": 2160,
+        "height": 4131,
+        "bodyWidth": 2160,
+        "boxes": 257,
+        "glyphRects": 883,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "tele_b:v0": {
+        "width": 2160,
+        "height": 4131,
+        "bodyWidth": 2160,
+        "boxes": 257,
+        "glyphRects": 883,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "ultra_a:v0": {
+        "width": 2160,
+        "height": 3504,
+        "bodyWidth": 2160,
+        "boxes": 187,
+        "glyphRects": 664,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "ultra_b:v0": {
+        "width": 2160,
+        "height": 3504,
+        "bodyWidth": 2160,
+        "boxes": 187,
+        "glyphRects": 664,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "front_a:v0": {
+        "width": 2160,
+        "height": 3238,
+        "bodyWidth": 2160,
+        "boxes": 145,
+        "glyphRects": 573,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      },
+      "front_b:v0": {
+        "width": 2160,
+        "height": 3238,
+        "bodyWidth": 2160,
+        "boxes": 145,
+        "glyphRects": 573,
+        "overlapChecks": 0,
+        "hitCount": 0,
+        "hits": []
+      }
+    },
+    "mobileViewport": 390,
+    "interactive": "lens, module, selector, capability, live search, index jump and mobile table scroll passed"
+  },
+  "png": {
+    "fileBytes": 4163945,
+    "dimensions": [
+      2160,
+      12042
+    ],
+    "rows": 66,
+    "cells": 924,
+    "valueChecks": 3906,
+    "exactTextChecks": 924,
+    "layout": {
+      "width": 2160,
+      "height": 12042,
+      "bodyWidth": 2160,
+      "boxes": 1012,
+      "glyphRects": 2837,
+      "overlapChecks": 0,
+      "hitCount": 0,
+      "hits": []
+    },
+    "glyphRects": 2837,
+    "hits": [],
+    "domSha256": "c81ebf506e572b6183533237ac1ec8c55441bdc0f8c9de24946ba55a427ccca0",
+    "pixelsSha256": "e27c0f9417338f2459add8433739417851185de71627e6269a083bcd6a770a36",
+    "secondPixelsSha256": "e27c0f9417338f2459add8433739417851185de71627e6269a083bcd6a770a36",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "mergedPairs": 58,
+  "different": {
+    "tele_a:v0:M03": [
+      "static"
+    ],
+    "tele_a:v0:M08": [
+      "static"
+    ],
+    "tele_a:v0:M13": [
+      "static"
+    ],
+    "tele_a:v0:M14": [
+      "static"
+    ]
+  },
+  "externalRequests": 0,
+  "chrome": "158.0.8127.109",
+  "identicalDisplayedRows": {
+    "wide_b:v0:M00": "wide_a:v0:M00",
+    "wide_b:v0:M01": "wide_a:v0:M01",
+    "wide_b:v0:M02": "wide_a:v0:M02",
+    "wide_b:v0:M03": "wide_a:v0:M03",
+    "wide_b:v0:M04": "wide_a:v0:M04",
+    "wide_b:v0:M05": "wide_a:v0:M05",
+    "wide_b:v0:M06": "wide_a:v0:M06",
+    "wide_b:v0:M07": "wide_a:v0:M07",
+    "wide_b:v0:M08": "wide_a:v0:M08",
+    "wide_b:v0:M09": "wide_a:v0:M09",
+    "wide_b:v0:M10": "wide_a:v0:M10",
+    "wide_b:v0:M11": "wide_a:v0:M11",
+    "wide_b:v0:M12": "wide_a:v0:M12",
+    "wide_b:v0:M13": "wide_a:v0:M13",
+    "wide_b:v0:M14": "wide_a:v0:M14",
+    "wide_b:v0:M15": "wide_a:v0:M15",
+    "wide_b:v0:M16": "wide_a:v0:M16",
+    "wide_b:v0:M17": "wide_a:v0:M17",
+    "wide_b:v0:M18": "wide_a:v0:M18",
+    "wide_b:v0:M19": "wide_a:v0:M19",
+    "wide_b:v0:M20": "wide_a:v0:M20",
+    "wide_b:v0:M21": "wide_a:v0:M21",
+    "wide_b:v0:M22": "wide_a:v0:M22",
+    "wide_b:v0:M23": "wide_a:v0:M23",
+    "wide_b:v0:M24": "wide_a:v0:M24",
+    "wide_b:v0:M25": "wide_a:v0:M25",
+    "wide_b:v0:M26": "wide_a:v0:M26",
+    "wide_b:v0:M27": "wide_a:v0:M27",
+    "wide_b:v0:M28": "wide_a:v0:M28",
+    "wide_b:v0:M29": "wide_a:v0:M29",
+    "tele_b:v0:M00": "tele_a:v0:M00",
+    "tele_b:v0:M01": "tele_a:v0:M01",
+    "tele_b:v0:M02": "tele_a:v0:M02",
+    "tele_b:v0:M04": "tele_a:v0:M04",
+    "tele_b:v0:M05": "tele_a:v0:M05",
+    "tele_b:v0:M06": "tele_a:v0:M06",
+    "tele_b:v0:M07": "tele_a:v0:M07",
+    "tele_b:v0:M09": "tele_a:v0:M09",
+    "tele_b:v0:M10": "tele_a:v0:M10",
+    "tele_b:v0:M11": "tele_a:v0:M11",
+    "tele_b:v0:M12": "tele_a:v0:M12",
+    "ultra_b:v0:M00": "ultra_a:v0:M00",
+    "ultra_b:v0:M01": "ultra_a:v0:M01",
+    "ultra_b:v0:M02": "ultra_a:v0:M02",
+    "ultra_b:v0:M03": "ultra_a:v0:M03",
+    "ultra_b:v0:M04": "ultra_a:v0:M04",
+    "ultra_b:v0:M05": "ultra_a:v0:M05",
+    "ultra_b:v0:M06": "ultra_a:v0:M06",
+    "ultra_b:v0:M07": "ultra_a:v0:M07",
+    "ultra_b:v0:M08": "ultra_a:v0:M08",
+    "ultra_b:v0:M09": "ultra_a:v0:M09",
+    "front_b:v0:M00": "front_a:v0:M00",
+    "front_b:v0:M01": "front_a:v0:M01",
+    "front_b:v0:M02": "front_a:v0:M02",
+    "front_b:v0:M03": "front_a:v0:M03",
+    "front_b:v0:M04": "front_a:v0:M04",
+    "front_b:v0:M05": "front_a:v0:M05",
+    "front_b:v0:M06": "front_a:v0:M06"
+  },
+  "firmware": {
+    "manifestEntries": 1284,
+    "filesIncludingManifest": 1285,
+    "exactPrePostSHA256": true
+  },
+  "audit": {
+    "modules": 8,
+    "selectorTables": 8,
+    "tuned": 8,
+    "arbitrationRecords": 18,
+    "coreGetterAndISO": 286,
+    "crossChecks": 61693,
+    "ELFGapBytes": {
+      "wide_a": 8,
+      "wide_b": 8,
+      "tele_a": 8,
+      "tele_b": 8,
+      "ultra_a": 12,
+      "ultra_b": 12,
+      "front_a": 12,
+      "front_b": 12
+    },
+    "calls": 7642,
+    "records": 57289,
+    "streams": 238,
+    "markerFill": 124
+  },
+  "outputs": {
+    "Xiaomi17_全镜头模式表_Astra版.html": {
+      "bytes": 325200,
+      "sha256": "403861f99261b948b185c21fd95c81e373bb8fe43f39665607332000cf56f2fd"
+    },
+    "Xiaomi17_传感器模式介绍图_Astra版.png": {
+      "bytes": 4163945,
+      "sha256": "e8840fc18b17850925419545c96e2de6609d084031dd1f7377dc3e8aa10b2335"
+    },
+    "pudding_传感器模式与增益分析报告.md": {
+      "bytes": 98918,
+      "sha256": "fc12c6657d1b45e794a23fd4ce33f1d8aa9ecc78a1823313ef0b860d8ea2c9d6",
+      "originalPreRepoScrubBytes": 99387,
+      "originalPreRepoScrubSha256": "4e37e39e87c9e785c3aee1f8a06c1a8cdfcf96e43a1d2f8874b1a49b2f318429"
+    }
+  },
+  "report": {
+    "rows": 124,
+    "columns": 14,
+    "verifiedCells": 1736
+  }
+}

@@ -1,0 +1,6 @@
+id=simulated_dcg_hal
+name=Simulated DCG RAW HAL
+version=3.0.0-dev
+versionCode=30000
+author=DCG repair
+description=DEVELOPMENT: Camera 9 HAL RAW fusion; KSU WebUI + manual/max/ratio shutter controls. HD15/24/30 tested on pinned firmware. YUV fusion and image-quality gains unaccepted.

@@ -1,0 +1,4 @@
+# Dedicated files use the device's observed vendor_camera_data_file type.
+# camera provider domain was read-only verified as hal_camera_default.
+allow hal_camera_default vendor_camera_data_file dir { search read write add_name remove_name open getattr }
+allow hal_camera_default vendor_camera_data_file file { open read write create getattr rename unlink setattr }
