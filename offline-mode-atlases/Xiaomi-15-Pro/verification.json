@@ -1,0 +1,1180 @@
+{
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "synthetic": false,
+  "provisional": false,
+  "externalRequests": 0,
+  "pageErrors": [],
+  "mergedPairs": 0,
+  "inputs": {
+    "modeRowsSha256": "c43fadb05f87757d8b83d8d72862251142c18ce5e7f1b3dc16d5753211dc03e8",
+    "fillReplaySha256": "e3555b3f4ce8ab23ace05efc8827bec017a09b73eb33311404dc5480d65334eb"
+  },
+  "outputs": {
+    "Xiaomi15Pro_全镜头模式表_Astra版.html": {
+      "bytes": 1387808,
+      "sha256": "35a2ae6313ba93a45e06e8ff4cf5411436a3f3bfd7ec2546fabaf98489e3e864"
+    },
+    "Xiaomi15Pro_传感器模式介绍图_Astra版.png": {
+      "bytes": 7375482,
+      "sha256": "5f62da54a39fe70f82259353c480c6b23e265c2cc5bf505c71ffabc960de376f"
+    },
+    "Xiaomi15Pro_Sensor_Mode_Atlas_EN_Astra.png": {
+      "bytes": 7476471,
+      "sha256": "70ddc830a304795d8d2d7f9c24a8002de26fff1a074680a2f60bba93f909ee87"
+    },
+    "haotian_传感器模式与增益分析报告.md": {
+      "bytes": 187635,
+      "sha256": "cfb863c1bf92fca90aeb257a0267a58019e4a6efed0345e16401bfc4397a1d24"
+    },
+    "progress.md": {
+      "bytes": 4115,
+      "sha256": "1ff1affb1b3fbb7c5e12a06f5185ceb69de6568939a180037e7e2ec20bd65bb9"
+    },
+    "thought-chain.md": {
+      "bytes": 14228,
+      "sha256": "407b7d7e52fbef2a4edddb3d6f62d28fcef094c2e56f91f5efbacc6ac2495499"
+    }
+  },
+  "html": {
+    "rows": 119,
+    "cells": 1666,
+    "valueChecks": 3332,
+    "byLanguage": {
+      "zh-CN": 1666,
+      "en": 1666
+    },
+    "traceChecks": 238,
+    "traceSamples": 2572,
+    "traceWrites": 37124,
+    "brokenLinks": 0,
+    "checkedLinks": 246,
+    "mobileTraceChecks": 238,
+    "mobileTraceSamples": 2572,
+    "mobileTraceWrites": 37124,
+    "staticLinks": 246,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "mobileViewport": 390,
+    "mobileTabChecks": [
+      "en:wide_a:v0",
+      "en:wide_b:v0",
+      "en:tele5x_a:v0",
+      "en:tele5x_b:v0",
+      "en:ultra_a:v0",
+      "en:front_a:v0",
+      "zh-CN:wide_a:v0",
+      "zh-CN:wide_b:v0",
+      "zh-CN:tele5x_a:v0",
+      "zh-CN:tele5x_b:v0",
+      "zh-CN:ultra_a:v0",
+      "zh-CN:front_a:v0"
+    ],
+    "hits": [],
+    "fullSelectorGeometry": {
+      "zh-CN:wide_a:v0": {
+        "width": 1440,
+        "height": 6875,
+        "bodyWidth": 1440,
+        "boxes": 724,
+        "glyphRects": 1675,
+        "characters": 0,
+        "overlapChecks": 8809,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_b:v0": {
+        "width": 1440,
+        "height": 6875,
+        "bodyWidth": 1440,
+        "boxes": 724,
+        "glyphRects": 1675,
+        "characters": 0,
+        "overlapChecks": 8809,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele5x_a:v0": {
+        "width": 1440,
+        "height": 6190,
+        "bodyWidth": 1440,
+        "boxes": 508,
+        "glyphRects": 1148,
+        "characters": 0,
+        "overlapChecks": 5706,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele5x_b:v0": {
+        "width": 1440,
+        "height": 6190,
+        "bodyWidth": 1440,
+        "boxes": 508,
+        "glyphRects": 1148,
+        "characters": 0,
+        "overlapChecks": 5706,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:ultra_a:v0": {
+        "width": 1440,
+        "height": 4097,
+        "bodyWidth": 1440,
+        "boxes": 402,
+        "glyphRects": 733,
+        "characters": 0,
+        "overlapChecks": 3923,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:front_a:v0": {
+        "width": 1440,
+        "height": 4437,
+        "bodyWidth": 1440,
+        "boxes": 359,
+        "glyphRects": 709,
+        "characters": 0,
+        "overlapChecks": 3629,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_a:v0": {
+        "width": 1440,
+        "height": 7390,
+        "bodyWidth": 1440,
+        "boxes": 724,
+        "glyphRects": 1705,
+        "characters": 0,
+        "overlapChecks": 8761,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_b:v0": {
+        "width": 1440,
+        "height": 7390,
+        "bodyWidth": 1440,
+        "boxes": 724,
+        "glyphRects": 1705,
+        "characters": 0,
+        "overlapChecks": 8761,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele5x_a:v0": {
+        "width": 1440,
+        "height": 6780,
+        "bodyWidth": 1440,
+        "boxes": 508,
+        "glyphRects": 1187,
+        "characters": 0,
+        "overlapChecks": 5696,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele5x_b:v0": {
+        "width": 1440,
+        "height": 6780,
+        "bodyWidth": 1440,
+        "boxes": 508,
+        "glyphRects": 1187,
+        "characters": 0,
+        "overlapChecks": 5696,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:ultra_a:v0": {
+        "width": 1440,
+        "height": 4418,
+        "bodyWidth": 1440,
+        "boxes": 402,
+        "glyphRects": 750,
+        "characters": 0,
+        "overlapChecks": 3897,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:front_a:v0": {
+        "width": 1440,
+        "height": 4758,
+        "bodyWidth": 1440,
+        "boxes": 359,
+        "glyphRects": 726,
+        "characters": 0,
+        "overlapChecks": 3578,
+        "hitCount": 0,
+        "hits": []
+      }
+    },
+    "matrixGeometry": {
+      "zh-CN:1440": {
+        "viewport": 1440,
+        "sectionHeight": 378.046875,
+        "scrollHeight": 272,
+        "visibleWidth": 1332,
+        "contentWidth": 1332,
+        "maxScroll": 0,
+        "endReachable": true,
+        "rows": [
+          {
+            "group": "wide_a · v0",
+            "tileCount": 32,
+            "rowWidth": 1332,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 30,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "wide_b · v0",
+            "tileCount": 32,
+            "rowWidth": 1332,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 30,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "tele5x_a · v0",
+            "tileCount": 18,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "tele5x_b · v0",
+            "tileCount": 18,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "ultra_a · v0",
+            "tileCount": 11,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 11,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "front_a · v0",
+            "tileCount": 8,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 8,
+            "tileLines": 1,
+            "contained": true
+          }
+        ]
+      },
+      "en:1440": {
+        "viewport": 1440,
+        "sectionHeight": 378.046875,
+        "scrollHeight": 272,
+        "visibleWidth": 1332,
+        "contentWidth": 1332,
+        "maxScroll": 0,
+        "endReachable": true,
+        "rows": [
+          {
+            "group": "wide_a · v0",
+            "tileCount": 32,
+            "rowWidth": 1332,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 30,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "wide_b · v0",
+            "tileCount": 32,
+            "rowWidth": 1332,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 30,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "tele5x_a · v0",
+            "tileCount": 18,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "tele5x_b · v0",
+            "tileCount": 18,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "ultra_a · v0",
+            "tileCount": 11,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 11,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "front_a · v0",
+            "tileCount": 8,
+            "rowWidth": 1332,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 1148,
+            "firstLineTiles": 8,
+            "tileLines": 1,
+            "contained": true
+          }
+        ]
+      },
+      "en:390": {
+        "viewport": 390,
+        "sectionHeight": 487.359375,
+        "scrollHeight": 272,
+        "visibleWidth": 334,
+        "contentWidth": 1140,
+        "maxScroll": 806,
+        "endReachable": true,
+        "rows": [
+          {
+            "group": "wide_a · v0",
+            "tileCount": 32,
+            "rowWidth": 1140,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 25,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "wide_b · v0",
+            "tileCount": 32,
+            "rowWidth": 1140,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 25,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "tele5x_a · v0",
+            "tileCount": 18,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "tele5x_b · v0",
+            "tileCount": 18,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "ultra_a · v0",
+            "tileCount": 11,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 11,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "front_a · v0",
+            "tileCount": 8,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 8,
+            "tileLines": 1,
+            "contained": true
+          }
+        ]
+      },
+      "zh-CN:390": {
+        "viewport": 390,
+        "sectionHeight": 487.359375,
+        "scrollHeight": 272,
+        "visibleWidth": 334,
+        "contentWidth": 1140,
+        "maxScroll": 806,
+        "endReachable": true,
+        "rows": [
+          {
+            "group": "wide_a · v0",
+            "tileCount": 32,
+            "rowWidth": 1140,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 25,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "wide_b · v0",
+            "tileCount": 32,
+            "rowWidth": 1140,
+            "rowHeight": 64,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 25,
+            "tileLines": 2,
+            "contained": true
+          },
+          {
+            "group": "tele5x_a · v0",
+            "tileCount": 18,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "tele5x_b · v0",
+            "tileCount": 18,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 18,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "ultra_a · v0",
+            "tileCount": 11,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 11,
+            "tileLines": 1,
+            "contained": true
+          },
+          {
+            "group": "front_a · v0",
+            "tileCount": 8,
+            "rowWidth": 1140,
+            "rowHeight": 30,
+            "labelWidth": 180,
+            "tileColumnWidth": 956,
+            "firstLineTiles": 8,
+            "tileLines": 1,
+            "contained": true
+          }
+        ]
+      }
+    },
+    "structures": {
+      "zh-CN": {
+        "formulaCards": 6,
+        "readKey": true,
+        "postTableProvenance": true,
+        "footer": true,
+        "hardwareLoficConclusion": true,
+        "offlineOnly": true,
+        "traceSaturationProbes": true,
+        "tableIntros": 6,
+        "distinctCapabilityColors": 9,
+        "families": {
+          "split-dxg": [
+            "wide_a:M04",
+            "wide_a:M11",
+            "wide_a:M16",
+            "wide_a:M22",
+            "wide_b:M04",
+            "wide_b:M11",
+            "wide_b:M16",
+            "wide_b:M22"
+          ],
+          "same-shutter": [
+            "wide_a:M20",
+            "wide_b:M20"
+          ],
+          "stagger2": [
+            "wide_a:M05",
+            "wide_a:M12",
+            "wide_a:M17",
+            "wide_a:M23",
+            "wide_b:M05",
+            "wide_b:M12",
+            "wide_b:M17",
+            "wide_b:M23"
+          ],
+          "quad-dol": [
+            "wide_a:M06",
+            "wide_a:M13",
+            "wide_b:M06",
+            "wide_b:M13"
+          ],
+          "plain14": [
+            "wide_a:M19",
+            "wide_b:M19"
+          ]
+        },
+        "dualExposureAccents": 14,
+        "shdrDual": [
+          "front_a:M02",
+          "front_a:M04"
+        ],
+        "plainDual": 0
+      },
+      "en": {
+        "formulaCards": 6,
+        "readKey": true,
+        "postTableProvenance": true,
+        "footer": true,
+        "hardwareLoficConclusion": true,
+        "offlineOnly": true,
+        "traceSaturationProbes": true,
+        "tableIntros": 6,
+        "distinctCapabilityColors": 9,
+        "families": {
+          "split-dxg": [
+            "wide_a:M04",
+            "wide_a:M11",
+            "wide_a:M16",
+            "wide_a:M22",
+            "wide_b:M04",
+            "wide_b:M11",
+            "wide_b:M16",
+            "wide_b:M22"
+          ],
+          "same-shutter": [
+            "wide_a:M20",
+            "wide_b:M20"
+          ],
+          "stagger2": [
+            "wide_a:M05",
+            "wide_a:M12",
+            "wide_a:M17",
+            "wide_a:M23",
+            "wide_b:M05",
+            "wide_b:M12",
+            "wide_b:M17",
+            "wide_b:M23"
+          ],
+          "quad-dol": [
+            "wide_a:M06",
+            "wide_a:M13",
+            "wide_b:M06",
+            "wide_b:M13"
+          ],
+          "plain14": [
+            "wide_a:M19",
+            "wide_b:M19"
+          ]
+        },
+        "dualExposureAccents": 14,
+        "shdrDual": [
+          "front_a:M02",
+          "front_a:M04"
+        ],
+        "plainDual": 0
+      }
+    },
+    "registerSearch": {
+      "zh-CN": {
+        "tele5x_a": {
+          "0x020E": 18,
+          "020E": 18
+        },
+        "tele5x_b": {
+          "0x020E": 18,
+          "020E": 18
+        },
+        "wide_a": {
+          "0x5006": 32,
+          "5006": 32
+        },
+        "wide_b": {
+          "0x501A": 1,
+          "501A": 1
+        },
+        "front_a": {
+          "0x5006": 0,
+          "5006": 0
+        },
+        "aliases": {
+          "DXG": [
+            4,
+            11,
+            16,
+            20,
+            22
+          ],
+          "分离双流": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "split dxg": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "DXG timing": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "legacyMode": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "legacyISO": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "RAW14": [
+            19,
+            20
+          ],
+          "M20": [
+            20
+          ],
+          "0x6A03": [
+            4,
+            11,
+            16,
+            20,
+            22
+          ]
+        }
+      },
+      "en": {
+        "tele5x_a": {
+          "0x020E": 18,
+          "020E": 18
+        },
+        "tele5x_b": {
+          "0x020E": 18,
+          "020E": 18
+        },
+        "wide_a": {
+          "0x5006": 32,
+          "5006": 32
+        },
+        "wide_b": {
+          "0x501A": 1,
+          "501A": 1
+        },
+        "front_a": {
+          "0x5006": 0,
+          "5006": 0
+        },
+        "aliases": {
+          "DXG": [
+            4,
+            11,
+            16,
+            20,
+            22
+          ],
+          "分离双流": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "split dxg": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "DXG timing": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "legacyMode": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "legacyISO": [
+            4,
+            11,
+            16,
+            22
+          ],
+          "RAW14": [
+            19,
+            20
+          ],
+          "M20": [
+            20
+          ],
+          "0x6A03": [
+            4,
+            11,
+            16,
+            20,
+            22
+          ]
+        }
+      }
+    },
+    "bilingualState": {
+      "zhQueryInEn": true,
+      "enQueryInZh": true,
+      "capabilityPreserved": true,
+      "languageQuerySynced": true,
+      "sameSelectorHashPreserved": true,
+      "staleModuleHashCleared": true,
+      "staleLensHashCleared": true
+    },
+    "network": {
+      "externalRequests": 0,
+      "pageErrors": [],
+      "documentRequests": 2,
+      "cspViolations": []
+    }
+  },
+  "chrome": "Chrome/158.0.8127.109",
+  "png": {
+    "dimensions": [
+      2160,
+      25652
+    ],
+    "rows": 119,
+    "cells": 1666,
+    "valueChecks": 1666,
+    "layout": {
+      "width": 2160,
+      "height": 25652,
+      "bodyWidth": 2160,
+      "boxes": 2087,
+      "glyphRects": 5384,
+      "characters": 43561,
+      "overlapChecks": 27836,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "b672810db2dbf7e210fdc95306f84c9c4f117e579db9e2cf62ed0b573d8080bc",
+    "modules": [
+      "wide_a",
+      "wide_b",
+      "tele5x_a",
+      "tele5x_b",
+      "ultra_a",
+      "front_a"
+    ],
+    "sameShutterBadges": [
+      {
+        "key": "wide_a:v0:M20",
+        "label": "片上合成 DCG14",
+        "lines": 1,
+        "glyphWidth": 112.734375,
+        "badgeWidth": 122.734375,
+        "availableWidth": 153.359375,
+        "fits": true
+      },
+      {
+        "key": "wide_b:v0:M20",
+        "label": "片上合成 DCG14",
+        "lines": 1,
+        "glyphWidth": 112.734375,
+        "badgeWidth": 122.734375,
+        "availableWidth": 153.359375,
+        "fits": true
+      }
+    ],
+    "structure": {
+      "formulaCards": 6,
+      "readKey": true,
+      "postTableProvenance": true,
+      "footer": true,
+      "hardwareLoficConclusion": true,
+      "offlineOnly": true,
+      "traceSaturationProbes": false,
+      "tableIntros": 6,
+      "distinctCapabilityColors": 9,
+      "families": {
+        "split-dxg": [
+          "wide_a:M04",
+          "wide_a:M11",
+          "wide_a:M16",
+          "wide_a:M22",
+          "wide_b:M04",
+          "wide_b:M11",
+          "wide_b:M16",
+          "wide_b:M22"
+        ],
+        "same-shutter": [
+          "wide_a:M20",
+          "wide_b:M20"
+        ],
+        "stagger2": [
+          "wide_a:M05",
+          "wide_a:M12",
+          "wide_a:M17",
+          "wide_a:M23",
+          "wide_b:M05",
+          "wide_b:M12",
+          "wide_b:M17",
+          "wide_b:M23"
+        ],
+        "quad-dol": [
+          "wide_a:M06",
+          "wide_a:M13",
+          "wide_b:M06",
+          "wide_b:M13"
+        ],
+        "plain14": [
+          "wide_a:M19",
+          "wide_b:M19"
+        ]
+      },
+      "dualExposureAccents": 14,
+      "shdrDual": [
+        "front_a:M02",
+        "front_a:M04"
+      ],
+      "plainDual": 0
+    },
+    "network": {
+      "externalRequests": 0,
+      "pageErrors": [],
+      "documentRequests": 1,
+      "cspViolations": []
+    },
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2,
+    "processes": [
+      {
+        "pid": 58008,
+        "profile": "chrome_zh-CN_1",
+        "version": "Chrome/158.0.8127.109"
+      },
+      {
+        "pid": 55216,
+        "profile": "chrome_zh-CN_2",
+        "version": "Chrome/158.0.8127.109"
+      }
+    ],
+    "rasterBorderScan": {
+      "verticalChecks": 3332,
+      "horizontalChecks": 3332,
+      "hitCount": 0
+    },
+    "pixelsSha256": "08fd030836a1d9e2c19877b3a336d2fde230b6ece67759f0320a7b177015bff1",
+    "secondPixelsSha256": "08fd030836a1d9e2c19877b3a336d2fde230b6ece67759f0320a7b177015bff1",
+    "pngChunkCrc32Passed": true
+  },
+  "pngEn": {
+    "dimensions": [
+      2160,
+      28069
+    ],
+    "rows": 119,
+    "cells": 1666,
+    "valueChecks": 1666,
+    "layout": {
+      "width": 2160,
+      "height": 28069,
+      "bodyWidth": 2160,
+      "boxes": 2087,
+      "glyphRects": 5549,
+      "characters": 50137,
+      "overlapChecks": 27880,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "aa4188a81ec9c0f3017a9907fcacb80a0d00f99fccfae91fe65dce2d8bbd32f3",
+    "modules": [
+      "wide_a",
+      "wide_b",
+      "tele5x_a",
+      "tele5x_b",
+      "ultra_a",
+      "front_a"
+    ],
+    "sameShutterBadges": [
+      {
+        "key": "wide_a:v0:M20",
+        "label": "On-Chip DCG14",
+        "lines": 1,
+        "glyphWidth": 90.671875,
+        "badgeWidth": 98.671875,
+        "availableWidth": 153.359375,
+        "fits": true
+      },
+      {
+        "key": "wide_b:v0:M20",
+        "label": "On-Chip DCG14",
+        "lines": 1,
+        "glyphWidth": 90.671875,
+        "badgeWidth": 98.671875,
+        "availableWidth": 153.359375,
+        "fits": true
+      }
+    ],
+    "structure": {
+      "formulaCards": 6,
+      "readKey": true,
+      "postTableProvenance": true,
+      "footer": true,
+      "hardwareLoficConclusion": true,
+      "offlineOnly": true,
+      "traceSaturationProbes": false,
+      "tableIntros": 6,
+      "distinctCapabilityColors": 9,
+      "families": {
+        "split-dxg": [
+          "wide_a:M04",
+          "wide_a:M11",
+          "wide_a:M16",
+          "wide_a:M22",
+          "wide_b:M04",
+          "wide_b:M11",
+          "wide_b:M16",
+          "wide_b:M22"
+        ],
+        "same-shutter": [
+          "wide_a:M20",
+          "wide_b:M20"
+        ],
+        "stagger2": [
+          "wide_a:M05",
+          "wide_a:M12",
+          "wide_a:M17",
+          "wide_a:M23",
+          "wide_b:M05",
+          "wide_b:M12",
+          "wide_b:M17",
+          "wide_b:M23"
+        ],
+        "quad-dol": [
+          "wide_a:M06",
+          "wide_a:M13",
+          "wide_b:M06",
+          "wide_b:M13"
+        ],
+        "plain14": [
+          "wide_a:M19",
+          "wide_b:M19"
+        ]
+      },
+      "dualExposureAccents": 14,
+      "shdrDual": [
+        "front_a:M02",
+        "front_a:M04"
+      ],
+      "plainDual": 0
+    },
+    "network": {
+      "externalRequests": 0,
+      "pageErrors": [],
+      "documentRequests": 1,
+      "cspViolations": []
+    },
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2,
+    "processes": [
+      {
+        "pid": 60780,
+        "profile": "chrome_en_1",
+        "version": "Chrome/158.0.8127.109"
+      },
+      {
+        "pid": 70024,
+        "profile": "chrome_en_2",
+        "version": "Chrome/158.0.8127.109"
+      }
+    ],
+    "rasterBorderScan": {
+      "verticalChecks": 3332,
+      "horizontalChecks": 3332,
+      "hitCount": 0
+    },
+    "pixelsSha256": "d550a0d9ede434c006bc0f3cfc18f7d87d47e0fed9092d6c1e6c13518cdef3bd",
+    "secondPixelsSha256": "d550a0d9ede434c006bc0f3cfc18f7d87d47e0fed9092d6c1e6c13518cdef3bd",
+    "pngChunkCrc32Passed": true
+  },
+  "verificationStatus": "offline_only",
+  "ovx9100": {
+    "splitDXG": [
+      "M04",
+      "M11",
+      "M16",
+      "M22"
+    ],
+    "onChipDCG14": [
+      "M20"
+    ],
+    "stagger2": [
+      "M05",
+      "M12",
+      "M17",
+      "M23"
+    ],
+    "quadDOL2": [
+      "M06",
+      "M13"
+    ],
+    "singleRAW14": [
+      "M19"
+    ],
+    "splitPhysicalShutterLock": "pending_raw_pixel_test",
+    "comparisonSensors": [
+      "OVX9100",
+      "OVX9500",
+      "OV50X",
+      "OV50M",
+      "OV51D"
+    ]
+  },
+  "frozenOriginals": {
+    "files": 826,
+    "manifestSha256": "d364fcf9001d36ebf250165ec3afbc86706bdbb1e9f60553653ff3a7a74eccd9"
+  },
+  "sensorModuleModes": {
+    "modules": 6,
+    "records": 119,
+    "streams": 232,
+    "resSettings": 38491,
+    "containerVersion": "5.0.0",
+    "checksum": "CRC32",
+    "modeStride": 400,
+    "sha256": "c689424b562fc0b2ebfec7ca78414e0ada366ae641611049d38497704141b35b"
+  },
+  "callbackReplay": {
+    "sensors": 6,
+    "modes": 119,
+    "pairs": 6348,
+    "errors": 0,
+    "sha256": "1a16206d5c91ab5593c93a3684bccd5d8dcad0886ebca0b414df42de0da8d169"
+  },
+  "isoEvidence": {
+    "status": "same_build_arm64_replay",
+    "recordCount": 53,
+    "runs": 159,
+    "nativeDeserializer": "0x413b10",
+    "sha256": "24966c56aa96e02998880a5cff118705652da152b49f84a28410730238956243",
+    "crossVersionAlignment": "cross_version_alignment",
+    "provider": "libcamxcoreutils.so",
+    "providerSha256": "cd057da18524f1fafa52ea8349463bbbd25cd5a0f0e8731bc5a6e2afaf44e2e8",
+    "sameBuildEvidenceSha256": "b9f7790ff8d2dfc8c417c696ac845e7e32f9c7107db5cae6cebea07123000d6e",
+    "originalNativeRecordsChecked": 45,
+    "defaultGettersChecked": 6,
+    "supplementalOdmFiles": 7,
+    "originalDirectoryEntriesChecked": 53
+  },
+  "semantics": {
+    "status": "pass",
+    "counts": {
+      "oemFiles": 826,
+      "protectedFiles": 48,
+      "modules": 6,
+      "modes": 119,
+      "streams": 232,
+      "staticWrites": 38491,
+      "callbackPairs": 6348,
+      "frontHoldSamples": 270,
+      "m20ClipSamples": 4,
+      "m20AuxChecks": 612,
+      "htmlRows": 238,
+      "markdownRows": 238,
+      "sourceSlotSamples": 4628,
+      "sourceSlotDifferentials": 76,
+      "htmlDrawers": 238,
+      "htmlDrawerSamples": 2572,
+      "citExampleChecks": 286,
+      "markdownRowsByLanguage": {
+        "zh-CN": 119,
+        "en": 119
+      },
+      "markdownGlueHits": 0,
+      "overviewCards": {
+        "zh-CN": 4,
+        "en": 4
+      },
+      "m20SharedCIT": 306,
+      "splitCITChecks": 1008,
+      "wideModeChecks": 64,
+      "orderedComparisons": 12,
+      "supplierStaticMatches": 32
+    },
+    "failures": {}
+  },
+  "supplementalOdmProvenance": {
+    "operations": 12,
+    "compressedBytes": 13385028,
+    "elfMatches": 7,
+    "manifestSha256": "2d51852e955f02a257dccfdefe67a2233d3d3993a74fb13b517ce6b480d02b9e",
+    "rangesSha256": "4ddccafdd631fc176d4b1c94718880c3fffeb419ac6c79adfe03a4035339df7e",
+    "files": {
+      "odm/lib64/libhwliqinterface2.so": "09c4be0b331a9c2a9295d02d9560cb2f5846c251499ce5df940e06cec1675da2",
+      "odm/lib64/libcamxofehwl.so": "5ebc0e0f32fd2d1cfd0a695a5f4c0aa797f7713d3e2680664fe2890f4f9a1b75",
+      "odm/lib64/libcamxcoreutils.so": "cd057da18524f1fafa52ea8349463bbbd25cd5a0f0e8731bc5a6e2afaf44e2e8",
+      "odm/lib64/libcamxcommonutils.so": "7754950a47d5e893b673fcce69ceaca9c5e0ccd0c0c8d6c8f4c258c1ba33a288",
+      "odm/lib64/libiqdbgmgr.so": "076602ab54867f46eee1c1ca7d7e44abda339d356abfa5a938d92eacc9d563ce",
+      "odm/lib64/libcamxstatscore.so": "ebac3fe6ec1670cca603d4a206a944f5f5533b277efaf8db44d975b59a5b1363",
+      "odm/lib64/camera/components/com.qti.stats.aecxcore.so": "ba345a1442c4da823d13ca25345cc54116b6dc650e9b8c1504677cec976f0f56"
+    }
+  }
+}

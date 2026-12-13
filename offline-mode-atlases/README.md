@@ -47,7 +47,7 @@
 
 ---
 
-## 二、已收录离线逆向机型总览（全 6 机已统一至双语 `v2_unified` 标准）
+## 二、已收录离线逆向机型总览（全 7 机已统一至双语 `v2_unified` 标准）
 
 | 机型（代号 / SoC / 固件） | 硬件 LOFIC 核验结论与核心亮点 | 14 列双语交互网页（含 Fill 抽屉） | 2160px 超清长图（中 / 英） | 深度分析报告 | 进度日志 & 思维链 |
 |---|---|---|---|---|---|
@@ -57,3 +57,4 @@
 | **Xiaomi 17 Pro Max** (`popsicle` · SM8850 · `OS4.0.10.0.XPBCNXM`) | **主摄 `STX9500U` 有硬件 LOFIC**（4 档双流 LOFIC `ISO 70–797` + `M38` 单路；`M29` 起步 `ISO 125`；满血 16× `≤797/300/199`；潜望长焦实锤 **`S5KGN8`** 17×2 含 4K120/240/480fps） | [17PM 双语 HTML](Xiaomi-17-Pro-Max/Xiaomi17ProMax_全镜头模式表_Astra版.html)（132 行） | [中文 PNG](Xiaomi-17-Pro-Max/Xiaomi17ProMax_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-17-Pro-Max/Xiaomi17ProMax_Sensor_Mode_Atlas_EN_Astra.png) | [17 Pro Max 报告](Xiaomi-17-Pro-Max/popsicle_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-17-Pro-Max/progress.md) · [thought-chain.md](Xiaomi-17-Pro-Max/thought-chain.md) |
 | **Xiaomi 17 Pro** (`pandora` · SM8850 · `17OS4.0.261202...`) | **主摄 `STX9500U` 有硬件 LOFIC**（4 档双流 LOFIC `ISO 70–797` + `M38` 单路；`M29` 起步 `ISO 125`；长焦 `S5KJN5` 实锤 **`M07` 为 RAW12 DSG** `ISO 25–500`、`M06` 为 RAW10） | [17P 双语 HTML](Xiaomi-17-Pro/Xiaomi17Pro_全镜头模式表_Astra版.html)（128 行） | [中文 PNG](Xiaomi-17-Pro/Xiaomi17Pro_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-17-Pro/Xiaomi17Pro_Sensor_Mode_Atlas_EN_Astra.png) | [17 Pro 报告](Xiaomi-17-Pro/pandora_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-17-Pro/progress.md) · [thought-chain.md](Xiaomi-17-Pro/thought-chain.md) |
 | **Xiaomi 17** (`pudding` · SM8850 · `OS4.0.0.32.XPCCNXM`) | **无实证硬件 LOFIC**（`OVX9500` 5 档 RAW14 DCG，`1×=ISO 64`，8K `M17` `ISO 44–1020`，9 档起跳 `ISO 175`，满血 16× `≤1471`；`0x3588/89` 0 动态写） | [17 双语 HTML](Xiaomi-17/Xiaomi17_全镜头模式表_Astra版.html)（124 行） | [中文 PNG](Xiaomi-17/Xiaomi17_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-17/Xiaomi17_Sensor_Mode_Atlas_EN_Astra.png) | [17 报告](Xiaomi-17/pudding_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-17/progress.md) · [thought-chain.md](Xiaomi-17/thought-chain.md) |
+| **Xiaomi 15 Pro** (`haotian` · SM8750 · `OS4.0.5.0.XOBCNXM`) | **无实证硬件 LOFIC**（`OVX9100` `M04/11/16/22` 为 DXG Timing 分离双流 2×10b，`M20` 为唯一片上合成 RAW14 DCG，R16 / Q10 5908 下 E0 首次限幅对应请求 `ISO 1150`，`M19` 单路 RAW14；`IMX858` 5× 潜望实写 `0x03DF` = `ISO 1552` 与 `1–15×` 非 Capture 窗内 DG；全系 `1×=ISO 50` 经 `libcamxcoreutils.so@0x413B10` 闭环） | [15P 双语 HTML](Xiaomi-15-Pro/Xiaomi15Pro_全镜头模式表_Astra版.html)（119 行） | [中文 PNG](Xiaomi-15-Pro/Xiaomi15Pro_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-15-Pro/Xiaomi15Pro_Sensor_Mode_Atlas_EN_Astra.png) | [15 Pro 报告](Xiaomi-15-Pro/haotian_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-15-Pro/progress.md) · [thought-chain.md](Xiaomi-15-Pro/thought-chain.md) |
