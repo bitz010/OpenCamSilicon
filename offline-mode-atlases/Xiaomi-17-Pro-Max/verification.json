@@ -1,17 +1,366 @@
 {
-  "device": "Xiaomi 17 Pro Max (popsicle)",
-  "atlasStandard": "legacy_pre_v2",
-  "scope": "main_camera_only_pending_full_ota",
-  "externalRequests": 0,
-  "outputs": {
-    "Xiaomi17ProMax_模式表_Astra版.html": {
-      "bytes": 89431,
-      "sha256": "105514757607b6411e9135341c6b103f9e3b0d4e6d195df87700672d0512d746"
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "mergedPairs": 39,
+  "identicalDisplayedRows": {
+    "wide_b:v0:M00": "wide_a:v0:M00",
+    "wide_b:v0:M01": "wide_a:v0:M01",
+    "wide_b:v0:M02": "wide_a:v0:M02",
+    "wide_b:v0:M03": "wide_a:v0:M03",
+    "wide_b:v0:M04": "wide_a:v0:M04",
+    "wide_b:v0:M05": "wide_a:v0:M05",
+    "wide_b:v0:M06": "wide_a:v0:M06",
+    "wide_b:v0:M07": "wide_a:v0:M07",
+    "wide_b:v0:M08": "wide_a:v0:M08",
+    "wide_b:v0:M09": "wide_a:v0:M09",
+    "wide_b:v0:M10": "wide_a:v0:M10",
+    "wide_b:v0:M11": "wide_a:v0:M11",
+    "wide_b:v0:M12": "wide_a:v0:M12",
+    "wide_b:v0:M13": "wide_a:v0:M13",
+    "wide_b:v0:M14": "wide_a:v0:M14",
+    "wide_b:v0:M15": "wide_a:v0:M15",
+    "wide_b:v0:M16": "wide_a:v0:M16",
+    "wide_b:v0:M17": "wide_a:v0:M17",
+    "wide_b:v0:M18": "wide_a:v0:M18",
+    "wide_b:v0:M19": "wide_a:v0:M19",
+    "wide_b:v0:M20": "wide_a:v0:M20",
+    "wide_b:v0:M21": "wide_a:v0:M21",
+    "wide_b:v0:M22": "wide_a:v0:M22",
+    "wide_b:v0:M23": "wide_a:v0:M23",
+    "wide_b:v0:M24": "wide_a:v0:M24",
+    "wide_b:v0:M25": "wide_a:v0:M25",
+    "wide_b:v0:M26": "wide_a:v0:M26",
+    "wide_b:v0:M27": "wide_a:v0:M27",
+    "wide_b:v0:M28": "wide_a:v0:M28",
+    "wide_b:v0:M29": "wide_a:v0:M29",
+    "wide_b:v0:M30": "wide_a:v0:M30",
+    "wide_b:v0:M31": "wide_a:v0:M31",
+    "wide_b:v0:M32": "wide_a:v0:M32",
+    "wide_b:v0:M33": "wide_a:v0:M33",
+    "wide_b:v0:M34": "wide_a:v0:M34",
+    "wide_b:v0:M35": "wide_a:v0:M35",
+    "wide_b:v0:M36": "wide_a:v0:M36",
+    "wide_b:v0:M37": "wide_a:v0:M37",
+    "wide_b:v0:M38": "wide_a:v0:M38"
+  },
+  "different": {
+    "tele_a:v0:M00": [
+      "static"
+    ],
+    "tele_a:v0:M01": [
+      "static"
+    ],
+    "tele_a:v0:M02": [
+      "static"
+    ],
+    "tele_a:v0:M03": [
+      "static"
+    ],
+    "tele_a:v0:M04": [
+      "static"
+    ],
+    "tele_a:v0:M05": [
+      "static"
+    ],
+    "tele_a:v0:M06": [
+      "static"
+    ],
+    "tele_a:v0:M07": [
+      "static"
+    ],
+    "tele_a:v0:M08": [
+      "static"
+    ],
+    "tele_a:v0:M09": [
+      "static"
+    ],
+    "tele_a:v0:M10": [
+      "static"
+    ],
+    "tele_a:v0:M11": [
+      "static"
+    ],
+    "tele_a:v0:M12": [
+      "static"
+    ],
+    "tele_a:v0:M13": [
+      "static"
+    ],
+    "tele_a:v0:M14": [
+      "static"
+    ],
+    "tele_a:v0:M15": [
+      "static"
+    ],
+    "tele_a:v0:M16": [
+      "static"
+    ]
+  },
+  "chrome": "158.0.8127.109",
+  "html": {
+    "fileBytes": 934660,
+    "rows": 132,
+    "cells": 1848,
+    "valueChecks": 14970,
+    "byLanguage": {
+      "zh-CN": 7485,
+      "en": 7485
     },
-    "Xiaomi17ProMax_传感器模式介绍图.png": {
-      "bytes": 2053629,
-      "sha256": "822a8e418bb0052e6426cd5e3f7d4af18f5f99581d582e2ba60b882f9e6d2db9",
-      "dimensions": [2160, 4942]
+    "traceChecks": 264,
+    "traceWrites": 23504,
+    "checkedLinks": 8,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "mobileViewport": 390,
+    "hits": [],
+    "fullSelectorGeometry": {
+      "zh-CN:wide_a": {
+        "width": 2160,
+        "height": 6316,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1781,
+        "characters": 0,
+        "overlapChecks": 10677,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_b": {
+        "width": 2160,
+        "height": 6316,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1781,
+        "characters": 0,
+        "overlapChecks": 10677,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_a": {
+        "width": 2160,
+        "height": 3940,
+        "bodyWidth": 2160,
+        "boxes": 283,
+        "glyphRects": 929,
+        "characters": 0,
+        "overlapChecks": 5944,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_b": {
+        "width": 2160,
+        "height": 3940,
+        "bodyWidth": 2160,
+        "boxes": 283,
+        "glyphRects": 929,
+        "characters": 0,
+        "overlapChecks": 5944,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:ultra_a": {
+        "width": 2160,
+        "height": 3251,
+        "bodyWidth": 2160,
+        "boxes": 213,
+        "glyphRects": 721,
+        "characters": 0,
+        "overlapChecks": 4857,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:front_a": {
+        "width": 2160,
+        "height": 2897,
+        "bodyWidth": 2160,
+        "boxes": 157,
+        "glyphRects": 578,
+        "characters": 0,
+        "overlapChecks": 4071,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_a": {
+        "width": 2160,
+        "height": 6360,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1787,
+        "characters": 0,
+        "overlapChecks": 10626,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_b": {
+        "width": 2160,
+        "height": 6360,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1787,
+        "characters": 0,
+        "overlapChecks": 10626,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_a": {
+        "width": 2160,
+        "height": 3983,
+        "bodyWidth": 2160,
+        "boxes": 283,
+        "glyphRects": 935,
+        "characters": 0,
+        "overlapChecks": 5923,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_b": {
+        "width": 2160,
+        "height": 3983,
+        "bodyWidth": 2160,
+        "boxes": 283,
+        "glyphRects": 935,
+        "characters": 0,
+        "overlapChecks": 5923,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:ultra_a": {
+        "width": 2160,
+        "height": 3295,
+        "bodyWidth": 2160,
+        "boxes": 213,
+        "glyphRects": 727,
+        "characters": 0,
+        "overlapChecks": 4862,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:front_a": {
+        "width": 2160,
+        "height": 2941,
+        "bodyWidth": 2160,
+        "boxes": 157,
+        "glyphRects": 584,
+        "characters": 0,
+        "overlapChecks": 4076,
+        "hitCount": 0,
+        "hits": []
+      }
     }
+  },
+  "png": {
+    "fileBytes": 4796690,
+    "dimensions": [
+      2160,
+      15370
+    ],
+    "rows": 93,
+    "cells": 1302,
+    "valueChecks": 5249,
+    "layout": {
+      "width": 2160,
+      "height": 15370,
+      "bodyWidth": 2160,
+      "boxes": 1407,
+      "glyphRects": 3851,
+      "characters": 25430,
+      "overlapChecks": 21626,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "4ce63332c47b872cad3544e9b38300cd930c5223382c317d26dc387e23fef167",
+    "pixelsSha256": "7ebc6be59c7795e5b41f8230c573d2510ee39e3053de92e97d3e0049eb14fd09",
+    "secondPixelsSha256": "7ebc6be59c7795e5b41f8230c573d2510ee39e3053de92e97d3e0049eb14fd09",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "pngEn": {
+    "fileBytes": 4860587,
+    "dimensions": [
+      2160,
+      15495
+    ],
+    "rows": 93,
+    "cells": 1302,
+    "valueChecks": 5249,
+    "layout": {
+      "width": 2160,
+      "height": 15495,
+      "bodyWidth": 2160,
+      "boxes": 1407,
+      "glyphRects": 3873,
+      "characters": 29732,
+      "overlapChecks": 21679,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "68bef87d24ac1b7b9e48dbcc9123e1e4df28cf771ce5ef1ad2bf9b0a898d9f51",
+    "pixelsSha256": "c07c6de50ac95c7d3306a581b572f8a422af59ff6c7030f13bd280b5e345884c",
+    "secondPixelsSha256": "c07c6de50ac95c7d3306a581b572f8a422af59ff6c7030f13bd280b5e345884c",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "externalRequests": 0,
+  "pageErrors": [],
+  "firmware": {
+    "manifestEntries": 375,
+    "filesIncludingManifest": 376,
+    "exactPrePostSHA256": true,
+    "readOnly": true,
+    "temporaryImages": 0
+  },
+  "audit": {
+    "modules": 6,
+    "selectorTables": 6,
+    "tuned": 6,
+    "arbitrationRecords": 8,
+    "coreGetterAndISO": 422,
+    "staticCrossChecks": 96136,
+    "ELFGapBytes": {
+      "wide_a": 8,
+      "wide_b": 8,
+      "tele_a": 0,
+      "tele_b": 8,
+      "ultra_a": 12,
+      "front_a": 12
+    },
+    "callbackPairs": 9084,
+    "fillWrites": 120936,
+    "rawGainChecks": 16386,
+    "independentG1Replays": 132,
+    "loficRatioSweeps": 8,
+    "supplierPairs": 56,
+    "staticDifferences": 190
+  },
+  "outputs": {
+    "Xiaomi17ProMax_全镜头模式表_Astra版.html": {
+      "bytes": 934660,
+      "sha256": "7a731b85b52a5a1d7a773d2d44c3f7e53e36f2903cd153b347b2cd38e2baa5b3"
+    },
+    "Xiaomi17ProMax_传感器模式介绍图_Astra版.png": {
+      "bytes": 4796690,
+      "sha256": "19b5e631bb3e2375ab9ee96d67a03d2ceb8d702f2be092851a8c24f07b3cd303"
+    },
+    "Xiaomi17ProMax_Sensor_Mode_Atlas_EN_Astra.png": {
+      "bytes": 4860587,
+      "sha256": "49f9431e7b2dc8e58ce7c09472d212d35ba1c840deec74512a160ba752939884"
+    },
+    "popsicle_传感器模式与增益分析报告.md": {
+      "bytes": 71390,
+      "sha256": "156cef9ac4be68033773a47943c3a0f68da09a6ed2d180159c8b81028917ea8b",
+      "originalPreRepoScrubBytes": 71218,
+      "originalPreRepoScrubSha256": "d0b2f2e180915bc89652b3172d5fc0a443d892a0dbab8c470bb52f5d28325ad3"
+    }
+  },
+  "report": {
+    "rows": 132,
+    "columns": 14,
+    "verifiedCells": 1848,
+    "checkedLinks": 15,
+    "brokenLinks": 0
   }
 }

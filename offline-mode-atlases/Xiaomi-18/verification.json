@@ -1,130 +1,350 @@
 {
-  "html": {
-    "rows": 161,
-    "cells": 2254,
-    "valueChecks": 9609,
-    "exactTextChecks": 2254,
-    "glyphRects": 9901,
-    "hits": [],
-    "fullSelectorGeometry": {
-      "wide_a:v0": {
-        "width": 2160,
-        "height": 5625,
-        "bodyWidth": 2160,
-        "boxes": 423,
-        "glyphRects": 1575,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "wide_a:v1": {
-        "width": 2160,
-        "height": 5523,
-        "bodyWidth": 2160,
-        "boxes": 409,
-        "glyphRects": 1535,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "wide_b:v0": {
-        "width": 2160,
-        "height": 5625,
-        "bodyWidth": 2160,
-        "boxes": 423,
-        "glyphRects": 1575,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "wide_b:v1": {
-        "width": 2160,
-        "height": 5523,
-        "bodyWidth": 2160,
-        "boxes": 409,
-        "glyphRects": 1535,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "tele_a:v0": {
-        "width": 2160,
-        "height": 4322,
-        "bodyWidth": 2160,
-        "boxes": 297,
-        "glyphRects": 1094,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "tele_b:v0": {
-        "width": 2160,
-        "height": 4322,
-        "bodyWidth": 2160,
-        "boxes": 297,
-        "glyphRects": 1094,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "ultra_a:v0": {
-        "width": 2160,
-        "height": 3497,
-        "bodyWidth": 2160,
-        "boxes": 185,
-        "glyphRects": 761,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      },
-      "front_a:v0": {
-        "width": 2160,
-        "height": 3395,
-        "bodyWidth": 2160,
-        "boxes": 171,
-        "glyphRects": 732,
-        "overlapChecks": 0,
-        "hitCount": 0,
-        "hits": []
-      }
-    },
-    "mobileViewport": 390,
-    "interactive": "lens, module, selector, capability, live search, index jump and mobile table scroll passed"
-  },
-  "png": {
-    "dimensions": [
-      2160,
-      21395
-    ],
-    "rows": 117,
-    "cells": 1638,
-    "valueChecks": 6995,
-    "exactTextChecks": 1638,
-    "layout": {
-      "width": 2160,
-      "height": 21395,
-      "bodyWidth": 2160,
-      "boxes": 1756,
-      "glyphRects": 5740,
-      "overlapChecks": 0,
-      "hitCount": 0,
-      "hits": []
-    },
-    "domSha256": "a4c833e97d63f24c3a74be4d2179dc6489aa94b93ae2a3360c03a03d7814f634",
-    "pixelsSha256": "47485f3314675bd7057cc9451da8ec2717705c01aaead13554e986d7c43daa4a",
-    "secondPixelsSha256": "47485f3314675bd7057cc9451da8ec2717705c01aaead13554e986d7c43daa4a",
-    "exactSecondRender": true,
-    "independentBrowserProcesses": 2
-  },
-  "externalRequests": 0,
-  "chrome": "158.0.8127.109",
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "mergedPairs": 44,
   "identicalDisplayedRows": {
     "wide_a/wide_b:v1": 26,
     "tele_a/tele_b:v0": 18
   },
+  "different": {
+    "wide_a/wide_b:v0": {
+      "counts": [
+        27,
+        27
+      ],
+      "differentModes": [
+        "M05"
+      ]
+    }
+  },
+  "chrome": "158.0.8127.109",
+  "html": {
+    "fileBytes": 9435455,
+    "rows": 161,
+    "cells": 2254,
+    "exactTextChecks": 2254,
+    "valueChecks": 71082,
+    "byLanguage": {
+      "zh-CN": 35541,
+      "en": 35541
+    },
+    "traceChecks": 322,
+    "traceSamples": 40572,
+    "traceWrites": 471492,
+    "checkedLinks": 8,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "mobileViewport": 390,
+    "hits": [],
+    "fullSelectorGeometry": {
+      "zh-CN:wide_a:v0": {
+        "width": 2160,
+        "height": 5494,
+        "bodyWidth": 2160,
+        "boxes": 424,
+        "glyphRects": 1438,
+        "characters": 0,
+        "overlapChecks": 8377,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_a:v1": {
+        "width": 2160,
+        "height": 5396,
+        "bodyWidth": 2160,
+        "boxes": 410,
+        "glyphRects": 1401,
+        "characters": 0,
+        "overlapChecks": 8184,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_b:v0": {
+        "width": 2160,
+        "height": 5494,
+        "bodyWidth": 2160,
+        "boxes": 424,
+        "glyphRects": 1438,
+        "characters": 0,
+        "overlapChecks": 8377,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_b:v1": {
+        "width": 2160,
+        "height": 5396,
+        "bodyWidth": 2160,
+        "boxes": 410,
+        "glyphRects": 1401,
+        "characters": 0,
+        "overlapChecks": 8184,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_a:v0": {
+        "width": 2160,
+        "height": 4040,
+        "bodyWidth": 2160,
+        "boxes": 298,
+        "glyphRects": 1005,
+        "characters": 0,
+        "overlapChecks": 6175,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_b:v0": {
+        "width": 2160,
+        "height": 4040,
+        "bodyWidth": 2160,
+        "boxes": 298,
+        "glyphRects": 1005,
+        "characters": 0,
+        "overlapChecks": 6175,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:ultra_a:v0": {
+        "width": 2160,
+        "height": 3123,
+        "bodyWidth": 2160,
+        "boxes": 186,
+        "glyphRects": 679,
+        "characters": 0,
+        "overlapChecks": 4308,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:front_a:v0": {
+        "width": 2160,
+        "height": 3017,
+        "bodyWidth": 2160,
+        "boxes": 172,
+        "glyphRects": 653,
+        "characters": 0,
+        "overlapChecks": 4231,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_a:v0": {
+        "width": 2160,
+        "height": 5271,
+        "bodyWidth": 2160,
+        "boxes": 424,
+        "glyphRects": 1426,
+        "characters": 0,
+        "overlapChecks": 8354,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_a:v1": {
+        "width": 2160,
+        "height": 5186,
+        "bodyWidth": 2160,
+        "boxes": 410,
+        "glyphRects": 1390,
+        "characters": 0,
+        "overlapChecks": 8161,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_b:v0": {
+        "width": 2160,
+        "height": 5271,
+        "bodyWidth": 2160,
+        "boxes": 424,
+        "glyphRects": 1426,
+        "characters": 0,
+        "overlapChecks": 8354,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_b:v1": {
+        "width": 2160,
+        "height": 5186,
+        "bodyWidth": 2160,
+        "boxes": 410,
+        "glyphRects": 1390,
+        "characters": 0,
+        "overlapChecks": 8161,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_a:v0": {
+        "width": 2160,
+        "height": 4135,
+        "bodyWidth": 2160,
+        "boxes": 298,
+        "glyphRects": 1012,
+        "characters": 0,
+        "overlapChecks": 6170,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_b:v0": {
+        "width": 2160,
+        "height": 4135,
+        "bodyWidth": 2160,
+        "boxes": 298,
+        "glyphRects": 1012,
+        "characters": 0,
+        "overlapChecks": 6170,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:ultra_a:v0": {
+        "width": 2160,
+        "height": 3188,
+        "bodyWidth": 2160,
+        "boxes": 186,
+        "glyphRects": 687,
+        "characters": 0,
+        "overlapChecks": 4314,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:front_a:v0": {
+        "width": 2160,
+        "height": 3083,
+        "bodyWidth": 2160,
+        "boxes": 172,
+        "glyphRects": 661,
+        "characters": 0,
+        "overlapChecks": 4237,
+        "hitCount": 0,
+        "hits": []
+      }
+    }
+  },
+  "png": {
+    "fileBytes": 6425078,
+    "dimensions": [
+      2160,
+      23292
+    ],
+    "rows": 117,
+    "cells": 1638,
+    "valueChecks": 25998,
+    "layout": {
+      "width": 2160,
+      "height": 23292,
+      "bodyWidth": 2160,
+      "boxes": 1759,
+      "glyphRects": 5224,
+      "characters": 38012,
+      "overlapChecks": 27762,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "25dda8d6807b8fc132fef29c9cce9e06080fbd463a4a57b4d856143ec49c1865",
+    "pixelsSha256": "b586a568e675227635efcc2d08cbc643cef205b91f98fed17a89f577276e8645",
+    "secondPixelsSha256": "b586a568e675227635efcc2d08cbc643cef205b91f98fed17a89f577276e8645",
+    "exactTextChecks": 1638,
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "pngEn": {
+    "fileBytes": 6299704,
+    "dimensions": [
+      2160,
+      23285
+    ],
+    "rows": 117,
+    "cells": 1638,
+    "valueChecks": 25998,
+    "layout": {
+      "width": 2160,
+      "height": 23285,
+      "bodyWidth": 2160,
+      "boxes": 1759,
+      "glyphRects": 5236,
+      "characters": 41138,
+      "overlapChecks": 27822,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "9569a02b467832442daddce6ffdd60685d617cf1b2251619c4dfeb9f122888e2",
+    "pixelsSha256": "1caf10323a61cd1130bb52aeeb956b6d7f718855d5ac6c0909ca4baae8d14f31",
+    "secondPixelsSha256": "1caf10323a61cd1130bb52aeeb956b6d7f718855d5ac6c0909ca4baae8d14f31",
+    "exactTextChecks": 1638,
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "externalRequests": 0,
+  "pageErrors": [],
   "firmware": {
-    "manifestEntries": 1834,
-    "filesIncludingManifest": 1835,
-    "exactPrePostSHA256": true
-  }
+    "files": 1835,
+    "allFiles": 1835,
+    "readOnly": true,
+    "exactPrePostSHA256": true,
+    "changedFiles": [],
+    "beforeManifestSHA256": "2d75a88dae3eace47f2a7eb586ce54270419e5e5de92e5db92fb46b2cdbca736",
+    "afterManifestSHA256": "2d75a88dae3eace47f2a7eb586ce54270419e5e5de92e5db92fb46b2cdbca736"
+  },
+  "openCamSilicon": {
+    "readOnly": true,
+    "readableFiles": 577,
+    "unchangedReadableFiles": true,
+    "unreadable": [
+      [
+        "06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/SHA256SUMS",
+        null
+      ],
+      [
+        "06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/pad3pro_cam_oc-v1.0.zip",
+        null
+      ],
+      [
+        "06_OnePlus_Pad3Pro_高通平台/03_KSU模块与发布包/staged_module",
+        5
+      ]
+    ],
+    "manifestSHA256": "59a55885dd1fd4050aaad381b84659bcb1e146e0e992f4b009bc9550a00f6c5b"
+  },
+  "audit": {
+    "modules": 6,
+    "selectorTables": 8,
+    "loficRows": 0,
+    "fcvtas": "0xFC68F8"
+  },
+  "report": {
+    "rows": 161,
+    "columns": 14,
+    "verifiedCells": 2254,
+    "checkedLinks": 3,
+    "brokenLinks": 0,
+    "absolutePaths": 0,
+    "files": {
+      "venice_传感器模式与增益分析报告.md": {
+        "rows": 161,
+        "columns": 14,
+        "verifiedCells": 2254,
+        "checkedLinks": 3,
+        "brokenLinks": 0,
+        "absolutePaths": 0
+      }
+    }
+  },
+  "outputs": {
+    "Xiaomi18_全镜头模式表_Astra版.html": {
+      "bytes": 9435455,
+      "sha256": "55e01221fd879a4f7d012e197f159efcd076713462121b2f9ed04fabe8be19a5"
+    },
+    "Xiaomi18_传感器模式介绍图_Astra版.png": {
+      "bytes": 6425078,
+      "sha256": "7fc8eaf0fdb42494b12a8f6380767e46767936714ebc53f9d1d529b0507a7b93"
+    },
+    "Xiaomi18_Sensor_Mode_Atlas_EN_Astra.png": {
+      "bytes": 6299704,
+      "sha256": "476a4962f03635795018f0082c917b18849d05f0b3c2a9cc744f7b24f5562de7"
+    },
+    "venice_传感器模式与增益分析报告.md": {
+      "bytes": 102116,
+      "sha256": "91cfeb0826e36687a2e9fe6e4969a4a164afb5391c3a2c2312c4af49ebe25e54"
+    }
+  },
+  "status": "PASS"
 }

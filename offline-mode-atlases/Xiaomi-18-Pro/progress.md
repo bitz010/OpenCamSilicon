@@ -2,7 +2,8 @@
 
 > **Last Updated**: 2026-12-13  
 > **Verification Status**: `offline_only`（纯原厂 OTA 固件离线逆向 + ARM64 指令级回放，**尚未实机测试**）  
-> **Firmware Baseline**: `OS4.0.36.0.XFRCNXM`（SM8950，1,901/1,901 原厂相机文件 SHA-256 校验通过）
+> **Firmware Baseline**: `OS4.0.36.0.XFRCNXM`（SM8950，1,901/1,901 原厂相机文件 SHA-256 校验通过）  
+> **Atlas Standard**: `v2_unified`（中英双语交互网页 + 点击模式号直看 Fill 写列 + 双语 2160px 超清长图）
 
 ---
 
@@ -11,7 +12,7 @@
 - [x] **全套原厂相机固件提取与校验**：完整归档 7 份 `sensormodule`（含 `front_temp`）、6 份驱动 ELF、6 份 `com.qti.tuned.hongkong_*.bin`、`camera.qcom.core.so` 及配置（1,901/1,901 SHA-256 一致，全部 BIN CRC64 通过）。
 - [x] **4 镜头 / 7 模组 / 9 张 Selector / 174 档全量解码与回放**：覆盖主摄 `wide_a/b`（`0xBF89` CS590XS）、潜望长焦 `tele_a/b`（HP5 `0x1B75`）、超广 `ultra_a`（`OV51D` `0x5144`）、前摄 `front_a` 与 `front_temp`（`0x5144` OV51D 候选），2,045,228 个历史解码值交叉核对零差异。
 - [x] **关键勘误与硬件 LOFIC 边界实锤**：证实小米 18 Pro **无硬件 LOFIC**（`M05/M08` 仅为 DCG+VS，`0x3E12/13` 底码 `0x0080 = 1×`）；修正 HP5 真实 AG/积分寄存器地址为 `0x0206 / 0x0226` 及单 AG ISO 640 上限；确认 `M23 4K120` 仅写单组 AG；确认原厂 `1×` 标尺为主/超广/前 **ISO 50**、HP5 **ISO 20**；6 份 ELF `.text → .plt` 间隙均为 `0 B`。
-- [x] **14 列离线交互 HTML 与 2160px 超清中文图验收通过**：HTML 174 行 / 9,862 项值核对全过；PNG `2160 × 16021 px`（保留主摄 `v0` & `v1`）/ 4,347 字形零溢出、双重渲染像素一致（[verification.json](verification.json)）。
+- [x] **双语 `v2_unified` 14 列交互网页与中英双版 2160px 超清图验收通过**：HTML 174 行（内置 `中文 / EN` 一键切换、`?lang=en`、点击模式号直看双语 Fill I²C 写列与第 13 列直读 `实写 ISO 区间 / DCG16`），0 死链、0 外部请求；中文长图 `2160 × 18843 px`（94 行，保留主摄 `v0` & `v1`）与英文长图 `2160 × 18792 px`（94 行）均通过双 Chrome 进程像素级一致校验、63,851 字形零溢出（[verification.json](verification.json)）。
 
 ---
 

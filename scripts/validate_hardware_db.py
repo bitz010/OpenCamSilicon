@@ -18,6 +18,7 @@ Enforces:
 from __future__ import annotations
 
 import hashlib
+import html.parser
 import json
 import math
 import os
@@ -26,6 +27,7 @@ import posixpath
 import re
 import struct
 from urllib.parse import unquote
+import zlib
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -34,10 +36,10 @@ VALID_STATUSES = {"unverified_draft", "offline_candidate", "live_verified"}
 VALID_FACINGS = {"back", "front", "external"}
 VALID_TIERS = {"full_res", "isz", "4k", "16x9", "binned", "1080p_hfr", "8k", "other"}
 VALID_PATHS = {"raw", "video"}
-FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz"}
+FORBIDDEN_EXTS = {".so", ".bin", ".ko", ".o", ".bc", ".zip", ".apk", ".dex", ".mcraw", ".raw", ".dng", ".tar", ".gz", ".img"}
 PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
 PROGRESS_PLACEHOLDER_RE = re.compile(r"(<(?:YOUR|FILL|REPLACE|INSERT)[^>]{0,30}>|\bTBD\b|\bFIXME\b|\bplaceholder\b)", re.IGNORECASE)
-PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\Users\\[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)")
+PRIVACY_RE = re.compile(r"(?:[A-Za-z]:\\{1,2}Users\\{1,2}[^\\\s\"'`]+|/Users/[^/\s\"'`]+|/home/[^/\s\"'`]+)")
 SERIAL_RE = re.compile(r"(?:adb\s+-s\s+|序列号[^\n]{0,8}|serial[=:\s]+)[`\"']?(?![A-Z_]*REDACTED|SYNTH_FLAGSHIP|SERIAL|DEVICE_ID)([0-9A-Za-z]{8,20})\b", re.IGNORECASE)
 ASCII_DIR_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 FPS_TOLERANCE = 0.5
@@ -68,7 +70,7 @@ def non_empty_str(val: object) -> bool:
     return isinstance(val, str) and bool(val.strip()) and not PLACEHOLDER_RE.search(val)
 
 
-def check_repo_hygiene(errors: list[str]) -> None:
+def check_repo_hygiene(errors: list[str]) -> set[str]:
     """Scan entire repository for forbidden OEM binaries, leaked paths, and broken/escaping links."""
     destination = r"(<[^>\r\n]*>|(?:[^\s()]|\([^()\r\n]*\))+)"
     title = r"""(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'|\([^()\r\n]*\)))?"""
@@ -105,7 +107,7 @@ def check_repo_hygiene(errors: list[str]) -> None:
         if p.suffix.lower() in FORBIDDEN_EXTS:
             errors.append(f"FORBIDDEN_BINARY: {rel} (proprietary binaries / media captures are never allowed)")
             continue
-        if p.suffix.lower() in {".md", ".json", ".py", ".sh", ".txt", ".yaml", ".yml"}:
+        if p.suffix.lower() in {".md", ".json", ".py", ".sh", ".txt", ".yaml", ".yml", ".html"}:
             txt = p.read_text(encoding="utf-8", errors="replace")
             if rel != "scripts/validate_hardware_db.py":
                 if PRIVACY_RE.search(txt):
@@ -146,6 +148,7 @@ def check_repo_hygiene(errors: list[str]) -> None:
                     res = (p.parent / target_path).resolve()
                     if not res.is_relative_to(REPO_ROOT) or not res.exists():
                         errors.append(f"BROKEN_OR_ESCAPING_LINK: {rel} -> {tgt}")
+    return exact_paths
 
 
 def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
@@ -383,32 +386,125 @@ def validate_device_dir(dev_dir: Path, errors: list[str]) -> None:
         errors.append(f"{rel_dir}/capabilities.json: root must be a JSON object")
 
 
-def validate_offline_atlas_dir(atlas_dir: Path, errors: list[str]) -> None:
-    """Validate pure offline mode-atlas folders under offline-mode-atlases/<Brand-Model>/."""
+class _HtmlAnchorParser(html.parser.HTMLParser):
+    """Collect real `<a href>` targets (ignoring `data-href`) and DOM `id`/`name` anchors."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.hrefs: list[str] = []
+        self.anchors: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        href_val = None
+        for k, v in attrs:
+            kl = k.lower()
+            if kl in ("id", "name") and v:
+                self.anchors.add(v)
+            if tag.lower() == "a" and kl == "href" and v is not None:
+                href_val = v.strip()
+        if href_val is not None:
+            self.hrefs.append(href_val)
+
+
+def _verify_full_png_chunks(png_path: Path, rel_dir: str, errors: list[str]) -> None:
+    """Walk all PNG chunks, verify CRC32, IHDR=2160px width, non-empty IDAT, and IEND at EOF."""
+    raw = png_path.read_bytes()
+    if len(raw) < 33 or raw[:8] != b"\x89PNG\r\n\x1a\n":
+        errors.append(f"{rel_dir}/{png_path.name}: invalid or truncated PNG signature")
+        return
+    pos = 8
+    chunks: list[bytes] = []
+    idat_bytes = 0
+    width = height = 0
+    while pos + 12 <= len(raw):
+        length = struct.unpack(">I", raw[pos : pos + 4])[0]
+        ctype = raw[pos + 4 : pos + 8]
+        end = pos + 12 + length
+        if end > len(raw):
+            errors.append(f"{rel_dir}/{png_path.name}: truncated PNG chunk {ctype!r}")
+            return
+        cdata = raw[pos + 8 : pos + 8 + length]
+        expected_crc = struct.unpack(">I", raw[pos + 8 + length : end])[0]
+        if (zlib.crc32(ctype + cdata) & 0xFFFFFFFF) != expected_crc:
+            errors.append(f"{rel_dir}/{png_path.name}: CRC32 mismatch in chunk {ctype!r}")
+            return
+        chunks.append(ctype)
+        if ctype == b"IHDR":
+            if length < 13:
+                errors.append(f"{rel_dir}/{png_path.name}: malformed IHDR chunk")
+                return
+            width, height = struct.unpack(">II", cdata[:8])
+        elif ctype == b"IDAT":
+            idat_bytes += length
+        pos = end
+        if ctype == b"IEND":
+            break
+    if pos != len(raw) or not chunks or chunks[0] != b"IHDR" or chunks[-1] != b"IEND" or idat_bytes <= 0:
+        errors.append(f"{rel_dir}/{png_path.name}: corrupt PNG chunk sequence or missing IDAT/IEND")
+        return
+    if width != 2160 or height <= 0:
+        errors.append(f"{rel_dir}/{png_path.name}: infographic PNG must be 2160px wide (got {width}x{height})")
+
+
+def validate_offline_atlas_dir(atlas_dir: Path, errors: list[str], exact_paths: set[str]) -> None:
+    """Validate pure offline bilingual v2_unified mode-atlas folders under offline-mode-atlases/<Brand-Model>/."""
     rel_dir = atlas_dir.relative_to(REPO_ROOT).as_posix()
     if not ASCII_DIR_RE.fullmatch(atlas_dir.name):
         errors.append(f"{rel_dir}: directory name {atlas_dir.name!r} must use ASCII [A-Za-z0-9._-]+")
 
-    # Mandatory interactive HTML, 2160px PNG infographic, analysis report, progress.md, thought-chain.md
-    htmls = [p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".html" and p.stat().st_size > 0]
-    pngs = [p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png" and p.stat().st_size > 0]
-    reports = [
+    # Mandatory interactive HTML, dual ZH+EN 2160px PNG infographics, analysis report, verification.json, progress.md, thought-chain.md
+    htmls = sorted(p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".html" and p.stat().st_size > 0)
+    pngs = sorted(p for p in atlas_dir.iterdir() if p.is_file() and p.suffix.lower() == ".png" and p.stat().st_size > 0)
+    reports = sorted(
         p for p in atlas_dir.iterdir()
         if p.is_file() and p.suffix.lower() == ".md" and p.name not in {"progress.md", "thought-chain.md"} and p.stat().st_size > 200
-    ]
+    )
     if not htmls:
         errors.append(f"{rel_dir}: missing non-empty standalone HTML mode atlas")
-    if not pngs:
-        errors.append(f"{rel_dir}: missing non-empty PNG sensor mode infographic")
     else:
+        external_re = re.compile(r"^(?:https?:|mailto:|ftp:|javascript:|data:|//)", re.I)
+        for html_path in htmls:
+            htxt = html_path.read_text(encoding="utf-8", errors="replace")
+            parser = _HtmlAnchorParser()
+            parser.feed(htxt)
+            parser.close()
+            for tgt in parser.hrefs:
+                if not tgt or external_re.match(tgt):
+                    continue
+                if tgt.startswith("#"):
+                    frag = unquote(tgt[1:])
+                    if frag and frag not in parser.anchors:
+                        errors.append(f"BROKEN_HTML_FRAGMENT: {rel_dir}/{html_path.name} -> {tgt}")
+                    continue
+                target_path = unquote(re.split(r"[?#]", tgt, maxsplit=1)[0])
+                if "\\" in tgt or "\\" in target_path:
+                    errors.append(f"INVALID_HTML_BACKSLASH_HREF: {rel_dir}/{html_path.name} -> {tgt}")
+                    continue
+                if not target_path:
+                    continue
+                if re.match(r"^[A-Za-z]:", target_path) or target_path.lower().startswith("file:"):
+                    errors.append(f"BROKEN_OR_ESCAPING_HTML_HREF: {rel_dir}/{html_path.name} -> {tgt}")
+                    continue
+                normalized = posixpath.normpath(posixpath.join(rel_dir, target_path))
+                if normalized == ".." or normalized.startswith(("../", "/")):
+                    errors.append(f"BROKEN_OR_ESCAPING_HTML_HREF: {rel_dir}/{html_path.name} -> {tgt}")
+                    continue
+                if normalized not in exact_paths:
+                    errors.append(f"BROKEN_HTML_HREF: {rel_dir}/{html_path.name} -> {tgt}")
+                    continue
+                res = (html_path.parent / target_path).resolve()
+                if not res.is_relative_to(REPO_ROOT) or not res.exists():
+                    errors.append(f"BROKEN_OR_ESCAPING_HTML_HREF: {rel_dir}/{html_path.name} -> {tgt}")
+
+    if len(pngs) < 2:
+        errors.append(f"{rel_dir}: v2_unified requires >=2 2160px PNG infographics (ZH + EN; found {len(pngs)})")
+    else:
+        has_en_png = any("_EN_" in p.name or p.name.endswith("_EN.png") for p in pngs)
+        has_zh_png = any("_EN_" not in p.name and not p.name.endswith("_EN.png") for p in pngs)
+        if not (has_en_png and has_zh_png):
+            errors.append(f"{rel_dir}: v2_unified requires both ZH and EN PNG infographics")
         for png_path in pngs:
-            hdr = png_path.read_bytes()[:24]
-            if len(hdr) < 24 or hdr[:8] != b"\x89PNG\r\n\x1a\n" or hdr[12:16] != b"IHDR":
-                errors.append(f"{rel_dir}/{png_path.name}: invalid PNG header")
-            else:
-                width, height = struct.unpack(">II", hdr[16:24])
-                if width != 2160 or height <= 0:
-                    errors.append(f"{rel_dir}/{png_path.name}: infographic PNG must be 2160px wide (got {width}x{height})")
+            _verify_full_png_chunks(png_path, rel_dir, errors)
     if not reports:
         errors.append(f"{rel_dir}: missing independent Markdown analysis report")
 
@@ -416,35 +512,87 @@ def validate_offline_atlas_dir(atlas_dir: Path, errors: list[str]) -> None:
     if not vpath.is_file() or vpath.stat().st_size == 0:
         errors.append(f"{rel_dir}: missing or empty required file `verification.json`")
     else:
+        json_ok = True
         try:
             vdata = json.loads(vpath.read_text(encoding="utf-8"))
         except Exception as exc:
             errors.append(f"{rel_dir}/verification.json: invalid JSON ({exc})")
+            json_ok = False
             vdata = None
-        if not isinstance(vdata, dict):
-            if vdata is not None:
-                errors.append(f"{rel_dir}/verification.json: root must be a JSON object")
-        else:
-            if "externalRequests" in vdata and vdata["externalRequests"] != 0:
-                errors.append(f"{rel_dir}/verification.json: externalRequests must be 0")
-            png_meta = vdata.get("png")
-            is_legacy = vdata.get("atlasStandard") == "legacy_pre_v2"
-            if isinstance(png_meta, dict):
+        if json_ok and not isinstance(vdata, dict):
+            errors.append(f"{rel_dir}/verification.json: root must be a JSON object")
+        elif isinstance(vdata, dict):
+            if vdata.get("atlasStandard") != "v2_unified":
+                errors.append(f"{rel_dir}/verification.json: atlasStandard must be 'v2_unified' (got {vdata.get('atlasStandard')!r})")
+            if vdata.get("bilingual") is not True:
+                errors.append(f"{rel_dir}/verification.json: bilingual must be true")
+            ext_req = vdata.get("externalRequests")
+            if type(ext_req) is not int or ext_req != 0:
+                errors.append(f"{rel_dir}/verification.json: externalRequests must be integer 0")
+            page_errs = vdata.get("pageErrors")
+            if not isinstance(page_errs, list) or len(page_errs) != 0:
+                errors.append(f"{rel_dir}/verification.json: pageErrors must be an empty list []")
+
+            html_meta = vdata.get("html")
+            if not isinstance(html_meta, dict):
+                errors.append(f"{rel_dir}/verification.json: missing `html` verification block")
+            else:
+                h_rows = html_meta.get("rows")
+                h_cells = html_meta.get("cells")
+                h_trace = html_meta.get("traceChecks")
+                if type(h_rows) is not int or h_rows <= 0:
+                    errors.append(f"{rel_dir}/verification.json: html.rows must be a positive integer")
+                if type(h_cells) is not int or (type(h_rows) is int and h_cells < h_rows * 14):
+                    errors.append(f"{rel_dir}/verification.json: html.cells must be >= rows * 14")
+                if type(h_trace) is not int or (type(h_rows) is int and h_trace < h_rows * 2):
+                    errors.append(f"{rel_dir}/verification.json: html.traceChecks must be >= rows * 2")
+                if html_meta.get("interactive") != "PASS":
+                    errors.append(f"{rel_dir}/verification.json: html.interactive must be 'PASS'")
+                if html_meta.get("queryLangEn") is not True:
+                    errors.append(f"{rel_dir}/verification.json: html.queryLangEn must be true")
+                if type(html_meta.get("brokenLinks")) is not int or html_meta["brokenLinks"] != 0:
+                    errors.append(f"{rel_dir}/verification.json: html.brokenLinks must be integer 0")
+                if html_meta.get("bilingualTogglePassed") is not True:
+                    errors.append(f"{rel_dir}/verification.json: html.bilingualTogglePassed must be true")
+                if html_meta.get("hits"):
+                    errors.append(f"{rel_dir}/verification.json: html.hits must be empty")
+
+            for png_key in ("png", "pngEn"):
+                png_meta = vdata.get(png_key)
+                if not isinstance(png_meta, dict):
+                    errors.append(f"{rel_dir}/verification.json: missing `{png_key}` render verification block")
+                    continue
                 if png_meta.get("exactSecondRender") is not True:
-                    errors.append(f"{rel_dir}/verification.json: png.exactSecondRender must be true")
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.exactSecondRender must be true")
+                procs = png_meta.get("independentBrowserProcesses")
+                if type(procs) is not int or procs < 2:
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.independentBrowserProcesses must be >= 2")
+                if png_meta.get("hits"):
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.hits must be empty")
                 layout = png_meta.get("layout")
-                if isinstance(layout, dict) and layout.get("hits"):
-                    errors.append(f"{rel_dir}/verification.json: png.layout.hits must be empty")
-                if not png_meta.get("pixelsSha256") and not png_meta.get("rgbSha256"):
-                    errors.append(f"{rel_dir}/verification.json: missing PNG pixel SHA-256 hash")
-            elif not is_legacy:
-                errors.append(f"{rel_dir}/verification.json: missing `png` render verification block")
+                if not isinstance(layout, dict):
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.layout must be an object")
+                else:
+                    if layout.get("width") != 2160:
+                        errors.append(f"{rel_dir}/verification.json: {png_key}.layout.width must be 2160")
+                    if layout.get("hits") or layout.get("hitCount", 0) != 0:
+                        errors.append(f"{rel_dir}/verification.json: {png_key}.layout overflow hits must be empty")
+                psha = png_meta.get("pixelsSha256") or png_meta.get("rgbSha256")
+                if not isinstance(psha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", psha):
+                    errors.append(f"{rel_dir}/verification.json: {png_key} missing valid 64-hex pixel SHA-256 hash")
+                s_psha = png_meta.get("secondPixelsSha256")
+                if not isinstance(s_psha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", s_psha):
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.secondPixelsSha256 missing/invalid")
+                elif isinstance(psha, str) and s_psha.lower() != psha.lower():
+                    errors.append(f"{rel_dir}/verification.json: {png_key}.secondPixelsSha256 mismatch")
+
             outputs_meta = vdata.get("outputs")
-            if is_legacy and (not isinstance(outputs_meta, dict) or not outputs_meta):
-                errors.append(f"{rel_dir}/verification.json: legacy_pre_v2 entry must declare `outputs` SHA-256 manifest")
-            if outputs_meta is not None and not isinstance(outputs_meta, dict):
-                errors.append(f"{rel_dir}/verification.json: `outputs` must be a JSON object")
-            elif isinstance(outputs_meta, dict):
+            if not isinstance(outputs_meta, dict) or not outputs_meta:
+                errors.append(f"{rel_dir}/verification.json: missing non-empty `outputs` SHA-256 manifest")
+            else:
+                for req_out in [p.name for p in htmls] + [p.name for p in pngs] + [p.name for p in reports]:
+                    if req_out not in outputs_meta:
+                        errors.append(f"{rel_dir}/verification.json: output `{req_out}` missing from `outputs` manifest")
                 for fname, finfo in outputs_meta.items():
                     if not isinstance(finfo, dict):
                         errors.append(f"{rel_dir}/verification.json: outputs[{fname!r}] must be a JSON object")
@@ -509,7 +657,7 @@ def main() -> int:
         if not (REPO_ROOT / req_root).is_file():
             errors.append(f"Missing required community governance file: {req_root}")
 
-    check_repo_hygiene(errors)
+    exact_paths = check_repo_hygiene(errors)
 
     hw_root = REPO_ROOT / "hardware-database"
     dev_root = REPO_ROOT / "devices"
@@ -546,7 +694,7 @@ def main() -> int:
             errors.append("offline-mode-atlases/README.md: missing or too short")
         for atlas_dir in sorted(p for p in atlas_root.iterdir() if p.is_dir()):
             atlas_count += 1
-            validate_offline_atlas_dir(atlas_dir, errors)
+            validate_offline_atlas_dir(atlas_dir, errors, exact_paths)
 
     print(f"[validate_hardware_db] soc_entries={soc_count} device_entries={dev_count} offline_atlases={atlas_count} errors={len(errors)}")
     for e in errors:

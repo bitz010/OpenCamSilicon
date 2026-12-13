@@ -26,4 +26,4 @@
 ## 5. 最小验证闭环（Minimal Verification Loop）
 1. 原厂固件完整性：167/167 文件 SHA-256 校验通过，9 份模组 BIN CRC64 通过。
 2. 192,347 条 BIN 原始寄存器记录全量复核；`wide_c` 与 `wide_d` 各完成 60,180 次 `Calculate → Fill` 串联回放（`R/D/H/L/S` 100% 校验），并验证 3 处 Unicorn 原位补丁生效（8/8 自动化测试通过）。
-3. 交付图表自动验收：HTML 281 行 / 3,934 格 / 9,852 项值核对全过，0 外部请求；PNG `2160 × 13885 px` 经两次独立 Chrome 进程渲染像素 SHA-256 完全一致，3,783 个字形矩形零裁切、零溢出（[verification.json](verification.json)）。
+3. 交付图表自动验收（`v2_unified` 中英双语版）：HTML 281 行 / 3,934 格 / 34,638 项双语值核对 + 562 次 Fill 抽屉对账全过，0 死链、0 外部请求；中文长图 `2160 × 29776 px`（173 行）与英文长图 `2160 × 29761 px`（173 行）均经两轮独立 Chrome 进程渲染像素 SHA-256 完全一致，全计 112,486 字形零裁切、零溢出（[verification.json](verification.json)）。

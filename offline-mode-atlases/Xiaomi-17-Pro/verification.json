@@ -1,24 +1,343 @@
 {
-  "device": "Xiaomi 17 Pro (pandora)",
-  "atlasStandard": "legacy_pre_v2",
-  "scope": "all_4_lenses_offline_table",
-  "externalRequests": 0,
-  "outputs": {
-    "Xiaomi17Pro_全镜头模式表.html": {
-      "bytes": 360684,
-      "sha256": "2f5b99b07d9128156eb76fba8b3f5862aac9c8831993f7c5714f6c1f9f8c2095"
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "mergedPairs": 51,
+  "identicalDisplayedRows": {
+    "wide_b:v0:M00": "wide_a:v0:M00",
+    "wide_b:v0:M01": "wide_a:v0:M01",
+    "wide_b:v0:M02": "wide_a:v0:M02",
+    "wide_b:v0:M03": "wide_a:v0:M03",
+    "wide_b:v0:M04": "wide_a:v0:M04",
+    "wide_b:v0:M05": "wide_a:v0:M05",
+    "wide_b:v0:M06": "wide_a:v0:M06",
+    "wide_b:v0:M07": "wide_a:v0:M07",
+    "wide_b:v0:M08": "wide_a:v0:M08",
+    "wide_b:v0:M09": "wide_a:v0:M09",
+    "wide_b:v0:M10": "wide_a:v0:M10",
+    "wide_b:v0:M11": "wide_a:v0:M11",
+    "wide_b:v0:M12": "wide_a:v0:M12",
+    "wide_b:v0:M13": "wide_a:v0:M13",
+    "wide_b:v0:M14": "wide_a:v0:M14",
+    "wide_b:v0:M15": "wide_a:v0:M15",
+    "wide_b:v0:M16": "wide_a:v0:M16",
+    "wide_b:v0:M17": "wide_a:v0:M17",
+    "wide_b:v0:M18": "wide_a:v0:M18",
+    "wide_b:v0:M19": "wide_a:v0:M19",
+    "wide_b:v0:M20": "wide_a:v0:M20",
+    "wide_b:v0:M21": "wide_a:v0:M21",
+    "wide_b:v0:M22": "wide_a:v0:M22",
+    "wide_b:v0:M23": "wide_a:v0:M23",
+    "wide_b:v0:M24": "wide_a:v0:M24",
+    "wide_b:v0:M25": "wide_a:v0:M25",
+    "wide_b:v0:M26": "wide_a:v0:M26",
+    "wide_b:v0:M27": "wide_a:v0:M27",
+    "wide_b:v0:M28": "wide_a:v0:M28",
+    "wide_b:v0:M29": "wide_a:v0:M29",
+    "wide_b:v0:M30": "wide_a:v0:M30",
+    "wide_b:v0:M31": "wide_a:v0:M31",
+    "wide_b:v0:M32": "wide_a:v0:M32",
+    "wide_b:v0:M33": "wide_a:v0:M33",
+    "wide_b:v0:M34": "wide_a:v0:M34",
+    "wide_b:v0:M35": "wide_a:v0:M35",
+    "wide_b:v0:M36": "wide_a:v0:M36",
+    "wide_b:v0:M37": "wide_a:v0:M37",
+    "wide_b:v0:M38": "wide_a:v0:M38",
+    "tele_b:v0:M00": "tele_a:v0:M00",
+    "tele_b:v0:M01": "tele_a:v0:M01",
+    "tele_b:v0:M02": "tele_a:v0:M02",
+    "tele_b:v0:M03": "tele_a:v0:M03",
+    "tele_b:v0:M04": "tele_a:v0:M04",
+    "tele_b:v0:M05": "tele_a:v0:M05",
+    "tele_b:v0:M06": "tele_a:v0:M06",
+    "tele_b:v0:M07": "tele_a:v0:M07",
+    "tele_b:v0:M08": "tele_a:v0:M08",
+    "tele_b:v0:M09": "tele_a:v0:M09",
+    "tele_b:v0:M10": "tele_a:v0:M10",
+    "tele_b:v0:M11": "tele_a:v0:M11"
+  },
+  "different": {
+    "tele_a:v0:M12": [
+      "static"
+    ],
+    "tele_a:v0:M13": [
+      "static"
+    ],
+    "tele_a:v0:M14": [
+      "static"
+    ]
+  },
+  "chrome": "158.0.8127.109",
+  "html": {
+    "fileBytes": 896978,
+    "rows": 128,
+    "cells": 1792,
+    "valueChecks": 14586,
+    "byLanguage": {
+      "zh-CN": 7293,
+      "en": 7293
     },
-    "Xiaomi17Pro_传感器模式介绍图.png": {
-      "bytes": 1992103,
-      "sha256": "0bc16c3f2578f69e8b12a99baf2a951590ddf0328ff91e4e68fd6a69b242e8aa",
-      "dimensions": [
-        2160,
-        4778
-      ]
-    },
-    "Xiaomi17Pro_离线取证报告.md": {
-      "bytes": 17053,
-      "sha256": "e76e35bddd8fd7086f997272592267064aa114e0b9572498b8ccb797d1ce8489"
+    "traceChecks": 256,
+    "traceWrites": 22440,
+    "checkedLinks": 8,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "mobileViewport": 390,
+    "hits": [],
+    "fullSelectorGeometry": {
+      "zh-CN:wide_a": {
+        "width": 2160,
+        "height": 6321,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1778,
+        "characters": 0,
+        "overlapChecks": 10611,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:wide_b": {
+        "width": 2160,
+        "height": 6321,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1778,
+        "characters": 0,
+        "overlapChecks": 10611,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_a": {
+        "width": 2160,
+        "height": 3602,
+        "bodyWidth": 2160,
+        "boxes": 255,
+        "glyphRects": 840,
+        "characters": 0,
+        "overlapChecks": 5482,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:tele_b": {
+        "width": 2160,
+        "height": 3602,
+        "bodyWidth": 2160,
+        "boxes": 255,
+        "glyphRects": 840,
+        "characters": 0,
+        "overlapChecks": 5482,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:ultra_a": {
+        "width": 2160,
+        "height": 3256,
+        "bodyWidth": 2160,
+        "boxes": 213,
+        "glyphRects": 718,
+        "characters": 0,
+        "overlapChecks": 4791,
+        "hitCount": 0,
+        "hits": []
+      },
+      "zh-CN:front_a": {
+        "width": 2160,
+        "height": 2902,
+        "bodyWidth": 2160,
+        "boxes": 157,
+        "glyphRects": 575,
+        "characters": 0,
+        "overlapChecks": 4005,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_a": {
+        "width": 2160,
+        "height": 6360,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1783,
+        "characters": 0,
+        "overlapChecks": 10560,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:wide_b": {
+        "width": 2160,
+        "height": 6360,
+        "bodyWidth": 2160,
+        "boxes": 591,
+        "glyphRects": 1783,
+        "characters": 0,
+        "overlapChecks": 10560,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_a": {
+        "width": 2160,
+        "height": 3640,
+        "bodyWidth": 2160,
+        "boxes": 255,
+        "glyphRects": 845,
+        "characters": 0,
+        "overlapChecks": 5461,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:tele_b": {
+        "width": 2160,
+        "height": 3640,
+        "bodyWidth": 2160,
+        "boxes": 255,
+        "glyphRects": 845,
+        "characters": 0,
+        "overlapChecks": 5461,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:ultra_a": {
+        "width": 2160,
+        "height": 3295,
+        "bodyWidth": 2160,
+        "boxes": 213,
+        "glyphRects": 723,
+        "characters": 0,
+        "overlapChecks": 4796,
+        "hitCount": 0,
+        "hits": []
+      },
+      "en:front_a": {
+        "width": 2160,
+        "height": 2941,
+        "bodyWidth": 2160,
+        "boxes": 157,
+        "glyphRects": 580,
+        "characters": 0,
+        "overlapChecks": 4010,
+        "hitCount": 0,
+        "hits": []
+      }
     }
-  }
+  },
+  "png": {
+    "fileBytes": 4087446,
+    "dimensions": [
+      2160,
+      13126
+    ],
+    "rows": 77,
+    "cells": 1078,
+    "valueChecks": 4377,
+    "layout": {
+      "width": 2160,
+      "height": 13126,
+      "bodyWidth": 2160,
+      "boxes": 1183,
+      "glyphRects": 3240,
+      "characters": 21553,
+      "overlapChecks": 18336,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "21fd3244b03610b29e3205f9b1c726641546ee317625a84e4909266de9e17b1f",
+    "pixelsSha256": "e110b3979878792f08d71fa72a051777fa0bf75cc0e81dfa65ca1397a37df7c3",
+    "secondPixelsSha256": "e110b3979878792f08d71fa72a051777fa0bf75cc0e81dfa65ca1397a37df7c3",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "pngEn": {
+    "fileBytes": 4114639,
+    "dimensions": [
+      2160,
+      13251
+    ],
+    "rows": 77,
+    "cells": 1078,
+    "valueChecks": 4377,
+    "layout": {
+      "width": 2160,
+      "height": 13251,
+      "bodyWidth": 2160,
+      "boxes": 1183,
+      "glyphRects": 3262,
+      "characters": 25224,
+      "overlapChecks": 18388,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": [],
+    "domSha256": "653ca40badf3416d0f2d9005a3b172ac6d292d44e7a790c777b45f10a7370bfe",
+    "pixelsSha256": "d8ee9a6384dff6c427074eba1aaf034f6ba2cf07dbcdcfa3ebf41c50a8c0b380",
+    "secondPixelsSha256": "d8ee9a6384dff6c427074eba1aaf034f6ba2cf07dbcdcfa3ebf41c50a8c0b380",
+    "exactSecondRender": true,
+    "independentBrowserProcesses": 2
+  },
+  "externalRequests": 0,
+  "pageErrors": [],
+  "firmware": {
+    "readOnly": true,
+    "files": 603,
+    "exactPrePostSHA256": true,
+    "changedFiles": [],
+    "beforeManifestSHA256": "8d8223bd47fe8e3ab76614b1e467009ff16a48ad2d590575820bf657ab9387c5",
+    "afterManifestSHA256": "8d8223bd47fe8e3ab76614b1e467009ff16a48ad2d590575820bf657ab9387c5"
+  },
+  "audit": {
+    "modules": 6,
+    "selectorTables": 6,
+    "tuned": 6,
+    "arbitrationRecords": 8,
+    "coreGetterAndISO": 466,
+    "staticCrossChecks": 86232,
+    "ELFGapBytes": {
+      "wide_a": 8,
+      "wide_b": 8,
+      "tele_a": 8,
+      "tele_b": 8,
+      "ultra_a": 12,
+      "front_a": 12
+    },
+    "dtboNodes": 4,
+    "callbackPairs": 9108,
+    "fillWrites": 122260,
+    "rawGainChecks": 16512,
+    "independentG1Replays": 128,
+    "kneeTriplets": 20,
+    "loficRatioSweeps": 8,
+    "supplierPairs": 54,
+    "staticDifferences": 119,
+    "aliasProbes": 26,
+    "dgChecks": 2496
+  },
+  "report": {
+    "rows": 128,
+    "columns": 14,
+    "verifiedCells": 1792,
+    "checkedLinks": 20,
+    "brokenLinks": 0,
+    "absolutePaths": 0
+  },
+  "outputs": {
+    "Xiaomi17Pro_全镜头模式表_Astra版.html": {
+      "bytes": 896978,
+      "sha256": "bdacc012c70d5aaeb8b17df897002b80300209e5d0645134c0e0006c4c44ca97"
+    },
+    "Xiaomi17Pro_传感器模式介绍图_Astra版.png": {
+      "bytes": 4087446,
+      "sha256": "5f1c306d55022b246ba4b3d29802986786460ed1db19546c891e4b786a4e6617"
+    },
+    "Xiaomi17Pro_Sensor_Mode_Atlas_EN_Astra.png": {
+      "bytes": 4114639,
+      "sha256": "258f172f66749cb61f4366c2b4d9f0d6492acaa623f0fe513d854af8f3353ed7"
+    },
+    "pandora_传感器模式与增益分析报告.md": {
+      "bytes": 77293,
+      "sha256": "a0c6ea997328f48a633553d92b9b09340f0cce04d9b727e64ec1a7d1e2772d94",
+      "originalPreRepoScrubBytes": 77334,
+      "originalPreRepoScrubSha256": "f3dc39d5e0aa119b59859fae1fb49fd8fe92bd0c9715a8d880e9d33837228677"
+    }
+  },
+  "status": "PASS"
 }
