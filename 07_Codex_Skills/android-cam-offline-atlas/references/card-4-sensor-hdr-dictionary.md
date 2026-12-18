@@ -57,9 +57,30 @@ Use ONLY the exact `hdrCategory` enum values below. **Never upgrade a mode witho
 | **`STAGGER2_DOL2`** / **`STAGGER3_DOL3`** | **2 or 3 image streams** (`IMAGE` + `IMAGE_SHORT` [+ `IMAGE_MID`]) with `SHDR` (cap 8 / 6 / 12) or `Internal_QuadSHDR` (cap 14), or OV `0x3823=0x84` / `.so` `"Stagger2"` / `"FillExposureSettingsFor2Stagger"`. | Do **NOT** label `SINGLE_STREAM` when `imageStreamCount >= 2`. Do **NOT** confuse Stagger2 (two sequential exposures) with DCG (dual conversion gain). |
 | **`TCG_LOFIC`** / **`DCG_LOFIC`** | Explicit **3-path gain / LOFIC** evidence in BOTH mode/capability metadata AND driver gain tables (HCG + LCG + 3rd LOFIC gain channel, e.g. SmartSens / OV50X / Kirin LOFIC HAL). | **NEVER** guess LOFIC from marketing rumors! If only 2 gain paths exist (like OVX9100), explicitly state "No hardware LOFIC evidence". |
 | **`QUAD_REMOSAIC`** | Single stream (`imageStreamCount == 1`) at full native pixel array (e.g. `8192×6144`, `6528×4896`, `8160×6144`) or `QuadCFA_Remosaic` cap. | Note that full-res Quad/Remosaic modes often have a **lower per-mode `maxAnalogGain`** (e.g. `15.94×` or `16×` vs `63.75×` or `160×` in binned modes). |
-| **`ISZ_CROP`** | Single stream with `ISZ_InSensorZoom` (cap 10) or `SensorCrop` (cap 29), cropping center pixels without binning. | Usually shares the lower Quad `maxAnalogGain` ceiling (`16×`). |
+| **`ISZ_CROP`** | Single stream with `ISZ_InSensorZoom` (cap 10) or `NonRMSC_SensorCrop` (cap 29). **MUST distinguish optical crop zoom (`2× ISZ` vs `4× ISZ`) AND Remosaic status (`HW-RMSC` vs `Non-RMSC`) using Section 2.4 below!** | **200MP sensors (Main OR Tele/Periscope, e.g. `S5KHP9`/`S5KHP2`/`S5KHP3`/`S5KHPE`/`LYT-901`) have BOTH `2× ISZ` (`bin=2×2`, ~64× AG) AND `4× ISZ` (`bin=1×1`, ~16× AG)!** Never lump 2× and 4× together! |
 | **`HFR_VIDEO`** | Single stream with high frame rate (`fps >= 59.5`) aimed at 60/120/240fps video. | Check `maxAnalogGain` separately; sometimes HFR retains full binned gain (`64×`/`160×`). |
 | **`SINGLE_STREAM`** | Standard single-stream readout (`imageStreamCount == 1`), including plain non-DCG RAW14 (e.g. OVX9100 M19 `VideoNight` without `DCGCombine`). | Always mention RAW14 in `evidenceNote` if `bitWidth == 14` so readers know it is plain RAW14 rather than DCG14. |
+
+### 2.4 Optical ISZ Zoom Formula (`2× ISZ` vs `4× ISZ` on 200MP Main & Tele) & HW-RMSC vs Non-RMSC
+
+**NEVER guess ISZ magnification!** Compute the exact optical crop zoom deterministically from the binary's `width` and `binning` (`hBinning × vBinning`) fields:
+
+```text
+FullSensorWidth = max(width * bin_X) across all modes of this sensor
+ISZ_Optical_Zoom = FullSensorWidth / (OutputWidth * bin_X)
+```
+
+- **200MP 16-in-1 (Tetra² / Hexa²pixel) Sensors — applies to BOTH 200MP Main AND 200MP Tele/Periscope** (e.g. `S5KHP9`, `S5KHPE`, `S5KHP2`, `S5KHP3`, `LYT-901`, `FullW = 16320` or `16384`):
+  - **1× Full-Frame Binned**: `4080 × 4 (bin=4×4) = 16320` → **`1.0×`** (`maxAG` highest, e.g. `128×`)
+  - **2× ISZ (Center 1/2 Crop + 2×2 Bin)**: `4080 × 2 (bin=2×2) = 8160` → `16320 / 8160 =` **`2.0× ISZ`** (mid `maxAG`, e.g. `64×`; can also exist at 60fps crop like `3808×2376 bin=2×2`!)
+  - **4× ISZ (Center 1/4 Native 1:1 Crop)**: `4080 × 1 (bin=1×1) = 4080` → `16320 / 4080 =` **`4.0× ISZ`** (native 1×1 `maxAG`, e.g. `16×`)
+- **50MP 4-in-1 (Quad-Bayer) Sensors** (e.g. `LYT-900`, `OVX9100`, `OV50X`, `FullW = 8192`):
+  - **1× Full-Frame Binned**: `4096 × 2 (bin=2×2) = 8192` → **`1.0×`** (`maxAG` e.g. `64×`)
+  - **2× ISZ (Center 1/2 Native 1:1 Crop)**: `4096 × 1 (bin=1×1) = 4096` → `8192 / 4096 =` **`2.0× ISZ`** (`maxAG` e.g. `16×`)
+- **HW-RMSC (Ready Out-of-Box) vs Non-RMSC (Raw Quad/Tetra² CFA, Purple Preview in 3rd-Party RAW Apps)**:
+  - **`Cap 33` (`BayerOut_RMSC`, without `Cap 29`)** = On-chip hardware Remosaic ON → outputs standard RGGB Bayer directly (e.g. Xiaomi 15 Ultra `LYT-900 M03` 2×, `S5KHP9 M38` 2×, `S5KHP9 M39` 4×).
+  - **`Cap 29` (`NonRMSC_SensorCrop`)** = On-chip hardware Remosaic OFF → outputs raw Quad/Tetra² CFA (needs ISP software remosaic; purple/checkerboard in raw Camera2 apps like MotionCam unless remosaiced).
+  - Always check **`hasPdafStream`** alongside `Cap 33/29` (modes without PDAF stream lose phase-detect autofocus).
 
 ---
 

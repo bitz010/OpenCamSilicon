@@ -86,9 +86,9 @@ CAMX_CAP_NAMES = {
     19: "DCG_Type19",
     26: "VideoMode",
     28: "VideoNight",
-    29: "SensorCrop",
+    29: "NonRMSC_SensorCrop",
     31: "DCGCombine",
-    33: "Video16x9",
+    33: "BayerOut_RMSC",
 }
 
 WATCHLIST_REGS = {
@@ -956,6 +956,96 @@ def _build_mode_record(
     }
 
 
+def _parse_hbin(binning_str: Any) -> int:
+    m = re.match(r"^\s*(\d+)\s*[xX×]", str(binning_str or ""))
+    val = int(m.group(1)) if m else 1
+    return val if 1 <= val <= 16 else 1
+
+
+def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Deterministically compute optical ISZ crop zoom for every mode using:
+       ISZ_Zoom = FullSensorWidth / (OutputWidth * HorizontalBinning).
+       Works across ALL 50MP & 200MP sensors (main OR tele/periscope):
+         - 200MP (16320px): 4080*4=16320 -> 1x | 4080*2=8160 -> 2x ISZ | 4080*1=4080 -> 4x ISZ
+         -  50MP ( 8192px): 4096*2= 8192 -> 1x | 4096*1=4096 -> 2x ISZ
+       Also distinguishes HW-RMSC (Cap 33, standard Bayer out) vs Non-RMSC (Cap 29, raw Quad/Tetra2 CFA).
+    """
+    full_w = max(
+        (int(m.get("width", 0)) * _parse_hbin(m.get("binning")) for m in modes if int(m.get("width", 0)) >= 1200),
+        default=0,
+    )
+    isz_2x: list[str] = []
+    isz_4x: list[str] = []
+    isz_other: list[str] = []
+
+    for m in modes:
+        w = int(m.get("width", 0))
+        hbin = _parse_hbin(m.get("binning"))
+        readout_w = w * hbin
+        zoom = round(full_w / readout_w, 2) if (full_w > 0 and readout_w > 0) else 1.0
+        m["readoutWidthPx"] = readout_w
+        m["opticalCropZoom"] = zoom
+
+        cat = m.get("hdrCategory") or m.get("autoHint") or ""
+        caps_raw = set(m.get("capabilitiesRaw") or [])
+        is_isz = (cat == "ISZ_CROP") or (10 in caps_raw)
+        if not is_isz:
+            continue
+
+        if zoom >= 3.5:
+            tier = "4x"
+            tier_lbl = "4× ISZ"
+            isz_4x.append(m["modeId"])
+        elif zoom >= 2.7:
+            tier = "3x"
+            tier_lbl = "3× ISZ"
+            isz_other.append(m["modeId"])
+        elif zoom >= 1.75:
+            tier = "2x"
+            tier_lbl = "2× ISZ"
+            isz_2x.append(m["modeId"])
+        elif zoom >= 1.35:
+            tier = f"{zoom:.1f}x"
+            tier_lbl = f"{zoom:.1f}× ISZ"
+            isz_other.append(m["modeId"])
+        else:
+            tier = "crop"
+            tier_lbl = "ISZ"
+            isz_other.append(m["modeId"])
+
+        if 29 in caps_raw:
+            rmsc = "NON_RMSC"
+            lbl_zh = f"{tier_lbl} · 非RMSC"
+            lbl_en = f"{tier_lbl} · Non-RMSC"
+        elif 33 in caps_raw:
+            rmsc = "HW_RMSC"
+            lbl_zh = f"{tier_lbl} · 硬RMSC"
+            lbl_en = f"{tier_lbl} · HW-RMSC"
+        else:
+            rmsc = "UNSPECIFIED"
+            lbl_zh = tier_lbl
+            lbl_en = tier_lbl
+
+        m["iszZoomTier"] = tier
+        m["remosaicMode"] = rmsc
+        m["iszLabelZh"] = lbl_zh
+        m["iszLabelEn"] = lbl_en
+        if m.get("autoHint") == "ISZ_CROP":
+            pdaf_s = "PDAF" if m.get("hasPdafStream") else "no-PDAF"
+            m["autoHintReason"] = (
+                f"{lbl_en} ({pdaf_s}; FullW={full_w} / ({w}*{hbin}) = {zoom:.2f}x, bin={m.get('binning')})"
+            )
+            if m.get("evidenceNote") == "In-Sensor Zoom capability declared":
+                m["evidenceNote"] = m["autoHintReason"]
+
+    return {
+        "fullSensorWidthPx": full_w,
+        "isz2xModes": isz_2x,
+        "isz4xModes": isz_4x,
+        "iszOtherModes": isz_other,
+    }
+
+
 def _compute_cross_mode_diffs(modes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Compare special HDR/DCG/RAW14 modes against same-geometry single-stream baseline modes."""
     diffs = []
@@ -1734,6 +1824,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
             skipped.append({"file": p.name, "reason": f"Decode error: {exc}"})
             continue
 
+        isz_info = _annotate_module_isz(dec["modes"])
         diffs = _compute_cross_mode_diffs(dec["modes"])
         if not args.keep_all_regs:
             for m in dec["modes"]:
@@ -1755,6 +1846,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
             "header": dec["header"],
             "slaveInfo": dec["slaveInfo"],
             "exposureControlInfo": dec["exposureControlInfo"],
+            "iszSummary": isz_info,
             "modeCount": len(dec["modes"]),
             "modes": dec["modes"],
             "crossModeHdrDiffs": diffs,
@@ -2097,11 +2189,17 @@ def cmd_summary(args: argparse.Namespace) -> int:
         si = mod["slaveInfo"]
         ec = mod["exposureControlInfo"]
         lines.append(f"\n## [{mod['lensRole']}/{mod['supplier']}] {si['sensorName']} ({si['sensorId']}@{si['sensorIdReg']}) maxAG={ec['maxAnalogGain']}x modes={mod['modeCount']}")
+        isz_sum = mod.get("iszSummary") or _annotate_module_isz(mod["modes"])
+        if isz_sum.get("isz2xModes") or isz_sum.get("isz4xModes"):
+            lines.append(
+                f"  ISZ Optical Zoom (FullW={isz_sum['fullSensorWidthPx']} / (W*binX)): "
+                f"2x={isz_sum['isz2xModes'] or '-'} | 4x={isz_sum['isz4xModes'] or '-'}"
+            )
         so = mod.get("siblingSensorLib")
         if so and so.get("hdrStrings"):
             lines.append(f"  .so HDR strings: {so['hdrStrings'][:6]}")
-        lines.append("  | Mode | Geom | Bit/DT | IMG | FPS | AG | Caps | AutoHint | KeyWatchRegs |")
-        lines.append("  |---|---|---|---:|---:|---|---|---|---|")
+        lines.append("  | Mode | Geom | Bin | Bit/DT | IMG | FPS | AG | Caps | AutoHint | KeyWatchRegs |")
+        lines.append("  |---|---|---|---|---:|---:|---|---|---|---|")
         for m in mod["modes"]:
             is_interesting = (
                 args.all
@@ -2112,10 +2210,11 @@ def cmd_summary(args: argparse.Namespace) -> int:
             )
             if not is_interesting:
                 continue
-            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x0702", "0x3E08"]
+            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x3170", "0x3171", "0x3172", "0x3180", "0x321C", "0x0702", "0x3E08"]
             wstr = " ".join(f"{k[2:]}={m['watchlistRegs'][k][2:]}" for k in wkeys if k in m["watchlistRegs"]) or "—"
             caps = ",".join(m["capabilitiesNamed"][:3]) or "—"
-            lines.append(f"  | {m['modeId']} | {m['width']}x{m['height']} | {m['bitWidth']}b/{m['dataFormatHex']} | {m['imageStreamCount']} | {m['fps']:.1f} | {m['analogGainMin']}-{m['analogGainMax']}x | {caps} | {m['autoHint']} | {wstr} |")
+            hint_disp = m.get("iszLabelEn") if m["autoHint"] == "ISZ_CROP" and m.get("iszLabelEn") else m["autoHint"]
+            lines.append(f"  | {m['modeId']} | {m['width']}x{m['height']} | {m.get('binning','?')} | {m['bitWidth']}b/{m['dataFormatHex']} | {m['imageStreamCount']} | {m['fps']:.1f} | {m['analogGainMin']}-{m['analogGainMax']}x | {caps} | {hint_disp} | {wstr} |")
         if mod.get("crossModeHdrDiffs"):
             lines.append("  Cross-mode diffs:")
             for d in mod["crossModeHdrDiffs"][:6]:

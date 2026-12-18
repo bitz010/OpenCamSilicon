@@ -7,12 +7,12 @@
   "pageErrors": [],
   "outputs": {
     "Xiaomi15Ultra_全镜头模式表.html": {
-      "bytes": 578680,
-      "sha256": "cb4ffbd586b38e01c26e850cfa1ac343498290131c2e5a53294c8167323e1980"
+      "bytes": 582060,
+      "sha256": "22111c631b7421245de4a27d757e9f076e2b863c59d3d50beccb4521760f8733"
     },
     "xuanyuan_传感器模式与增益分析报告.md": {
-      "bytes": 74106,
-      "sha256": "8a6647bc5463344667dac7d34289a6e06acefcea1554c79c28a8374eef6c96a5"
+      "bytes": 74296,
+      "sha256": "e93513866d632568a70365697539b909e478b246bc54071f4df4cbaef4097ee1"
     },
     "thought-chain.md": {
       "bytes": 4804,
@@ -23,12 +23,12 @@
       "sha256": "93ef0fd4f5c7923f8a2340a6556cb2a092fe95fbab73070d5dd325f7926b209b"
     },
     "Xiaomi15Ultra_传感器模式介绍图.png": {
-      "bytes": 1381287,
-      "sha256": "dccb64487167c5a4c62b7fe8d2cd7457b0ec91c5466822c0af93f017dd8bc3ec"
+      "bytes": 1386525,
+      "sha256": "41ca79a6809af35580a7ba1152487068dde2868941bf2cbd1a9b2c194a63d02d"
     },
     "Xiaomi15Ultra_Sensor_Mode_Atlas_EN.png": {
-      "bytes": 1331594,
-      "sha256": "54e381876b7a315f02c799347c24b9ce774f9c348ace8b53c6da5b47056c5114"
+      "bytes": 1349259,
+      "sha256": "3ea78d076f8c5f96331a9b90e254cbf1900f9d1fc215ae658cc01f4d1d60e2cf"
     }
   },
   "html": {
@@ -44,11 +44,11 @@
   "png": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "ca2ef766b0a1dd9b2e22d0593cb457b1f1ae06591bf105bbc4be94bb3768db0c",
-    "secondPixelsSha256": "ca2ef766b0a1dd9b2e22d0593cb457b1f1ae06591bf105bbc4be94bb3768db0c",
+    "pixelsSha256": "a555026ad5731d0e7127a8cbee53944e3b393d1cbcd80545de6abaf2bfd8ebf5",
+    "secondPixelsSha256": "a555026ad5731d0e7127a8cbee53944e3b393d1cbcd80545de6abaf2bfd8ebf5",
     "layout": {
       "width": 2160,
-      "height": 6517,
+      "height": 6535,
       "bodyWidth": 2160,
       "hitCount": 0,
       "hits": []
@@ -58,11 +58,11 @@
   "pngEn": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "dc65ec65a81256ef1da6b2ae07b14ea72b49693d5b370027ac02626d352d9bc5",
-    "secondPixelsSha256": "dc65ec65a81256ef1da6b2ae07b14ea72b49693d5b370027ac02626d352d9bc5",
+    "pixelsSha256": "f8dd52acef27b871d079d85b68173384684b33033c1e14b43d495339fb88b5b0",
+    "secondPixelsSha256": "f8dd52acef27b871d079d85b68173384684b33033c1e14b43d495339fb88b5b0",
     "layout": {
       "width": 2160,
-      "height": 6547,
+      "height": 6575,
       "bodyWidth": 2160,
       "hitCount": 0,
       "hits": []

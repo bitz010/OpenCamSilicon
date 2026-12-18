@@ -127,6 +127,49 @@ def _write_lf(path: Path, text: str) -> dict[str, Any]:
     return {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
 
 
+def _parse_hbin_render(binning_str: Any) -> int:
+    s = str(binning_str or "").strip().lower()
+    for sep in ("x", "×"):
+        if sep in s:
+            head = s.split(sep, 1)[0].strip()
+            if head.isdigit():
+                v = int(head)
+                return v if 1 <= v <= 16 else 1
+    return 1
+
+
+def _resolve_isz_badge(m: dict[str, Any], full_w: int) -> tuple[str, str, str]:
+    """Compute exact 2x/4x ISZ + HW/Non-RMSC badge labels using FullW / (W * binX)."""
+    w = int(m.get("width", 0))
+    hbin = _parse_hbin_render(m.get("binning"))
+    zoom = float(m.get("opticalCropZoom") or (full_w / (w * hbin) if (full_w > 0 and w * hbin > 0) else 1.0))
+    tier = m.get("iszZoomTier")
+    if not tier:
+        if zoom >= 3.5:
+            tier = "4x"
+        elif zoom >= 2.7:
+            tier = "3x"
+        elif zoom >= 1.75:
+            tier = "2x"
+        elif zoom >= 1.35:
+            tier = f"{zoom:.1f}x"
+        else:
+            tier = "crop"
+    badge_cls = "badge-isz4" if tier == "4x" else "badge-hi"
+
+    if m.get("iszLabelZh") and m.get("iszLabelEn"):
+        return str(m["iszLabelZh"]), str(m["iszLabelEn"]), badge_cls
+
+    tier_lbl = f"{tier[:-1]}× ISZ" if tier.endswith("x") else "ISZ 传感器变焦"
+    tier_lbl_en = f"{tier[:-1]}× ISZ" if tier.endswith("x") else "ISZ Crop"
+    caps_raw = set(m.get("capabilitiesRaw") or [])
+    if 29 in caps_raw:
+        return f"{tier_lbl} · 非RMSC", f"{tier_lbl_en} · Non-RMSC", badge_cls
+    if 33 in caps_raw:
+        return f"{tier_lbl} · 硬RMSC", f"{tier_lbl_en} · HW-RMSC", badge_cls
+    return tier_lbl, tier_lbl_en, badge_cls
+
+
 def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     dev = atlas.get("device", {})
     default_iso1x = dev.get("referenceIso1xDefault")
@@ -164,9 +207,16 @@ def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]],
             "hdrStrings": (so.get("hdrStrings") or [])[:8],
         })
 
+        full_w = max(
+            (int(mm.get("width", 0)) * _parse_hbin_render(mm.get("binning")) for mm in mod.get("modes", []) if int(mm.get("width", 0)) >= 1200),
+            default=0,
+        )
         for m in mod.get("modes", []):
             cat = m.get("hdrCategory", "SINGLE_STREAM")
-            zh_lbl, en_lbl, badge_cls = HDR_LABELS.get(cat, (cat, cat, "badge-plain"))
+            if cat == "ISZ_CROP":
+                zh_lbl, en_lbl, badge_cls = _resolve_isz_badge(m, full_w)
+            else:
+                zh_lbl, en_lbl, badge_cls = HDR_LABELS.get(cat, (cat, cat, "badge-plain"))
             watch = m.get("watchlistRegs", {})
             watch_str = ", ".join(f"{k}={v}" for k, v in list(watch.items())[:6]) or "—"
 
@@ -292,6 +342,7 @@ def render_html(atlas: dict[str, Any]) -> str:
   .badge-stagger {{ background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.45); }}
   .badge-lofic {{ background: rgba(236,72,153,0.2); color: #f472b6; border: 1px solid rgba(236,72,153,0.45); }}
   .badge-hi {{ background: rgba(56,189,248,0.18); color: #7dd3fc; }}
+  .badge-isz4 {{ background: rgba(99,102,241,0.24); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.45); }}
   .badge-hfr {{ background: rgba(34,211,238,0.18); color: #67e8f9; }}
   .badge-warn {{ background: rgba(239,68,68,0.2); color: #fca5a5; }}
   dialog {{ background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; max-width: 820px; width: 92vw; padding: 18px; }}
@@ -575,6 +626,7 @@ def render_poster_html(atlas: dict[str, Any], lang: str = "zh") -> str:
   .badge-stagger {{ background: rgba(168,85,247,0.25); color: #c084fc; }}
   .badge-lofic {{ background: rgba(236,72,153,0.25); color: #f472b6; }}
   .badge-hi {{ background: rgba(56,189,248,0.22); color: #7dd3fc; }}
+  .badge-isz4 {{ background: rgba(99,102,241,0.28); color: #a5b4fc; }}
   .badge-hfr {{ background: rgba(34,211,238,0.22); color: #67e8f9; }}
   .badge-warn {{ background: rgba(239,68,68,0.25); color: #fca5a5; }}
 </style>
@@ -1065,11 +1117,23 @@ def main() -> int:
         dcg_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("ON_CHIP_DCG")]
         split_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("SPLIT_DXG")]
         stag_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("STAGGER")]
+        full_w = max((int(m.get("width", 0)) * _parse_hbin_render(m.get("binning")) for m in modes if int(m.get("width", 0)) >= 1200), default=0)
+        isz2_ids, isz4_ids = [], []
+        for m in modes:
+            if m.get("hdrCategory") == "ISZ_CROP":
+                zh_i, _, _ = _resolve_isz_badge(m, full_w)
+                if zh_i.startswith("4×"):
+                    isz4_ids.append(m["modeId"])
+                elif zh_i.startswith("2×"):
+                    isz2_ids.append(m["modeId"])
+        isz_part = ""
+        if isz2_ids or isz4_ids:
+            isz_part = f" ISZ_2x={isz2_ids or '-'} ISZ_4x={isz4_ids or '-'}"
         print(
             f"  {lbl_zh} [{mod.get('lensRole')}/{mod.get('supplier')}] {si.get('sensorName')} "
             f"ID={si.get('sensorId')}@{si.get('sensorIdReg')} | modes={len(modes)} | "
             f"globalMaxAG={ec.get('maxAnalogGain')}x quadAG={min(quad_ags) if quad_ags else '-'}x | "
-            f"DCG={dcg_ids or '-'} SplitDXG={split_ids or '-'} Stagger={stag_ids or '-'}"
+            f"DCG={dcg_ids or '-'} SplitDXG={split_ids or '-'} Stagger={stag_ids or '-'}{isz_part}"
         )
     return 0
 

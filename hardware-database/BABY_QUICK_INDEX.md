@@ -23,6 +23,10 @@
 4. **红线 4 · `2× RAW10` 多流 ≠ 片上合成 DCG14**：双路 10-bit 要么是 `SPLIT_DXG_2X10B`（有 `DCG_Type19` 且片上合成关），要么是 `STAGGER2_DOL2`（两套不同快门），永远不能标成 `ON_CHIP_DCG14`。
 5. **红线 5 · Chromatix v5 `0x11C` 是 `ADCReadoutTime`，不是最小模拟增益**：CMOS 硬件模拟增益下限恒满足 **`analogGainMin >= 1.0×`**（如 `1×=ISO 50` 时最低就是 `ISO 50`，绝不会出现 `0.5× = ISO 25` 或 `0.8× = ISO 40`）。
 6. **红线 6 · 硬件 LOFIC 三重铁证红线**：同时具备「硬件 LOFIC 模式枚举 + 独立 LOFIC 实写增益/底码寄存器 + 单曝光无独立短快门」方可判 `DCG_LOFIC / TCG_LOFIC`；绝不把 `DCG+VS`、HAL 软件别名或 XML 注释当硬件 LOFIC。
+7. **红线 7 · 2 亿像素（主摄/长焦通用）2× & 4× ISZ 光学裁切公式与硬/非 RMSC 判定**：
+   - **唯一公式**：`ISZ_Zoom = FullW / (W_out × bin_X)`（其中 `FullW = max(W × bin_X)`）。
+   - **2 亿像素 16 合 1 传感器（不论 2 亿主摄还是 2 亿潜望长焦，如 `S5KHP9` / `S5KHPE` / `S5KHP2` / `S5KHP3` / `LYT-901`，`FullW ≈ 16320`）必有两档 ISZ**：`bin=4×4` → **1× 全幅**（`128×` AG）；`bin=2×2` → **`2× ISZ`**（`64×` AG）；`bin=1×1` → **`4× ISZ`**（`16×` AG）！50MP 四合一传感器（`FullW ≈ 8192`）为 `bin=2×2`（1×）与 `bin=1×1`（`2× ISZ`）。
+   - **硬 RMSC vs 非 RMSC**：同倍率 ISZ 中，高通 **`Cap 33`（无 `Cap 29`）** = 片上硬 Remosaic 输出标准拜耳（MotionCam 开箱正常色，如 15U 主摄 `M03`、潜望 `M38` 2× / `M39` 4×）；**`Cap 29`** = 非片上 Remosaic 原生多合一排列（第三方直出预览发紫）；再结合 `hasPdafStream` 区分有无对焦。
 
 ---
 
@@ -44,4 +48,4 @@
 - **全镜头高像素（50MP/200MP）+ ISZ + 4K60/120 超频（高通）**：[Xiaomi 17 Ultra 案例](../01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md) · [OnePlus Pad 3 Pro 案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **联发科天玑全镜头 + IMX989 真 DCG16 14-bit**：[vivo X90 Pro 案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **实时可调 DCG 比率（1×–16×）+ LOFIC 零重启空洞补丁**：[Xiaomi 17 Pro / Pro Max](../09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)
-- **纯离线 11 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)
+- **纯离线 12 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)

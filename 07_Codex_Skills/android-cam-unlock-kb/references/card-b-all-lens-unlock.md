@@ -9,6 +9,11 @@
 Before editing a single byte, fill `<WS>/03-capabilities.json` covering **EVERY physical & logical camera ID**:
 - **Front camera**: MUST evaluate `4k` (`>= 3840` width — never spoof 1080p as 4K!).
 - **Every Rear camera (Main, Ultra, Tele 2×/3×/5×)**: MUST cover `full_res` (50MP/200MP Quad) + `4k`/`16x9`/`isz` + `1080p_hfr` (`>= 60fps`), tracking **BOTH `raw` and `video` paths**!
+- **200MP 2× & 4× ISZ Optical Zoom Formula (BOTH 200MP Main AND 200MP Tele/Periscope)**:
+  - Compute `ISZ_Zoom = FullW / (W_out × bin_X)` (where `FullW = max(W × bin_X)`):
+    - **200MP (`FullW ≈ 16320`)**: `bin=4×4` → **1× full-frame** (`128×` AG); `bin=2×2` → **`2× ISZ`** (`64×` AG); `bin=1×1` → **`4× ISZ`** (`16×` AG). **NEVER stop after unlocking only 2× ISZ on a 200MP lens — check BOTH 2× ISZ and 4× ISZ!**
+    - **50MP (`FullW ≈ 8192`)**: `bin=2×2` → **1× full-frame**; `bin=1×1` → **`2× ISZ`**.
+  - **Pick HW-RMSC for Third-Party RAW Apps**: Among same-zoom ISZ slots, prefer **`Cap 33` (`BayerOut_RMSC`, without `Cap 29`) + `hasPdafStream=True`** (on-chip hardware remosaic → normal RGGB color + working AF, e.g. Xiaomi 15U `LYT-900 M03`, `S5KHP9 M38` 2×, `M39` 4×) over `Cap 29` (`NonRMSC_SensorCrop`, raw Quad/Tetra² CFA causing purple preview in MotionCam).
 - **Retail/Stock Floor Law**: `achievedFps` and live `measuredFps` MUST NEVER drop below `max(retailSpecFps, stockFps)`.
 - **Line-Rate Conservation Law (`L = FLL × fps`)**: Within the same sensor readout group, if any mode's line rate trails `L_max` by `> 10%`, either optimize its FLL/timing or prove a real physical hardware wall (CSI bandwidth / PGA GBW / corrupted lines).
 
