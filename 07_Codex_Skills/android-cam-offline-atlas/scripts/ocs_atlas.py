@@ -1672,7 +1672,13 @@ def _infer_lens_role(name: str) -> str:
     low = name.lower()
     if "front" in low:
         return "front"
-    if "tele" in low or "periscope" in low:
+    if "tele5x" in low or "periscope" in low or "tele4x" in low or "tele10x" in low:
+        return "tele5x"
+    if "tele3x" in low:
+        return "tele3x"
+    if "tele2x" in low:
+        return "tele2x"
+    if "tele" in low:
         return "tele"
     if "ultra" in low or "uw" in low:
         return "ultra"
@@ -1928,13 +1934,18 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                         f"(check if ADCReadoutTime <1.0 was misread as minAnalogGain!)"
                     )
 
-            # 4. Missed On-Chip DCG14 warning (catches OV single-stream RAW14 with combine regs left as SINGLE_STREAM)
+            # 4. Missed On-Chip DCG14 warning (catches OV & Sony single-stream RAW14 with DCG regs left as SINGLE_STREAM)
             if cat == "SINGLE_STREAM" and img_cnt == 1 and bits >= 14:
                 wr = m.get("watchlistRegs", {})
                 if wr.get("0x3823") == "0x06" and wr.get("0x5002") in ("0x41", "0x71", "0x75"):
                     warnings.append(
-                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with 0x3823=0x06 & 0x5002={wr.get('0x5002')} "
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with OV 0x3823=0x06 & 0x5002={wr.get('0x5002')} "
                         f"but labeled SINGLE_STREAM — double-check against Card 4 Table 2.2!"
+                    )
+                if wr.get("0x0112") in ("0x0E", "0x0E0E") and wr.get("0x3170") == "0x01" and wr.get("0x3171") == "0x00" and "0x3172" in wr:
+                    warnings.append(
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Sony DCG triplet 0x3170=0x01 0x3171=0x00 0x3172={wr.get('0x3172')} "
+                        f"but labeled SINGLE_STREAM — check if identical to DCGCombine mode (e.g. LYT-900 M04/M12/M24)!"
                     )
 
             if args.strict_final:
