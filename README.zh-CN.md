@@ -12,7 +12,9 @@
 
 > *Cross-platform (Qualcomm CamX & MediaTek HAL3) Android camera sensor reverse-engineering knowledge base, pixel-pure overclocking toolkit, and fail-closed Codex / AI Agent skills.*
 
-> **开源内容总览**：`OpenCamSilicon` 同时开源 **跨平台 Android 相机传感器底层逆向知识库（联发科 MTK HAL3 + 高通 Qualcomm CamX/CHI 双平台实证）**、**可复现内核 LKM / NDK 压测工具源码**，以及 **两套经过三轮对抗审查打磨至 v7.2 的原生 AI Agent / Codex Skills**（支持全自动完成相机基线侦察、官方 CMOS 数据手册与零售规格对齐、高像素/RAW16/DCG16/ISZ/高帧率像素级纯净超频与可逆 KernelSU 模块打包）。
+> **宝宝级极速入口（本地 35B 小模型 & 新手必看）**：直接打开 **[BABY_START_HERE.md](BABY_START_HERE.md)**（1 页任务路由）与 **[hardware-database/BABY_QUICK_INDEX.md](hardware-database/BABY_QUICK_INDEX.md)**（1 页全厂寄存器 + 6 大跨代陷阱速查表），禁止在仓库根目录盲跑全盘递归搜索！
+>
+> **开源内容总览**：`OpenCamSilicon` 同时开源 **跨平台 Android 相机传感器底层逆向知识库（联发科 MTK HAL3 + 高通 Qualcomm CamX/CHI 双平台实证）**、**可复现内核 LKM / NDK 压测工具源码**，以及 **三套面向本地/云端 AI 的宝宝级原生 Agent / Codex Skills（v8.0 4 卡片路由架构）**（覆盖纯离线 OTA 全镜头 14 列模式表生成，以及真机全镜头全分辨率/RAW16/DCG16/LOFIC/ISZ/高帧率像素级纯净超频与可逆 KernelSU 模块打包）。
 >
 > **合规说明**：本开源仓库仅包含**通用技术文档、逆向思维链、自研源码/脚本与 Agent Skills**；所有原厂私有 `.so`/`.bin` 二进制、`.mcraw`/`.raw` 原始样片、个人设备序列号与历史卡刷归档均已剥离。
 
@@ -22,7 +24,8 @@
 
 | 目录 / 文件 | 定位 | 说明 |
 |---|---|---|
-| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | 高通/联发科平台共性规律（`SM8850` / `SM8650` / `SM8550` / `MT6985`）+ 手机四大 CMOS 跨代总表：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**（38 颗 + [IMX989](hardware-database/Sony/IMX989/README.md)）、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**（45 份驱动 + [OV50X LOFIC+DCG](hardware-database/OmniVision/OV50X/README.md)）、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)**（47 颗型号 + [STX9500U 三路 DCG+LOFIC](hardware-database/SmartSens/STX9500U/README.md)）与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)**（20 颗型号，含 2 亿 `HP3SP`/`HPE`、`GN8` iDCG 与长焦 `3K1`/`3M5SX`） |
+| **[BABY_START_HERE.md](BABY_START_HERE.md)** | **宝宝级 1 页总路由卡（本地模型首选）** | 1 秒区分「纯离线 OTA 图谱 / 真机全镜头全能力解锁 / 寄存器防坑速查」，附开箱即用的本地 Qwen4 发令词模板 |
+| **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | **[一页宝宝级速查总表](hardware-database/BABY_QUICK_INDEX.md)**（含索尼 `0x3170` 陷阱等 6 大红线）+ 高通/联发科平台共性规律（`SM8850` / `SM8750` / `SM8650` / `SM8550` / `MT6985`）+ 四大 CMOS 跨代圣经：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)** 与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)** |
 | **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md`、**必填 `thought-chain.md`（逆向思维链日志）** 与 **必填 `progress.md`（已完成/未完成进度日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
 | **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–11 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
@@ -33,18 +36,19 @@
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）、**2 帧伪 DCG HAL 融合参考源码**（`recovered_source_only`）与进度日志 |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
 | **[09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)** | **高通 SM8850 案例 #4（Xiaomi 17 Pro / Pro Max · 早期进度）** | **当前仅完成**：主摄 STX9500U 实时 DCG 比率（`1×–16×`）与 LOFIC 增益倍率底限（`1×–4×`）零重启代码空洞 + 悬浮窗（`v2.2`，17 Pro Max MotionCam 已实测）；**LOFIC 融合、50MP/ISZ/超频、视频流与 Max 副摄均未开始**（见 [TODO_ROADMAP](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/TODO_ROADMAP.md)） |
-| **[07_Codex_Skills/](07_Codex_Skills/)** | **两套 v7.2 自动化逆向 Codex Skills + 回归测试** | `android-cam-unlock-standalone`（零知识库独立版）与 `android-cam-unlock-kb`（联动本知识库版）+ 30 项自动回归测试套件 |
+| **[07_Codex_Skills/](07_Codex_Skills/)** | **三套宝宝级自动化逆向 Codex Skills + 回归测试** | `android-cam-offline-atlas`（纯离线 4 卡片 v3/v5/v6 图谱）、`android-cam-unlock-kb`（v8.0 真机 4 卡片宝宝级联动解锁）与 `android-cam-unlock-standalone`（零依赖真机独立版）+ 30 项自动回归测试套件 |
 
 ---
 
-## 二、两套 Codex / AI Agent Skills 快速使用（v7.2 Fail-Closed）
+## 二、三套 Codex / AI Agent Skills 快速使用（v8.0 宝宝级 4 卡片架构）
 
-`07_Codex_Skills/` 提供两套脚本字节一致、内置 **5 阶段 Fail-Closed 状态机 + 100 分机器自审门禁（`audit_gate.py v7.2`）+ 双轮内置对抗审计（`ADVERSARIAL_PASS_1.json` / `ADVERSARIAL_PASS_2.json`）** 的 Skill，即使在较弱模型上也能逐步推进、杜绝漏镜头/漏分辨率挡位/低于零售规格/虚假自评：
+`07_Codex_Skills/` 提供面向**本地 35B 量化模型（如 Qwen4-35B-A3B）与云端模型**的三大自动化技能，统一采用 **短路由卡 + 确定性二进制解码/验收 CLI + 3 轮熔断防死循环** 设计：
 
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
-| **`android-cam-unlock-standalone`** | **零依赖独立开箱即用** | 不依赖任何外部知识库目录，内置高通 CamX v6 解码器、ARM64 ELF 反汇编器、只读 ADB 侦察器与全套方法论手册 |
-| **`android-cam-unlock-kb`** | **与本开源知识库联动** | 开局优先检索 `hardware-database/`、`devices/`、`thought-chain.md` 与历史案例复用先验经验（同时强制在目标机自身固件上核验具体偏移与哈希，绝不盲粘），并在 Stage 6 自动生成 PR 所需的设备五件套（含思维链与已完成/未完成进度日志） |
+| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线 OTA 固件模式表（无真机）** | 4 卡片宝宝级路由 + 内置高通 Chromatix **v3(SM8550/8650) / v5 / v6** 确定性解码器 + `probe --emit-layout` 未知布局探测 + 4 重防偷懒 DCG 门禁 + 中文镜头名与等效焦段一键渲染（本地 Qwen4 3–15 分钟一遍过） |
+| **[`android-cam-unlock-kb`](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **真机全镜头全能力解锁（联动本知识库）** | v8.0 宝宝级 4 卡片路由（Card A 侦察 → Card B 全分辨率/高帧率解锁 → Card C DCG/LOFIC 像素验真 → Card D 一键回滚与 3 轮熔断），联动 `BABY_QUICK_INDEX.md` + `audit_gate.py` 5 阶段门禁与 Stage 6 PR 五件套生成 |
+| **[`android-cam-unlock-standalone`](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **零依赖独立真机版（盲测/离线外带）** | 与 `kb` 版共享字节级一致的 4 个核心脚本，不依赖外部知识库目录，内置全套英文手册与双轮对抗审计 |
 
 ### 安装方式
 
@@ -127,10 +131,11 @@
 4. **必须原厂 ARM64 指令级回放实证（禁止静态猜表）**：必须串联回放 `CalculateExposure → FillExposureSettings`，严格区分“回调回报值”与“I²C 实写值”；**硬件 LOFIC 判定红线**要求模式枚举 + 真实增益底码/控制寄存器 + 单曝光不写独立短快门三重实锤，严禁把 DCG+VS 或软件别名冒充硬件 LOFIC。
 5. **双语六件套完整交付（纯离线也必须带双语图、进度日志与思维链）**：每个机型目录下必须齐备——① **纯离线中英双语 14 列交互网页（HTML，0 外部请求、0 死链，支持 `中文 / EN` 一键切换、`?lang=en` 与点击模式号直看 Fill I²C 写列）**、② **中英双版 2160px 超清长图（中文 PNG + 英文 PNG，双 Chrome 进程像素级一致、0 字形裁切溢出）**、③ **独立深度分析报告（MD，含 LOFIC 实写寄存器与倍率分析；旗舰新平台可单列对标实机成品的双流控制寄存器专表，如 18 Pro Max）**、④ **`verification.json`**（声明 `v2_unified` + `bilingual: true` + 全量 SHA-256）、⑤ **必填进度日志（`progress.md`）**、⑥ **必填排坑思维链（`thought-chain.md`）**。
 
-### 已收录离线逆向模式表（全 7 机统一双语 `v2_unified`）
+### 已收录离线逆向模式表（全 11 机统一双语 `v2_unified`）
 
 | 机型（代号 / SoC） | 硬件 LOFIC 核验结论与核心发现 | 双语交互网页（14 列 + Fill 抽屉） | 2160px 超清图（中 / 英） | 深度报告 / 寄存器专表 | 进度日志 & 思维链 |
 |---|---|---|---|---|---|
+| **Huawei Mate 90 Pro Max** (`CMM-AL00` · Kirin 9050) | 首个鸿蒙机型 · HarmonyOS 7 / ANCO 117 键；主摄 `TCG_2EXP`（`Loficbypass` 注释非开关铁证）；长焦 200MP RAW10 ≠ DNG | [双语 HTML](offline-mode-atlases/Huawei-Mate-90-Pro-Max/HuaweiMate90ProMax_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Huawei-Mate-90-Pro-Max/HuaweiMate90ProMax_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Huawei-Mate-90-Pro-Max/HuaweiMate90ProMax_Sensor_Mode_Atlas_EN_Astra.png) | [CMM-AL00 报告](offline-mode-atlases/Huawei-Mate-90-Pro-Max/CMM-AL00_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Huawei-Mate-90-Pro-Max/progress.md) · [thought-chain.md](offline-mode-atlases/Huawei-Mate-90-Pro-Max/thought-chain.md) |
 | **Xiaomi 18 Pro Max** (`madrid` · SM8950) | **18 系列唯一有硬件 LOFIC**（`0xBFA1 wide_c/d` M06/M12 `LOFIC ISO 58–800`、M17 `58–400`，动态 `hdrDeclineRatio` 上限 `V/1.17f`） | [18PM 双语 HTML](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_Sensor_Mode_Atlas_EN_Astra.png) | [主摄 LOFIC](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_主摄LOFIC深度分析.md) · [副摄](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_madrid_副摄与调优分析.md) · [LOFIC 寄存器与倍率专表（对标 17U）](offline-mode-atlases/Xiaomi-18-Pro-Max/Xiaomi18ProMax_LOFIC双流控制寄存器与增益倍率专表_对标17U.md) | [progress.md](offline-mode-atlases/Xiaomi-18-Pro-Max/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18-Pro-Max/thought-chain.md) |
 | **Xiaomi 18 Pro** (`hongkong` · SM8950) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS，底码 `0x0080`；HP5 `1×=ISO 20`） | [18P 双语 HTML](offline-mode-atlases/Xiaomi-18-Pro/Xiaomi18Pro_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-18-Pro/Xiaomi18Pro_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-18-Pro/Xiaomi18Pro_Sensor_Mode_Atlas_EN_Astra.png) | [18 Pro 分析报告](offline-mode-atlases/Xiaomi-18-Pro/hongkong_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-18-Pro/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18-Pro/thought-chain.md) |
 | **Xiaomi 18** (`venice` · SM8950 `art`) | **无硬件 LOFIC**（`0xBF89` M05/M08 仅 DCG+VS，主摄双供 `v0 M05` 有 `ADC 0/1` 差异） | [18 双语 HTML](offline-mode-atlases/Xiaomi-18/Xiaomi18_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-18/Xiaomi18_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-18/Xiaomi18_Sensor_Mode_Atlas_EN_Astra.png) | [18 分析报告](offline-mode-atlases/Xiaomi-18/venice_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-18/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-18/thought-chain.md) |
@@ -138,5 +143,8 @@
 | **Xiaomi 17 Pro** (`pandora` · SM8850) | **主摄 `STX9500U` 有硬件 LOFIC**（4 档双流 LOFIC `ISO 70–797` + `M38` 单路；长焦 `S5KJN5` 实锤 **`M07` RAW12 DSG** `ISO 25–500`、`M06` 为 RAW10） | [17P 双语 HTML](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-17-Pro/Xiaomi17Pro_Sensor_Mode_Atlas_EN_Astra.png) | [17 Pro 分析报告](offline-mode-atlases/Xiaomi-17-Pro/pandora_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-17-Pro/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-17-Pro/thought-chain.md) |
 | **Xiaomi 17** (`pudding` · SM8850) | **无实证硬件 LOFIC**（`OVX9500` 5 档 RAW14 DCG，`1×=ISO 64`，8K `M17` `ISO 44–1020`，满血 16× `≤1471`） | [17 双语 HTML](offline-mode-atlases/Xiaomi-17/Xiaomi17_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-17/Xiaomi17_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-17/Xiaomi17_Sensor_Mode_Atlas_EN_Astra.png) | [17 分析报告](offline-mode-atlases/Xiaomi-17/pudding_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-17/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-17/thought-chain.md) |
 | **Xiaomi 15 Pro** (`haotian` · SM8750) | **无实证硬件 LOFIC**（`OVX9100` `M04/11/16/22` 为 DXG Timing 分离双流 2×10b，`M20` 为唯一片上合成 RAW14 DCG，R16 / Q10 5908 下 E0 首次限幅对应请求 `ISO 1150`；`IMX858` 5× 潜望 `0x03DF` = `ISO 1552` 与 `1–15×` 非 Capture DG；全系 `1×=ISO 50`） | [15P 双语 HTML](offline-mode-atlases/Xiaomi-15-Pro/Xiaomi15Pro_全镜头模式表_Astra版.html) | [中文 PNG](offline-mode-atlases/Xiaomi-15-Pro/Xiaomi15Pro_传感器模式介绍图_Astra版.png) · [EN PNG](offline-mode-atlases/Xiaomi-15-Pro/Xiaomi15Pro_Sensor_Mode_Atlas_EN_Astra.png) | [15 Pro 分析报告](offline-mode-atlases/Xiaomi-15-Pro/haotian_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-15-Pro/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-15-Pro/thought-chain.md) |
+| **Xiaomi 15** (`dada` · SM8750) | **无实证硬件 LOFIC**（首个本地 Qwen4 闭环；主摄 23mm `OVX9100` 唯一片上 DCG14 `M20` + 4 档 Split-DXG；2.6× 浮动长焦 60mm `S5KJN5` `160×` 实证双供 `M05` PDAF `VC1/VC2` 差异；参考 `1×=ISO 50`） | [15 双语 HTML](offline-mode-atlases/Xiaomi-15/Xiaomi15_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-15/Xiaomi15_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-15/Xiaomi15_Sensor_Mode_Atlas_EN.png) | [15 报告](offline-mode-atlases/Xiaomi-15/dada_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-15/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-15/thought-chain.md) |
+| **Xiaomi 14** (`houji` · SM8650) | **无实证硬件 LOFIC**（本地 Qwen4 单会话闭环；主摄 23mm `OVX9000` 精准识别 8 档真片上 `ON_CHIP_DCG14` 含 4K60 + 4 档 `STAGGER3_DOL3` `255×`，排除 16 档线性 RAW14；中文焦段 `23/14/75mm`） | [14 双语 HTML](offline-mode-atlases/Xiaomi-14/Xiaomi14_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-14/Xiaomi14_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-14/Xiaomi14_Sensor_Mode_Atlas_EN.png) | [14 报告](offline-mode-atlases/Xiaomi-14/houji_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-14/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-14/thought-chain.md) |
+| **Xiaomi 13** (`fuxi` · SM8550) | **无硬件 LOFIC / 无片上 DCG14**（本地 Qwen4 2 分 57 秒闭环；主摄 23mm `IMX800` `M08–M11` 实锤 2/3 曝 DOL-HDR 非 DCG，含 480/960fps；超广角 15mm `OV13B10`；3.2× 长焦 75mm `S5K3K1`；前置 `OV32C`） | [13 双语 HTML](offline-mode-atlases/Xiaomi-13/Xiaomi13_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-13/Xiaomi13_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-13/Xiaomi13_Sensor_Mode_Atlas_EN.png) | [13 报告](offline-mode-atlases/Xiaomi-13/fuxi_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-13/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-13/thought-chain.md) |
 
 > 完整规范细则见 [offline-mode-atlases/README.md](offline-mode-atlases/README.md)。

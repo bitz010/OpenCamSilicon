@@ -43,7 +43,8 @@ Before labeling ANY `bitWidth >= 12` or `imageStreamCount >= 2` mode as `ON_CHIP
 | **Samsung · S5KJN5** (Xiaomi 17 Pro M07 vs M06) | `1×RAW12` (`0x2C`) | `0x0112=0C0C` + DSG callback vs `M06` RAW10 | **`ON_CHIP_DCG12`** (Samsung DSG; verify `.so` + `0x0702`) |
 | **Samsung · S5KJN5** (Xiaomi 15 M08 vs M05) | `2×RAW10` (`0x2B`) | Type 19 DCG cap (`M08`) vs `SHDR` cap (`M05`, `.so` `ModeSwitch: SHDR`) | **`SPLIT_DXG_2X10B`** (`M08`) vs **`STAGGER2_DOL2`** (`M05`) |
 | **SmartSens · STX9500U** (Xiaomi 17 Pro/PM) | `1×RAW14` + LOFIC | HCG (`3E08`) + LCG (`3E10`) + LOFIC (`3E26`) 3-path gain control | **`DCG_LOFIC`** (3 independent gain slots proved in `.so`) |
-| **Sony · IMX989 / IMX858** (vivo X90 Pro / 15 Pro) | `1×RAW14` / `1×RAW10` | `0x0112/0113` bit depth (`0A0A`/`0E0E`), `0x3170..72` DCG control; `IMX858` DG window `0xC0C0/C8` | Verify `0x0112` + DCG ctrl + `.so` gain formula together |
+| **Sony · IMX989 / IMX966** (vivo X90 Pro) | `1×RAW14` / `2×RAW10` | `0x0112/13=0E/0E`, **`0x321C=02`**, **`0x3170/71/72=01/00/10`** (DCG16) vs `0x3180/81=01/00` or `01/01` (DOL2/3) | **`ON_CHIP_DCG14`** vs **`STAGGER2/3`** (requires `0x3172` + `0x321C`) |
+| **Sony · IMX800 / IMX866** (Xiaomi 13 M08–M11) | `2×/3× RAW10` (`0x2B`) | **`0x3170/71=01/00`** (M08/09) & **`01/01`** (M10/11), **NO `0x3172`**, `0x321C=00`, FLL halved, distinct CIT `0x0202/0x0224/0x3162` | **`STAGGER2_DOL2` / `STAGGER3_DOL3`** (**NOT DCG! Sony `0x3170` cross-gen trap!**) |
 
 ### 2.3 Exact `hdrCategory` Decision Table
 
@@ -91,3 +92,5 @@ Every offline atlas MUST show **both** hardware analog gain (`×`) **and** a cle
 6. **NEVER claim dual suppliers (`ofilm`/`sunny`/`semco`) are "100% identical" without checking `SUPPLIER_PARITY`**: Always read the `SUPPLIER_PARITY` lines printed by `ocs_atlas.py summary` (e.g. Xiaomi 15 `S5KJN5 M05` differs in PDAF `VC1` vs `VC2`!).
 7. **NEVER mix up Quad/Remosaic `quadAG` (`16×`) with Binned `globalMaxAG` (`63.75× / 64× / 160×`)**: Always copy sensor IDs, `globalMaxAG`, `quadAG`, and HDR mode IDs verbatim from `ocs_render.py`'s `VERIFIED LENS FACTS TABLE`.
 8. **CSI-2 PHY & Line Rate Math**: Always compute `fline = FLL × FPS`, `T_line = 1 / fline`, `T_read = H / fline` (NEVER `OP_clk / LLP`), and NEVER apply D-PHY `bps/lane` math to `C-PHY` (`3-trio`, ~2.28 bits/sym).
+9. **Sony `0x3170` Cross-Gen Reuse Trap**: On `IMX989`/`IMX966`, `0x3170/71/72=01/00/10` + `0x321C=02` is DCG; on earlier `IMX800`/`IMX866`, `0x3170/71=01/00` (2-exp) or `01/01` (3-exp) with NO `0x3172`, `0x321C=00`, halved FLL, and separate CIT shutters (`0x0202`/`0x0224`/`0x3162`) is **DOL/Stagger HDR — NOT DCG!**
+10. **Qualcomm OEM `Cap_20 / Cap_21 / Cap_22` Trap**: Never infer DAG/DCG/LOFIC from OEM-redefined capability integers (`Cap_20/21/22`, e.g., Xiaomi puts `Cap_21` on plain linear `S5K3K1 M00`, `IMX800 M01`, `OVX9000 M02`). Always verify by static register diff + `.so` + `<KB_ROOT>/hardware-database/BABY_QUICK_INDEX.md`!

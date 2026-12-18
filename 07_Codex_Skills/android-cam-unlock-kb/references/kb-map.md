@@ -6,7 +6,13 @@
 - **Actively reuse `<KB_ROOT>` from Stage 0 onward**: Always look up matching SoC platform notes (`hardware-database/`), same-model or same-sensor device profiles (`devices/*/*/thought-chain.md` & `unlock-recipe.md`), and cross-platform guides (`01_通用移植教程/`, `docs/en/`) up front so you never re-discover solved pitfalls!
 - **Verify on the target firmware**: Reuse methodology, register concepts, and known hardware walls—never blind-copy another ROM's hardcoded ELF offsets, binary patch bytes, or SHA-256 checksums without re-verifying against the target phone's own pulled binaries.
 
-## Community Hardware Database (Check First!)
+## Baby-Proof Fast Entry (Read First — 1-Page Index, Zero Recursive Grep!)
+- `BABY_START_HERE.md` — 1-page task router for both humans and local 35B models (Offline OTA Atlas vs. Live Rooted Phone Unlock vs. Register Lookup).
+- `hardware-database/BABY_QUICK_INDEX.md` — **MANDATORY 1-page cheat sheet** covering all 4 CMOS vendors (Sony / OmniVision / Samsung / SmartSens), the 6 deadliest cross-gen traps (Sony `0x3170`, `Cap_20/21/22`, RAW14 ≠ DCG, `ADCReadoutTime`), and SoC platform rules.
+- `07_Codex_Skills/android-cam-offline-atlas/SKILL.md` — Dedicated 4-Card baby-proof skill for offline OTA sensor mode atlases (v3/v5/v6 + deterministic 14-column bilingual HTML/PNG/MD).
+- `offline-mode-atlases/README.md` — All 11 verified bilingual `v2_unified` offline sensor mode atlases.
+
+## Community Hardware Database (Deep-Dive Bibles)
 - `hardware-database/<SoC_Vendor>/<SoC>/README.md` — SoC-level HAL stack, `maxRAWSizes` behavior, CamX/MTK invariants.
 - `hardware-database/Sony/Common-Register-Map/README.md` (`sony_register_summary.json`) & `hardware-database/Sony/IMX989/README.md` — Cross-generation Sony `IMX*`/`LYT*` register bible (Family A mobile SMIA/CCS vs Family B STARVIS/STARVIS 2, gain law $K$, `CIT_LSHIFT` drift, Stagger/LBMF/DCG/DAG-HDR/Remosaic).
 - `hardware-database/OmniVision/Common-Register-Map/README.md` (`omnivision_register_summary.json`), `hardware-database/OmniVision/OV50X/README.md`, & `hardware-database/OmniVision/Automotive-OX-HDR-PWL/README.md` — Cross-generation OmniVision `OV*`/`OX*`/`OS*` SCCB register bible (8-bit / `0xFD` page / 16-bit families, exposure/gain packing, HDR triple/quad banks, Group Hold, automotive `OX03C10`/`OX08B40` on-chip HDR combine & PWL LUTs, and full 43-mode `OV50X` LOFIC+DCG audit).

@@ -1,0 +1,47 @@
+# 全厂 CMOS 传感器 & SoC 宝宝级一页速查总表（BABY QUICK INDEX）
+
+> **给本地 35B / 中小模型 & 工程师的 1 秒速查卡**：禁止在仓库根目录跑 `Get-ChildItem -Recurse`！95% 的离线图谱判定与真机解锁所需寄存器、跨代陷阱、平台红线都在这一页。需要某颗传感器更深的完整驱动表时，直接点击下方对应直达链接即可。
+
+---
+
+## 一、四大 CMOS 厂商核心寄存器一页速查（跨代对照）
+
+| 厂商 | 芯片 ID 寄存器 | 帧长/快门/模拟增益（主路） | 真实片上合成 DCG / LOFIC 铁证寄存器 | 时序错帧 DOL / Stagger 铁证寄存器 | 深度完整圣经直达 |
+|---|---|---|---|---|---|
+| **OmniVision（豪威）**<br>`OVX9000` / `OVX9100` / `OVX9500` / `OV50X` / `OV50M` / `OV32B40` | `0x300A/0B`<br>（`OVX9000/9100=0x5650`, `OV32B40=0x3242`） | FLL `0x380E/0F`<br>CIT `0x3500–02`<br>AG `0x3508/09`<br>DG `0x350A–0C`<br>第 2 组 `0x3540–49`<br>第 3 组 `0x3580–89` | **片上合成 DCG14（单流 `1×RAW14 DT=0x2D`）**：<br>`0x3823=0x06` + `0x5002=0x41` + `0x6A03=0x41` + `0x3506=0x59` / `0x350D=0x01`<br>**分离双流 Split-DXG（`2×RAW10`）**：<br>`0x3823=0x06` 但 `0x5002=0x00` & `0x6A03=0x00`（片上合成关）<br>**硬件 LOFIC（如 OV50X）**：<br>必须有独立 LOFIC 控制/底码寄存器 + 单曝光无独立短快门 + `DCGCOMBINELOFIC` 枚举 | **2/3 曝光 Stagger**：<br>`0x3823=0x84`（2 曝）或 `0x3823=0xC4`（3 曝）<br>`0x5002=0x00`、`0x6A03=0x00`；多路独立 CIT `0x3501 / 0x3541 / 0x3581` 不同 | [豪威总表](OmniVision/Common-Register-Map/README.md)<br>[OV50X 43 档全解](OmniVision/OV50X/README.md) |
+| **Sony（索尼）**<br>`IMX989` / `IMX966` / `IMX858` / `IMX800` / `IMX866` / `IMX766` | `0x0016/17`<br>（`IMX800=0x0008`, `IMX989=0x0989`） | FLL `0x0340/41`<br>LLP `0x0342/43`<br>CIT `0x0202/03`<br>AG `0x0204/05`<br>DG `0x020E/0F`<br>位深 `0x0112/13`（`0A`=10b, `0E`=14b） | **IMX989 / IMX966 片上 DCG14**：<br>`0x0112/13=0E/0E` + `0x321C=0x02` + **`0x3170/71/72 = 01/00/10`**（`0x3172` 为 `dcg_ratio`，`0x10`=16×，`0x04`=4×）<br>**IMX989 分离双流 Split-DCG**：<br>`0x0112/13=0A/0A` + `0x321C=0x00` + `0x3170/71/72 = 01/00/04`<br>**IMX917 DAG-HDR 12b**：<br>`0x3184=01, 0x3186=04, 0x320B=01` | **IMX989/966 DOL**：`0x3180/81 = 01/00`(2 曝) / `01/01`(3 曝)<br>**IMX800/IMX866 DOL（注意陷阱！）**：**`0x3170/71 = 01/00`(2 曝) / `01/01`(3 曝)** 且**无 `0x3172`**，`0x321C=00`！<br>三槽快门 `0x0202 / 0x3162 / 0x0224`、增益 `0x0204 / 0x3164 / 0x0216`；LBMF 槽 `0x0E10/40/70` | [索尼总表](Sony/Common-Register-Map/README.md)<br>[旗舰寄存器审计](Sony/Common-Register-Map/sony_flagship_register_audit.md)<br>[IMX989](Sony/IMX989/README.md) |
+| **Samsung（三星 ISOCELL）**<br>`S5KHPE` / `S5KHP3SP` / `S5KGN8` / `S5KJN5` / `S5KJN1` / `S5K3K1` | `0x0000/01`<br>（`JN1=0x38E1`, `JN5=0x38E5`, `3K1=0x30B1`） | 直接 SMIA `0x0000–0x0FFF`；间接地页 `0xFCFC` / `0x6028` / `0x602A` / `0x6F12`；长曝移位 `0x0702/0704` | **片上合成 RAW12 iDCG / DSG**：<br>`0x021E` / `0x0262` / `0x0722`（或 `0x0112=0x0C0C` 12-bit + `.so` 实锤 DSG/iDCG 回调，如 17 Pro `S5KJN5 M07`）<br>**分离双流 Split-DXG**：<br>`2×RAW10` + `DCG_Type19`（如小米 15 `S5KJN5 M08`） | `2×/3× RAW10` 无 `DCG_Type19` 且存在独立短快门控制；若 `0x0702=00` 且单流 `1×RAW10` 则为纯线性（如 `S5K3K1`、`S5KJN1`） | [三星总表](Samsung/Common-Register-Map/README.md) |
+| **SmartSens（思特威）**<br>`STX9500U` / `SC1320CS` / `SC820CS` | `0x3107/08` | `0x32xx` 时序（`0x320E/0F` VTS、`0x326D` 扩展）；`0x3Exx` 曝光与粗/细增益；`0x3812` Group Hold | **三路硬件 DCG+LOFIC（如 17P/17PM `STX9500U`）**：<br>主路 + LOFIC 实写增益与底码分离，单曝光无独立短快门；18PM `0xBFA1` 有真 LOFIC，而 `0xBF89` 仅为 `DCG+VS` | `DCG+VS`（`DCGCOMBINEVERYSHORT`）存在极短快门路径，严禁混称硬件 LOFIC；华为 `TCG_2EXP` 注释含 `Loficbypass` 亦非硬件 LOFIC 开关铁证 | [思特威总表](SmartSens/Common-Register-Map/README.md)<br>[STX9500U 档案](SmartSens/STX9500U/README.md) |
+
+---
+
+## 二、6 大高频跨代翻车红线（违反即错，本地模型必背！）
+
+1. **红线 1 · 索尼 `0x3170` 跨代复用陷阱**：看到索尼传感器写 `0x3170=0x01` **绝不能直接判 DCG**！必须同时检查三件事：① 有没有 `0x3172`（DCG 倍率）和 `0x321C=0x02`；② `FLL (0x0340)` 是否相对线性档减半；③ `0x0202`（长）与 `0x0224 / 0x3162`（中/短）是否写了**不同的快门行数**。若 FLL 减半且快门不同、无 `0x3172`（如 `IMX800` / `IMX866`），则是 **DOL/Stagger 时序 HDR，不是 DCG**！
+2. **红线 2 · 单流 `1× RAW12/14` ≠ 自动 DCG**：豪威 `OVX9000` 16 档单流 RAW14（`3823=04, 5002=00, 6A03=00`）和 `OVX9100 M19` 都是**普通线性高 bit 读出**，与 10-bit 线性档仅差位深寄存器（如 `0x0360`），绝不是 DCG！
+3. **红线 3 · 高通 OEM 能力位 `Cap_20 / Cap_21 / Cap_22` ≠ HDR 证据**：不同代小米固件会复用这些自定义能力整数（例如小米 13 `S5K3K1 M00`、`IMX800 M01`、小米 14 `OVX9000 M02` 都带 `Cap_21`，实测全是普通单路线性），**判定必须以寄存器差分 + `.so` 实写为准，严禁看 capability 别名猜表**！
+4. **红线 4 · `2× RAW10` 多流 ≠ 片上合成 DCG14**：双路 10-bit 要么是 `SPLIT_DXG_2X10B`（有 `DCG_Type19` 且片上合成关），要么是 `STAGGER2_DOL2`（两套不同快门），永远不能标成 `ON_CHIP_DCG14`。
+5. **红线 5 · Chromatix v5 `0x11C` 是 `ADCReadoutTime`，不是最小模拟增益**：CMOS 硬件模拟增益下限恒满足 **`analogGainMin >= 1.0×`**（如 `1×=ISO 50` 时最低就是 `ISO 50`，绝不会出现 `0.5× = ISO 25` 或 `0.8× = ISO 40`）。
+6. **红线 6 · 硬件 LOFIC 三重铁证红线**：同时具备「硬件 LOFIC 模式枚举 + 独立 LOFIC 实写增益/底码寄存器 + 单曝光无独立短快门」方可判 `DCG_LOFIC / TCG_LOFIC`；绝不把 `DCG+VS`、HAL 软件别名或 XML 注释当硬件 LOFIC。
+
+---
+
+## 三、SoC 平台速查（离线解包 & 真机解锁共用）
+
+| SoC 平台 | 代表机型 | 传感器容器 & 校验 | 真机全分辨率解锁第一优先级 | 核心坑点提醒 | 平台文档 |
+|---|---|---|---|---|---|
+| **Qualcomm SM8550**（8 Gen 2） | Xiaomi 13 (`fuxi`) | `Chromatix v3`（CRC32，`resolutionData` 偏移 `-8B`） | 先试可逆 `resetprop -n persist.vendor.camera.maxRAWSizes 55` | `qti_tpg0/1/2.bin` 是测试图生成器；勿信 `Cap_21` 猜 DCG | [SM8550](Qualcomm/SM8550/README.md) |
+| **Qualcomm SM8650**（8 Gen 3） | Xiaomi 14 (`houji`), Redmi K70 Pro | `Chromatix v3`（CRC32，增益在 `0x11C`） | 先试 `maxRAWSizes=55`（A/B/A 实测） | 勿在未证实前改 `camera.qcom.core.so` | [SM8650](Qualcomm/SM8650/README.md) |
+| **Qualcomm SM8750**（8 Elite） | Xiaomi 15 / 15 Pro | `Chromatix v5`（CRC64） | 先试 `maxRAWSizes=55` | `0x11C` 为 `ADCReadoutTime` 非 minAG；双供长焦查 PDAF VC 差异 | [Xiaomi 15](../offline-mode-atlases/Xiaomi-15/dada_传感器模式与增益分析报告.md) · [15 Pro](../offline-mode-atlases/Xiaomi-15-Pro/haotian_传感器模式与增益分析报告.md) |
+| **Qualcomm SM8850 / SM8950** | Xiaomi 17/18 系, OnePlus Pad 3 Pro | `Chromatix v6`（CRC64） | 先试 `maxRAWSizes=55` + 保护原厂双 IFE 200MP 路径 | **严禁就地修改共享 `symbolID`**（会污染其他模式！） | [SM8850](Qualcomm/SM8850/README.md) |
+| **MediaTek MT6985 等**（天玑） | vivo X90 Pro (`PD2242`) | 内核 `imgsensor` / `libmtkcam_metastore.so` | **不用 `maxRAWSizes`**；改静态 metastore + 可逆内核 LKM `kprobe` | 严禁 `dumpsys media.camera \| head`（SIGPIPE 杀进程） | [MT6985](MediaTek/MT6985/README.md) |
+| **Kirin 9050**（鸿蒙） | Huawei Mate 90 Pro Max | HarmonyOS ANCO / AP+HISP 双层表 | 目前仅 `offline_only` 分析 | AP 层参数不等于 HISP 实写，必须区分 | [Mate 90 Pro Max](../offline-mode-atlases/Huawei-Mate-90-Pro-Max/CMM-AL00_传感器模式与增益分析报告.md) |
+
+---
+
+## 四、按目标能力直达标杆实机案例（真机解锁抄作业用）
+
+- **全镜头高像素（50MP/200MP）+ ISZ + 4K60/120 超频（高通）**：[Xiaomi 17 Ultra 案例](../01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md) · [OnePlus Pad 3 Pro 案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
+- **联发科天玑全镜头 + IMX989 真 DCG16 14-bit**：[vivo X90 Pro 案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
+- **实时可调 DCG 比率（1×–16×）+ LOFIC 零重启空洞补丁**：[Xiaomi 17 Pro / Pro Max](../09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)
+- **纯离线 11 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)

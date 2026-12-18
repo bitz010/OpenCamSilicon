@@ -84,9 +84,6 @@ CAMX_CAP_NAMES = {
     17: "Binning",
     18: "LN4",
     19: "DCG_Type19",
-    20: "DAG",
-    21: "DAG_HDR",
-    22: "LOFIC_Cand",
     26: "VideoMode",
     28: "VideoNight",
     29: "SensorCrop",
@@ -101,10 +98,11 @@ WATCHLIST_REGS = {
     0x3580, 0x3586, 0x3588, 0x358A,
     0x3808, 0x380A, 0x380C, 0x380E, 0x3820, 0x3821, 0x3823,
     0x5000, 0x5002, 0x5006, 0x501A, 0x501B, 0x501D, 0x501E, 0x6A03,
-    # Common Sony IMX / LYT
-    0x0112, 0x0113, 0x0202, 0x0204, 0x020E, 0x0224, 0x0226, 0x0340, 0x0342, 0x3010, 0x3170, 0x3172,
-    # Common Samsung S5K
-    0x0000, 0x0202, 0x0204, 0x0340, 0x0342, 0x0700, 0x0702, 0x6028, 0x6F12, 0xFCFC,
+    # Common Sony IMX / LYT (includes IMX989 DCG 0x3170/71/72/321C AND IMX800/866 DOL 0x3170/71 + 0x0224/3162 CIT slots)
+    0x0112, 0x0113, 0x0202, 0x0204, 0x020E, 0x0216, 0x0224, 0x0225, 0x0226,
+    0x0340, 0x0342, 0x3010, 0x3162, 0x3163, 0x3164, 0x3170, 0x3171, 0x3172, 0x3180, 0x3181, 0x321C,
+    # Common Samsung S5K (includes iDCG/DSG 0x021E/0x0262/0x0722)
+    0x0000, 0x0202, 0x0204, 0x021E, 0x0262, 0x0340, 0x0342, 0x0700, 0x0702, 0x0722, 0x6028, 0x6F12, 0xFCFC,
     # Common SmartSens SC / STX
     0x320C, 0x320E, 0x3E00, 0x3E01, 0x3E02, 0x3E06, 0x3E08, 0x3E09, 0x3E10, 0x3E12, 0x3E16, 0x3E26,
 }
@@ -1942,8 +1940,18 @@ def cmd_sanity(args: argparse.Namespace) -> int:
             if args.strict_final:
                 if m.get("reviewStatus") != "REVIEWED":
                     errors.append(f"UNREVIEWED: {mid} reviewStatus={m.get('reviewStatus')!r} (must be 'REVIEWED')")
-                if not str(m.get("evidenceNote", "")).strip():
+                note_raw = str(m.get("evidenceNote", "")).strip()
+                if not note_raw:
                     errors.append(f"MISSING_EVIDENCE: {mid} empty evidenceNote")
+                # Anti-laziness gate: multi-stream modes MUST cite concrete register hex (not default auto-hint boilerplate!)
+                if img_cnt >= 2:
+                    is_boilerplate = note_raw.startswith("Multi-stream (") or "candidate SHDR/Stagger/DOL" in note_raw
+                    has_hex_reg = bool(re.search(r"0x[0-9a-fA-F]{3,4}", note_raw))
+                    if is_boilerplate or not has_hex_reg:
+                        errors.append(
+                            f"ANTI_LAZINESS_MULTISTREAM: {mid} ({img_cnt}x RAW{bits}) must override evidenceNote with "
+                            f"actual hex register proof (e.g. 0x3823 / 0x3170 / 0x0224 CIT vs AG split) distinguishing DOL/Stagger vs Split-DXG!"
+                        )
 
     if args.strict_final:
         dev = data.get("device", {})
@@ -1955,6 +1963,9 @@ def cmd_sanity(args: argparse.Namespace) -> int:
             val = str(notes.get(k, ""))
             if not val.strip() or "NEEDS_AI_REVIEW" in val or len(val.strip()) < 40:
                 errors.append(f"THOUGHT_CHAIN_INCOMPLETE: analysisNotes.{k} must be filled (>=40 chars)")
+        combined_notes = str(notes.get("anchorsAndDeduction", "")) + " " + str(notes.get("ruledOutAndPitfalls", ""))
+        if not re.search(r"0x[0-9a-fA-F]{3,4}", combined_notes):
+            errors.append("ANTI_LAZINESS_KB_CROSSCHECK: analysisNotes must cite concrete hex register addresses from static diff & BABY_QUICK_INDEX.md cross-check")
 
     verdict = "PASS" if not errors else "FAIL"
     print(f"[ocs_atlas sanity] modules={len(modules)} modes={total_modes} errors={len(errors)} warnings={len(warnings)} VERDICT={verdict}")

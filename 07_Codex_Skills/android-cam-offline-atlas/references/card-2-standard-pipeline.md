@@ -29,11 +29,11 @@ Do NOT open the huge `draft.json` file directly. Instead generate and read the c
 <PYTHON> <SKILL_DIR>/scripts/ocs_atlas.py summary "<WORK_DIR>/draft.json" --out "<WORK_DIR>/summary.md"
 ```
 
-Now read `<WORK_DIR>/summary.md` AND [Card 4: CMOS & HDR Dictionary](card-4-sensor-hdr-dictionary.md).
+Now read `<WORK_DIR>/summary.md`, [Card 4: CMOS & HDR Dictionary](card-4-sensor-hdr-dictionary.md), and **`<KB_ROOT>/hardware-database/BABY_QUICK_INDEX.md`** (1-page cross-vendor register & trap cheat sheet — **MANDATORY single-file read!**).
 
 Check every lens and every non-trivial mode (especially **`bitWidth >= 12`** single streams, **`IMG >= 2`** multi-streams, `DCG_Type19`, `DCGCombine`, `SHDR`, `VideoNight`):
-1. **NEVER assume 12/14-bit single stream or multi-stream = DCG!** Apply Card 4's **4-Way Cross-Verification Rule** on every 12/14-bit or multi-stream mode:
-   - Compare static registers against **same-brand cross-generation sensors** in Card 4 Table 2.2, `<KB_ROOT>/hardware-database/<Vendor>/`, and `<KB_ROOT>/offline-mode-atlases/` (e.g. OmniVision `OVX9000/OVX9100/OVX9500/OV50X/OV50M`, Samsung `S5KJN5/S5KHPE/S5KGN8`, Sony `IMX989/IMX858`, SmartSens `STX9500U`). **NEVER run a blind recursive search (`Get-ChildItem -Recurse` / `grep -r`) across the entire `<KB_ROOT>`**, because local workspaces may contain multi-GB unpacked firmware folders that will stall your shell — read Card 4 Table 2.2 or targeted `hardware-database/<Vendor>/` / `offline-mode-atlases/<Device>/` paths directly;
+1. **NEVER assume 12/14-bit single stream or multi-stream = DCG — AND NEVER BE LAZY!** (`ocs_atlas.py sanity --strict-final` enforces `ANTI_LAZINESS_MULTISTREAM` and `ANTI_LAZINESS_KB_CROSSCHECK` — every `IMG >= 2` mode MUST override `evidenceNote` with actual hex register proof!) Apply Card 4's **4-Way Cross-Verification Rule** on every 12/14-bit or multi-stream mode:
+   - Compare static registers against **`<KB_ROOT>/hardware-database/BABY_QUICK_INDEX.md`**, Card 4 Table 2.2, and targeted `<KB_ROOT>/hardware-database/<Vendor>/Common-Register-Map/` docs (e.g. OmniVision `OVX9000/OVX9100/OVX9500/OV50X/OV50M`, Samsung `S5KJN5/S5KHPE/S5KGN8/S5K3K1`, Sony `IMX989/IMX858/IMX800/IMX866`, SmartSens `STX9500U`). **NEVER run a blind recursive search (`Get-ChildItem -Recurse` / `grep -r`) across the entire `<KB_ROOT>`**, because local workspaces may contain multi-GB unpacked firmware folders that will stall your shell — read `BABY_QUICK_INDEX.md` first, then open targeted vendor files directly;
    - Compare against same-sensor `crossModeHdrDiffs` in `summary.md`;
    - Cross-check sibling `.so` ARM64 callbacks & HDR strings;
    - Cross-check official CMOS vendor spec / product page description (or honestly note `vendor spec unverified offline` when offline).

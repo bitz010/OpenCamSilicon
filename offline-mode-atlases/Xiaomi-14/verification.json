@@ -7,12 +7,12 @@
   "pageErrors": [],
   "outputs": {
     "Xiaomi14_全镜头模式表.html": {
-      "bytes": 421298,
-      "sha256": "8f1947a7a0e80937aa3862adacf0c97e9bd7644e3ce3b165479a8992c1da1344"
+      "bytes": 421284,
+      "sha256": "039ccaf2ea3f85724d7ba7d748b85c6bf2ff10c1becdf97437c86d26be3c1781"
     },
     "houji_传感器模式与增益分析报告.md": {
-      "bytes": 44254,
-      "sha256": "0acdc480248584856a3e402ac216a32a944828accdbb4ddf1a373416102d12c8"
+      "bytes": 44222,
+      "sha256": "12fb9c576e444b75510b56e82171184856d9294759737bfeca239fe1a0f8faab"
     },
     "thought-chain.md": {
       "bytes": 2773,
@@ -23,12 +23,12 @@
       "sha256": "ea8a51d76d696d1d0b15e737f0b210a63b4222d0ebcb9c57fc292719c4b1d84c"
     },
     "Xiaomi14_传感器模式介绍图.png": {
-      "bytes": 860502,
-      "sha256": "eb823e335f3bfbf5666c8e13a0e98f67bd7c5809ca9ec3e24c8e7769e90754a7"
+      "bytes": 859414,
+      "sha256": "78f1fb5a58003c686cedc046c2e7a3ce3aee96b61c3b1d5d77e5387b5f8e70e5"
     },
     "Xiaomi14_Sensor_Mode_Atlas_EN.png": {
-      "bytes": 833828,
-      "sha256": "f3ca4e9a7f1ad3cff2f1890c68b43fc52070c7e5f4b9c1c129bd18a17aa9b92e"
+      "bytes": 833080,
+      "sha256": "1f048b700e172a2a7db9424e6ceed79dc93993eda92c15264642e8ab08aa40e0"
     }
   },
   "html": {
@@ -44,8 +44,8 @@
   "png": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "7f4b35b7c9acce71ddf3be3d6496509d4dd5871953a98d813394275bf98a6432",
-    "secondPixelsSha256": "7f4b35b7c9acce71ddf3be3d6496509d4dd5871953a98d813394275bf98a6432",
+    "pixelsSha256": "6c1e91b1a97df6594c1d5707579aba91fa8c38822c15d002459f577fa21a395f",
+    "secondPixelsSha256": "6c1e91b1a97df6594c1d5707579aba91fa8c38822c15d002459f577fa21a395f",
     "layout": {
       "width": 2160,
       "height": 4282,
@@ -58,8 +58,8 @@
   "pngEn": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "297477f35cbd6f6ee9a8d43c4816e74bebcc2edd6e599d408ed751a9dfdf7b92",
-    "secondPixelsSha256": "297477f35cbd6f6ee9a8d43c4816e74bebcc2edd6e599d408ed751a9dfdf7b92",
+    "pixelsSha256": "81dfeae263bfe073985114dcbf6d9efa0cf1316453fea9a8486b4071c52e3d41",
+    "secondPixelsSha256": "81dfeae263bfe073985114dcbf6d9efa0cf1316453fea9a8486b4071c52e3d41",
     "layout": {
       "width": 2160,
       "height": 4342,
