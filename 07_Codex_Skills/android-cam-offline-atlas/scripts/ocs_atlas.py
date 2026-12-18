@@ -1,0 +1,1957 @@
+#!/usr/bin/env python3
+"""OpenCamSilicon Offline Sensor Mode Atlas CLI (ocs_atlas.py).
+
+Deterministic companion tool designed for both strong models and small local models:
+  - scan    : Discover camera binaries/configs, detect platform & container version, route to Card 2 or Card 3.
+  - probe   : Anti-dead-end universal binary anatomy inspector (.bin headers/CRC/sections + diff-vs-v6, .so ELF64 symbols/strings).
+  - extract : Deterministic extractor for Qualcomm Chromatix v3, v5, and v6 sensor modules + sibling .so / OEM JSON hints.
+  - sanity  : Hard physics + anti-hallucination semantic verifier for atlas JSON files.
+  - handoff : 3-round circuit-breaker bundle exporter when hitting a genuinely unsupported container/architecture.
+
+Pure Python 3.10+ standard library (zero external dependencies).
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from functools import lru_cache
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import re
+import struct
+import sys
+import zlib
+from typing import Any
+
+
+QTI_MAGIC = b"QTI Chromatix Header"
+CRC64_POLY = 0x42F0E1EBA9EA3693
+CRC64_MASK = (1 << 64) - 1
+SECTION_NAMES = {0: "modules", 1: "data", 2: "modes", 3: "symbols"}
+
+V6_SENSOR_DRIVER_HASH = 0xA6256B090AD345A1
+V6_PD_CONFIG_HASH = 0xB8BA2D73E09014CF
+
+STREAM_TYPE_NAMES = {
+    0: "UNKNOWN",
+    1: "IMAGE",
+    2: "PDAF",
+    3: "META",
+    4: "IMAGE_LONG",
+    5: "IMAGE_SHORT",
+    6: "IMAGE_MID",
+    7: "IMAGE_VERY_SHORT",
+    8: "PHASE_PIXEL",
+    9: "QPDAF",
+}
+
+CSI_DT_NAMES = {
+    0x12: "EMBEDDED_8B",
+    0x19: "PDAF_RAW10_VENDOR",
+    0x2A: "RAW8",
+    0x2B: "RAW10",
+    0x2C: "RAW12",
+    0x2D: "RAW14",
+    0x2E: "RAW16",
+    0x30: "USER_DEF_0",
+    0x31: "USER_DEF_1",
+    0x32: "USER_DEF_2",
+}
+
+# Common Qualcomm CamX SensorModeCapability enum hints (may vary slightly across OEM forks; always cross-check streams & regs!)
+CAMX_CAP_NAMES = {
+    0: "Normal",
+    1: "HFR",
+    2: "QuadCFA",
+    3: "PDAF",
+    4: "QuadCFA_Remosaic",
+    5: "HDR_Generic",
+    6: "SHDR",
+    7: "FSIN",
+    8: "SHDR",
+    9: "Custom1",
+    10: "ISZ_InSensorZoom",
+    11: "Custom3",
+    12: "StaggeredHDR",
+    13: "MFHDR",
+    14: "Internal_QuadSHDR",
+    15: "AEB",
+    16: "Internal",
+    17: "Binning",
+    18: "LN4",
+    19: "DCG_Type19",
+    20: "DAG",
+    21: "DAG_HDR",
+    22: "LOFIC_Cand",
+    26: "VideoMode",
+    28: "VideoNight",
+    29: "SensorCrop",
+    31: "DCGCombine",
+    33: "Video16x9",
+}
+
+WATCHLIST_REGS = {
+    # Common OmniVision / OVX / OV50 / OV32
+    0x300A, 0x300B, 0x3500, 0x3501, 0x3502, 0x3506, 0x3508, 0x3509, 0x350A, 0x350D,
+    0x3540, 0x3541, 0x3542, 0x3546, 0x3548, 0x3549, 0x354A,
+    0x3580, 0x3586, 0x3588, 0x358A,
+    0x3808, 0x380A, 0x380C, 0x380E, 0x3820, 0x3821, 0x3823,
+    0x5000, 0x5002, 0x5006, 0x501A, 0x501B, 0x501D, 0x501E, 0x6A03,
+    # Common Sony IMX / LYT
+    0x0112, 0x0113, 0x0202, 0x0204, 0x020E, 0x0224, 0x0226, 0x0340, 0x0342, 0x3010, 0x3170, 0x3172,
+    # Common Samsung S5K
+    0x0000, 0x0202, 0x0204, 0x0340, 0x0342, 0x0700, 0x0702, 0x6028, 0x6F12, 0xFCFC,
+    # Common SmartSens SC / STX
+    0x320C, 0x320E, 0x3E00, 0x3E01, 0x3E02, 0x3E06, 0x3E08, 0x3E09, 0x3E10, 0x3E12, 0x3E16, 0x3E26,
+}
+
+VALID_HDR_CATEGORIES = {
+    "SINGLE_STREAM",
+    "ON_CHIP_DCG14",
+    "ON_CHIP_DCG12",
+    "ON_CHIP_DCG16",
+    "SPLIT_DXG_2X10B",
+    "SPLIT_DXG_2X12B",
+    "STAGGER2_DOL2",
+    "STAGGER3_DOL3",
+    "TCG_LOFIC",
+    "DCG_LOFIC",
+    "QUAD_REMOSAIC",
+    "ISZ_CROP",
+    "HFR_VIDEO",
+    "UNKNOWN_NEEDS_LIVE_TEST",
+}
+
+SENSOR_PART_RE = re.compile(
+    rb"\b(?:ovx[0-9a-z]{3,6}|ov[0-9]{2,4}[a-z0-9]{0,5}|imx[0-9]{3}[a-z0-9]{0,4}|"
+    rb"lyt[0-9]{3}[a-z0-9]{0,4}|s5k[a-z0-9]{2,6}|sc[0-9]{3,4}[a-z]{1,4}|"
+    rb"stx[0-9]{3,5}[a-z]?|gc[0-9]{4}[a-z0-9]?|hi[0-9]{3,4}[a-z]?)\b",
+    re.IGNORECASE,
+)
+
+HDR_STRING_RE = re.compile(
+    rb"(?:dcg|dxg|lofic|tcg|stagger|shdr|dol[23]|hdr|comb|dual.?gain|conversion|video.?night|"
+    rb"CalculateExposure|FillExposureSettings|GetSensorLibraryAPIs|maxAnalogGain|hcg|lcg)",
+    re.IGNORECASE,
+)
+
+
+def require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ValueError(msg)
+
+
+def u32(buf: bytes, off: int) -> int:
+    return struct.unpack_from("<I", buf, off)[0]
+
+
+def f64(buf: bytes, off: int) -> float:
+    return struct.unpack_from("<d", buf, off)[0]
+
+
+def cstr(buf: bytes) -> str:
+    return buf.split(b"\0", 1)[0].decode("ascii", errors="replace")
+
+
+@lru_cache(maxsize=1)
+def _crc64_table() -> tuple[int, ...]:
+    tbl = []
+    for i in range(256):
+        v = i
+        for _ in range(8):
+            v = (v >> 1) ^ (CRC64_POLY if v & 1 else 0)
+        tbl.append(v)
+    return tuple(tbl)
+
+
+def camx_crc64(body: bytes) -> int:
+    tbl = _crc64_table()
+    v = CRC64_MASK
+    for b in body + struct.pack("<I", len(body)):
+        v = (v >> 8) ^ tbl[(v ^ b) & 0xFF]
+    return v ^ CRC64_MASK
+
+
+def detect_bin_container(path: Path) -> dict[str, Any]:
+    raw = path.read_bytes()
+    info: dict[str, Any] = {
+        "file": path.name,
+        "size": len(raw),
+        "sha256": sha256(raw).hexdigest(),
+        "container": "unknown",
+        "majorVersion": None,
+        "versionTuple": None,
+        "parser": None,
+        "binaryTag": None,
+        "checksumValid": False,
+        "checksumType": None,
+    }
+    if len(raw) >= 0xA8 + 4 and raw.startswith(QTI_MAGIC):
+        declared = u32(raw, 0x1C)
+        ver = struct.unpack_from("<HHI", raw, 0x20)
+        info["majorVersion"] = ver[0]
+        info["versionTuple"] = list(ver)
+        info["parser"] = cstr(raw[0x28:0x58])
+        info["binaryTag"] = cstr(raw[0x58:0x98])
+        info["container"] = f"qti-chromatix-v{ver[0]}"
+        if declared == len(raw) - 4:
+            stored = u32(raw, declared)
+            calc = zlib.crc32(raw[:declared]) & 0xFFFFFFFF
+            info["checksumType"] = "CRC32"
+            info["checksumValid"] = stored == calc
+        elif declared == len(raw) - 8:
+            stored = struct.unpack_from("<Q", raw, declared)[0]
+            calc = camx_crc64(raw[:declared])
+            info["checksumType"] = "CRC64"
+            info["checksumValid"] = stored == calc
+    elif raw.startswith(b"\x7fELF"):
+        info["container"] = "elf"
+    return info
+
+
+# ---------------------------------------------------------------------------
+# Qualcomm Chromatix v5 Decoder (SM8750 / Parameter Parser V5.x)
+# ---------------------------------------------------------------------------
+class CamXv5Binary:
+    def __init__(self, blob: bytes, strict_crc: bool = True):
+        require(len(blob) >= 0xA8 + 4 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
+        declared = u32(blob, 0x1C)
+        require(declared == len(blob) - 4, f"v5 body size {declared} != len-4 ({len(blob)-4})")
+        ver = struct.unpack_from("<HHI", blob, 0x20)
+        require(ver[0] == 5, f"Expected v5 container, got {ver}")
+        stored = u32(blob, declared)
+        calc = zlib.crc32(blob[:declared]) & 0xFFFFFFFF
+        require(not strict_crc or stored == calc, f"v5 CRC32 mismatch: 0x{stored:08X} != 0x{calc:08X}")
+        _, dir_off, sec_cnt = struct.unpack_from("<QII", blob, 0x98)
+        require(dir_off >= 0xA8 and sec_cnt == 4 and dir_off + sec_cnt * 12 <= declared, "Invalid v5 directory")
+
+        secs: dict[int, tuple[int, int]] = {}
+        for kind, start, length in struct.iter_unpack("<III", blob[dir_off : dir_off + sec_cnt * 12]):
+            require(kind in SECTION_NAMES and start + length <= declared, f"Invalid v5 section {kind}")
+            secs[kind] = (start, length)
+
+        self.data_start, self.data_size = secs[1]
+        self.data = blob[self.data_start : self.data_start + self.data_size]
+
+        mod_s, mod_l = secs[0]
+        require(mod_l % 60 == 0, f"Invalid v5 module table size {mod_l}")
+        self.modules: dict[str, dict[str, Any]] = {}
+        for eid, name_b, ver_w, kind_w, mode_idx, off, sz, gid in struct.iter_unpack(
+            "<I32s6I", blob[mod_s : mod_s + mod_l]
+        ):
+            name = cstr(name_b)
+            self.modules[name] = {
+                "eid": eid, "name": name, "offset": off, "size": sz,
+                "fileOffset": self.data_start + off, "gid": gid,
+            }
+
+        sym_s, sym_l = secs[3]
+        require(sym_l % 16 == 0, f"Invalid v5 symbol table size {sym_l}")
+        self.symbols: dict[int, tuple[int, int, int]] = {}
+        for sid, off, sz, canon in struct.iter_unpack("<4I", blob[sym_s : sym_s + sym_l]):
+            require(off + sz <= self.data_size, f"v5 symbol {sid} out of bounds")
+            self.symbols[sid] = (off, sz, canon)
+
+        self.header = {
+            "container": "qti-chromatix-v5",
+            "version": ".".join(map(str, ver)),
+            "parser": cstr(blob[0x28:0x58]),
+            "binaryTag": cstr(blob[0x58:0x98]),
+            "fileSize": len(blob),
+            "symbolCount": len(self.symbols),
+            "checksum": {"algorithm": "CRC32", "valid": stored == calc, "stored": f"0x{stored:08X}"},
+            "sha256": sha256(blob).hexdigest(),
+        }
+
+    def sym(self, sid: int) -> tuple[bytes, int]:
+        require(sid in self.symbols, f"v5 symbol {sid} not found")
+        off, sz, _ = self.symbols[sid]
+        return self.data[off : off + sz], self.data_start + off
+
+    def counted(self, buf: bytes, ref_off: int, stride: int) -> list[tuple[int, bytes]]:
+        cnt, sid = struct.unpack_from("<II", buf, ref_off)
+        if cnt == 0:
+            return []
+        payload, foff = self.sym(sid)
+        require(len(payload) == cnt * stride, f"v5 sym {sid} len {len(payload)} != {cnt}*{stride}")
+        return [(foff + i, payload[i : i + stride]) for i in range(0, len(payload), stride)]
+
+    def reg_table(self, buf: bytes, ref_off: int) -> list[dict[str, Any]]:
+        writes = []
+        for seq, (foff, rec) in enumerate(self.counted(buf, ref_off, 56)):
+            (_, _, _, _, _, _, addr, val_cnt, val_sid, addr_t, data_t, delay, op, _) = struct.unpack("<14I", rec)
+            vals = []
+            if val_cnt and val_sid in self.symbols:
+                vb, _ = self.sym(val_sid)
+                if len(vb) == 4 * val_cnt:
+                    vals = [v for (v,) in struct.iter_unpack("<I", vb)]
+            writes.append({
+                "seq": seq,
+                "addr": f"0x{addr:04X}",
+                "addrInt": addr,
+                "values": vals,
+                "valHex": ",".join(f"0x{v:02X}" if v <= 0xFF else f"0x{v:04X}" for v in vals),
+                "addrType": addr_t,
+                "dataType": data_t,
+                "delayMs": delay,
+                "op": op,
+            })
+        return writes
+
+
+def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
+    require("sensorDriverData" in b.modules, "Missing sensorDriverData in v5")
+    m = b.modules["sensorDriverData"]
+    sdd = b.data[m["offset"] : m["offset"] + m["size"]]
+    require(len(sdd) >= 0x200, f"Unexpected v5 sensorDriverData size {len(sdd)}")
+
+    nlen, nsid = struct.unpack_from("<II", sdd, 0x0C)
+    sname = cstr(b.sym(nsid)[0][:nlen]) if nlen and nsid in b.symbols else b.header["binaryTag"]
+    slave_addr, addr_t, data_t, id_reg, chip_id, id_mask = struct.unpack_from("<6I", sdd, 0x40)
+
+    # Power-up MCLK
+    mclk_hz = None
+    try:
+        for _, blk in b.counted(sdd, 0x6C, 12):
+            kind, val, _ = struct.unpack_from("<III", blk, 0)
+            if kind == 0 and val > 1_000_000:
+                mclk_hz = val
+                break
+    except Exception:
+        pass
+
+    fll_addr = u32(sdd, 0x94)
+    llp_addr = u32(sdd, 0xB0)
+    cit_addr = u32(sdd, 0xB4)
+    gain_addr = u32(sdd, 0xC8)
+    max_ag, max_dg = struct.unpack_from("<dd", sdd, 0x14C)
+    v_off = u32(sdd, 0x164)
+    max_lc = u32(sdd, 0x170)
+    min_lc = None
+    mlc_cnt, mlc_sid = struct.unpack_from("<II", sdd, 0x174)
+    if mlc_cnt and mlc_sid in b.symbols:
+        mb, _ = b.sym(mlc_sid)
+        if len(mb) >= 4:
+            min_lc = u32(mb, 0)
+
+    active_w, active_h = (0, 0)
+    if len(sdd) >= 0x270:
+        aw, ah = struct.unpack_from("<II", sdd, 0x268)
+        if 640 <= aw <= 32768 and 480 <= ah <= 32768:
+            active_w, active_h = aw, ah
+
+    res_cnt, res_sid = struct.unpack_from("<II", sdd, 0x144)
+    require(res_cnt >= 1 and res_sid in b.symbols, "Invalid v5 resolutionInfo pointer")
+    res_info, _ = b.sym(res_sid)
+    m_cnt, m_sid = struct.unpack_from("<II", res_info, 0x08)
+    m_blob, m_foff = b.sym(m_sid)
+    require(m_cnt > 0 and len(m_blob) % m_cnt == 0, f"Invalid v5 modes table {len(m_blob)}/{m_cnt}")
+    m_stride = len(m_blob) // m_cnt
+
+    modes = []
+    for idx in range(m_cnt):
+        mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
+        streams = []
+        for s_off, st in b.counted(mb, 0x1C, 84):
+            u = struct.unpack_from("<12I", st, 0)
+            vc_cnt, vc_sid, dt, x0, y0, w, h, bits, st_type = u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7], u[8]
+            vc_list = []
+            if vc_cnt and vc_cnt <= 8 and vc_sid in b.symbols:
+                vb, _ = b.sym(vc_sid)
+                if len(vb) == 4 * vc_cnt:
+                    vc_list = list(struct.unpack(f"<{vc_cnt}I", vb))
+            streams.append({
+                "vc": "/".join(str(v) for v in vc_list) if vc_list else "0",
+                "dataFormatHex": f"0x{dt:02X}",
+                "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                "xStart": x0, "yStart": y0, "width": w, "height": h,
+                "bitWidth": bits,
+                "streamType": st_type,
+                "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+            })
+
+        llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, 0x2C)
+        fps = f64(mb, 0x48)
+        lanes = u32(mb, 0x60)
+        settle, cphy_flag = struct.unpack_from("<II", mb, 0x7C)
+        regs = b.reg_table(mb, 0x8C)
+
+        caps = []
+        cc, csid = struct.unpack_from("<II", mb, 0x114)
+        if cc and csid in b.symbols:
+            cb, _ = b.sym(csid)
+            if len(cb) == 4 * cc:
+                caps = list(struct.unpack(f"<{cc}I", cb))
+
+        mode_min_gain = None
+        mode_max_gain = None
+        gmin_c, gmin_sid = struct.unpack_from("<II", mb, 0x11C)
+        if gmin_c == 1 and gmin_sid in b.symbols:
+            gb, _ = b.sym(gmin_sid)
+            if len(gb) == 8:
+                val = f64(gb, 0)
+                if 0.0 < val <= 1024.0:
+                    mode_min_gain = val
+        gmax_c, gmax_sid = struct.unpack_from("<II", mb, 0x12C)
+        if gmax_c == 1 and gmax_sid in b.symbols:
+            gb, _ = b.sym(gmax_sid)
+            if len(gb) == 8:
+                val = f64(gb, 0)
+                if 0.0 < val <= 4096.0:
+                    mode_max_gain = val
+
+        primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
+        modes.append(_build_mode_record(
+            res_index=idx,
+            primary=primary,
+            streams=streams,
+            fps=fps,
+            llp=llp,
+            fll=fll,
+            op_clk=op_clk,
+            lanes=lanes,
+            is_cphy=bool(cphy_flag),
+            settle=settle,
+            hbin=hbin,
+            vbin=vbin,
+            caps=caps,
+            mode_min_gain=mode_min_gain,
+            mode_max_gain=mode_max_gain,
+            global_max_ag=max_ag,
+            regs=regs,
+        ))
+
+    return {
+        "header": b.header,
+        "slaveInfo": {
+            "sensorName": sname,
+            "sensorId": f"0x{chip_id:04X}",
+            "sensorIdReg": f"0x{id_reg:04X}",
+            "sensorIdMask": f"0x{id_mask:04X}",
+            "slaveAddr8Bit": f"0x{slave_addr:02X}",
+            "slaveAddr7Bit": f"0x{slave_addr >> 1:02X}",
+            "mclkHz": mclk_hz,
+            "activeArray": [active_w, active_h] if active_w else None,
+        },
+        "exposureControlInfo": {
+            "frameLengthLinesAddr": f"0x{fll_addr:04X}",
+            "lineLengthPixelsAddr": f"0x{llp_addr:04X}",
+            "coarseIntegrationTimeAddr": f"0x{cit_addr:04X}",
+            "globalAnalogGainAddr": f"0x{gain_addr:04X}",
+            "maxAnalogGain": round(max_ag, 4),
+            "maxDigitalGain": round(max_dg, 4),
+            "verticalOffset": v_off,
+            "maxLineCount": max_lc,
+            "minLineCount": min_lc,
+        },
+        "modes": modes,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Qualcomm Chromatix v6 Decoder (SM8850 / Parameter Parser V6.x)
+# ---------------------------------------------------------------------------
+class CamXv6Binary:
+    def __init__(self, blob: bytes, strict_crc: bool = True):
+        require(len(blob) >= 0xA8 + 8 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
+        declared = u32(blob, 0x1C)
+        require(declared == len(blob) - 8, f"v6 body size {declared} != len-8 ({len(blob)-8})")
+        ver = struct.unpack_from("<HHI", blob, 0x20)
+        require(ver[0] == 6, f"Expected v6 container, got {ver}")
+        stored = struct.unpack_from("<Q", blob, declared)[0]
+        calc = camx_crc64(blob[:declared])
+        require(not strict_crc or stored == calc, f"v6 CRC64 mismatch: 0x{stored:016X} != 0x{calc:016X}")
+        _, dir_off, sec_cnt = struct.unpack_from("<QII", blob, 0x98)
+        require(dir_off >= 0xA8 and sec_cnt == 4 and dir_off + sec_cnt * 12 <= declared, "Invalid v6 directory")
+
+        secs: dict[int, tuple[int, int]] = {}
+        for kind, start, length in struct.iter_unpack("<III", blob[dir_off : dir_off + sec_cnt * 12]):
+            secs[kind] = (start, length)
+        self.data_start, self.data_size = secs[1]
+        self.data = blob[self.data_start : self.data_start + self.data_size]
+
+        sym_s, sym_l = secs[3]
+        self.symbols = list(struct.iter_unpack("<III", blob[sym_s : sym_s + sym_l]))
+        mod_s, mod_l = secs[0]
+        self.modules: dict[int, list[dict[str, Any]]] = {}
+        for name_hash, ver_w, type_w, mode_idx, off, sz, gid in struct.iter_unpack("<Q6I", blob[mod_s : mod_s + mod_l]):
+            self.modules.setdefault(name_hash, []).append({
+                "offset": off, "size": sz, "fileOffset": self.data_start + off, "gid": gid,
+            })
+        self.header = {
+            "container": "qti-chromatix-v6",
+            "version": ".".join(map(str, ver)),
+            "parser": cstr(blob[0x28:0x58]),
+            "binaryTag": cstr(blob[0x58:0x98]),
+            "fileSize": len(blob),
+            "symbolCount": len(self.symbols),
+            "checksum": {"algorithm": "CRC64", "valid": stored == calc, "stored": f"0x{stored:016X}"},
+            "sha256": sha256(blob).hexdigest(),
+        }
+
+    def sym(self, idx: int) -> tuple[bytes, int]:
+        off, sz, _ = self.symbols[idx]
+        return self.data[off : off + sz], self.data_start + off
+
+    def counted(self, buf: bytes, ref_off: int, stride: int) -> list[tuple[int, bytes]]:
+        cnt, idx = struct.unpack_from("<II", buf, ref_off)
+        if cnt == 0:
+            return []
+        payload, foff = self.sym(idx)
+        require(len(payload) == cnt * stride, f"v6 sym {idx} len {len(payload)} != {cnt}*{stride}")
+        return [(foff + i, payload[i : i + stride]) for i in range(0, len(payload), stride)]
+
+    def reg_table(self, buf: bytes, ref_off: int) -> list[dict[str, Any]]:
+        writes = []
+        for seq, (_, rec) in enumerate(self.counted(buf, ref_off, 60)):
+            (length, _, _, _, _, _, _, addr, val_cnt, val_ref, addr_t, data_t, delay, op, _) = struct.unpack("<15I", rec)
+            vals = []
+            if val_cnt and val_ref < len(self.symbols):
+                vb, _ = self.sym(val_ref)
+                if len(vb) == 4 * val_cnt:
+                    vals = [v for (v,) in struct.iter_unpack("<I", vb)]
+            writes.append({
+                "seq": seq,
+                "addr": f"0x{addr:04X}",
+                "addrInt": addr,
+                "values": vals,
+                "valHex": ",".join(f"0x{v:02X}" if v <= 0xFF else f"0x{v:04X}" for v in vals),
+                "addrType": addr_t,
+                "dataType": data_t,
+                "delayMs": delay,
+                "op": op,
+            })
+        return writes
+
+
+def decode_v6_sensor(b: CamXv6Binary) -> dict[str, Any]:
+    require(V6_SENSOR_DRIVER_HASH in b.modules, "Missing SensorDriverData hash in v6")
+    entry = b.modules[V6_SENSOR_DRIVER_HASH][0]
+    obj = b.data[entry["offset"] : entry["offset"] + entry["size"]]
+    require(entry["size"] in (788, 892), f"Unsupported v6 SensorDriverData size {entry['size']}")
+    extended = entry["size"] == 892
+    if extended:
+        addr_off, power_ref, res_ref, min_lc_ref = 0x4C, 0x94, 0x17C, 0x1B0
+        fll_off, cit_off, gain_off, gains_off, mode_stride = 0xC8, 0xE8, 0xFC, 0x184, 484
+    else:
+        addr_off, power_ref, res_ref, min_lc_ref = 0x40, 0x84, 0x170, 0x1A4
+        fll_off, cit_off, gain_off, gains_off, mode_stride = 0xA4, 0xDC, 0xF0, 0x178, 460
+
+    nlen, nref = struct.unpack_from("<II", obj, 0x18)
+    sname = cstr(b.sym(nref)[0][:nlen]) if nlen else b.header["binaryTag"]
+    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", obj, addr_off)
+    mclk = None
+    try:
+        for _, blk in b.counted(obj, power_ref, 16):
+            kind, val, _ = struct.unpack_from("<III", blk, 4)
+            if kind == 0:
+                mclk = val
+                break
+    except Exception:
+        pass
+
+    max_ag = f64(obj, gains_off)
+    max_dg = f64(obj, gains_off + 8)
+    v_off = u32(obj, gains_off + 0x18)
+    max_lc = u32(obj, gains_off + 0x24)
+    mlc_idx = u32(obj, min_lc_ref)
+    min_lc = u32(b.sym(mlc_idx)[0], 0) if mlc_idx < len(b.symbols) and len(b.sym(mlc_idx)[0]) >= 4 else None
+
+    res_info, _ = b.sym(u32(obj, res_ref))
+    modes = []
+    for i, (_, mode) in enumerate(b.counted(res_info, 0x0C, mode_stride)):
+        if extended:
+            stream_ref, timing_off, fps_off, lane_off, settle_off, reg_ref, idx = 0x24, 0x34, 0x50, 0x68, 0x84, 0x98, i
+        else:
+            stream_ref, timing_off, fps_off, lane_off, settle_off, reg_ref, idx = 0x28, 0x40, 0x5C, 0x6C, 0x88, 0x9C, u32(mode, 0x1C)
+        streams = []
+        for _, st in b.counted(mode, stream_ref, 89):
+            dt, _, x0, y0, w, h, bits, st_type = struct.unpack_from("<B7I", st, 0x0C)
+            streams.append({
+                "dataFormatHex": f"0x{dt:02X}",
+                "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                "xStart": x0, "yStart": y0, "width": w, "height": h,
+                "bitWidth": bits, "streamType": st_type,
+                "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+            })
+        llp, fll, _, _, op_clk, hbin, vbin = struct.unpack_from("<7I", mode, timing_off)
+        fps = f64(mode, fps_off)
+        lanes = u32(mode, lane_off)
+        settle, cphy_flag = struct.unpack_from("<II", mode, settle_off)
+        regs = b.reg_table(mode, reg_ref)
+        primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
+        modes.append(_build_mode_record(
+            res_index=idx, primary=primary, streams=streams, fps=fps, llp=llp, fll=fll,
+            op_clk=op_clk, lanes=lanes, is_cphy=bool(cphy_flag), settle=settle,
+            hbin=hbin, vbin=vbin, caps=[], mode_min_gain=None, mode_max_gain=None,
+            global_max_ag=max_ag, regs=regs,
+        ))
+
+    return {
+        "header": b.header,
+        "slaveInfo": {
+            "sensorName": sname,
+            "sensorId": f"0x{chip_id:04X}",
+            "sensorIdReg": f"0x{id_reg:04X}",
+            "sensorIdMask": f"0x{id_mask:04X}",
+            "slaveAddr8Bit": f"0x{slave_addr:02X}",
+            "slaveAddr7Bit": f"0x{slave_addr >> 1:02X}",
+            "mclkHz": mclk,
+        },
+        "exposureControlInfo": {
+            "frameLengthLinesAddr": f"0x{u32(obj, fll_off):04X}",
+            "coarseIntegrationTimeAddr": f"0x{u32(obj, cit_off):04X}",
+            "globalAnalogGainAddr": f"0x{u32(obj, gain_off):04X}",
+            "maxAnalogGain": round(max_ag, 4),
+            "maxDigitalGain": round(max_dg, 4),
+            "verticalOffset": v_off,
+            "maxLineCount": max_lc,
+            "minLineCount": min_lc,
+        },
+        "modes": modes,
+    }
+
+
+def _build_mode_record(
+    *,
+    res_index: int,
+    primary: dict[str, Any] | None,
+    streams: list[dict[str, Any]],
+    fps: float,
+    llp: int,
+    fll: int,
+    op_clk: int,
+    lanes: int,
+    is_cphy: bool,
+    settle: int,
+    hbin: int,
+    vbin: int,
+    caps: list[int],
+    mode_min_gain: float | None,
+    mode_max_gain: float | None,
+    global_max_ag: float,
+    regs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    w = primary["width"] if primary else 0
+    h = primary["height"] if primary else 0
+    bits = primary["bitWidth"] if primary else 10
+    dt_hex = primary["dataFormatHex"] if primary else "0x00"
+    img_streams = [s for s in streams if s["streamType"] in (1, 4, 5, 6, 7)]
+    has_pdaf = any(s["streamType"] in (2, 8, 9) for s in streams)
+
+    watch_hits = {}
+    for r in regs:
+        if r["addrInt"] in WATCHLIST_REGS:
+            watch_hits[r["addr"]] = r["valHex"]
+
+    # Conservative preliminary HDR hint (NEVER overclaims On-Chip DCG!)
+    cap_set = set(caps)
+    if bits >= 14 and len(img_streams) == 1 and (31 in cap_set or 19 in cap_set or watch_hits.get("0x5002") in ("0x41", "0x71", "0x75")):
+        auto_hint = "ON_CHIP_DCG14"
+        hint_reason = "1x RAW14/16 stream + DCGCombine/DCG cap or static combine reg; verify shared CIT in .so"
+    elif len(img_streams) >= 2 and bits <= 12 and 19 in cap_set:
+        auto_hint = "SPLIT_DXG_2X10B" if bits == 10 else "SPLIT_DXG_2X12B"
+        hint_reason = "Multi-stream RAW10/12 with Type 19 DCG cap (on-chip combine OFF; do NOT label On-Chip DCG14)"
+    elif len(img_streams) >= 2:
+        auto_hint = "STAGGER2_DOL2" if len(img_streams) == 2 else "STAGGER3_DOL3"
+        hint_reason = f"Multi-stream ({len(img_streams)}x RAW{bits}) without Type 19 DCG cap (SHDR / Stagger / DOL)"
+    elif 10 in cap_set:
+        auto_hint = "ISZ_CROP"
+        hint_reason = "In-Sensor Zoom capability declared"
+    elif fps >= 59.5 and w <= 4200 and len(img_streams) == 1:
+        auto_hint = "HFR_VIDEO"
+        hint_reason = "High frame-rate single stream"
+    elif 4 in cap_set and w >= 6000:
+        auto_hint = "QUAD_REMOSAIC"
+        hint_reason = "Full-res QuadCFA/Remosaic single stream"
+    else:
+        auto_hint = "SINGLE_STREAM"
+        hint_reason = "Standard single-stream readout"
+
+    line_rate = round(fll * fps, 2)
+    line_period_us = round(1_000_000.0 / line_rate, 3) if line_rate > 0 else 0.0
+    readout_ms = round((h / line_rate) * 1000.0, 3) if line_rate > 0 and h > 0 else 0.0
+    vt_clk = round(llp * fll * fps, 2)
+    eff_min_ag = mode_min_gain if mode_min_gain is not None else 1.0
+    eff_max_ag = mode_max_gain if mode_max_gain is not None else round(global_max_ag, 4)
+
+    g = math.gcd(w, h) if (w > 0 and h > 0) else 1
+    rw, rh = (w // g, h // g) if g else (0, 0)
+    aspect_str = f"{rw}:{rh}" if (rw <= 32 and rh <= 32) else f"{w / h:.2f}:1" if h else "—"
+
+    def _fmt_stream_list(st_list: list[dict[str, Any]]) -> str:
+        if not st_list:
+            return "—"
+        return " ; ".join(
+            f"VC{s.get('vc', '0')} {s['dataFormatHex']} {s['bitWidth']}b {s['width']}×{s['height']}"
+            for s in st_list
+        )
+
+    primary_list = [s for s in streams if s["streamType"] in (1, 4)]
+    short_list = [s for s in streams if s["streamType"] in (5, 6, 7)]
+    pdaf_list = [s for s in streams if s["streamType"] in (2, 8, 9)]
+    meta_list = [s for s in streams if s["streamType"] == 3]
+
+    return {
+        "modeId": f"M{res_index:02d}",
+        "resIndex": res_index,
+        "width": w,
+        "height": h,
+        "aspectRatio": aspect_str,
+        "bitWidth": bits,
+        "dataFormatHex": dt_hex,
+        "imageStreamCount": len(img_streams),
+        "hasPdafStream": has_pdaf,
+        "primaryStreamStr": _fmt_stream_list(primary_list),
+        "shortStreamStr": _fmt_stream_list(short_list),
+        "pdafStreamStr": _fmt_stream_list(pdaf_list),
+        "metaStreamStr": _fmt_stream_list(meta_list),
+        "streams": streams,
+        "fps": round(fps, 3),
+        "llp": llp,
+        "fll": fll,
+        "lineRateHz": line_rate,
+        "linePeriodUs": line_period_us,
+        "readoutTimeMs": readout_ms,
+        "vtClkHz": vt_clk,
+        "opClkHz": op_clk,
+        "opClkMHz": round(op_clk / 1e6, 3),
+        "lanes": lanes,
+        "phyType": "C-PHY" if is_cphy else "D-PHY",
+        "settleTimeNs": settle,
+        "binning": f"{hbin}x{vbin}",
+        "capabilitiesRaw": caps,
+        "capabilitiesNamed": [CAMX_CAP_NAMES.get(c, f"Cap_{c}") for c in caps],
+        "analogGainMin": eff_min_ag,
+        "analogGainMax": eff_max_ag,
+        "regCount": len(regs),
+        "watchlistRegs": watch_hits,
+        "sampleRegsHead": [{"addr": r["addr"], "val": r["valHex"]} for r in regs[:24]],
+        "autoHint": auto_hint,
+        "autoHintReason": hint_reason,
+        # Fields for AI / Reviewer to finalize using Card 4 (Domain Dictionary):
+        "hdrCategory": auto_hint,
+        "reviewStatus": "NEEDS_AI_REVIEW",
+        "referenceIso1x": None,
+        "referenceIsoRange": None,
+        "evidenceNote": hint_reason,
+        "_allRegs": regs,  # stripped before final clean JSON output unless --keep-all-regs
+    }
+
+
+def _compute_cross_mode_diffs(modes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Compare special HDR/DCG/RAW14 modes against same-geometry single-stream baseline modes."""
+    diffs = []
+    for m in modes:
+        if m["autoHint"] in ("SINGLE_STREAM", "QUAD_REMOSAIC", "HFR_VIDEO"):
+            continue
+        # Find best baseline with same width/height (prefer SINGLE_STREAM)
+        cands = [
+            b for b in modes
+            if b["resIndex"] != m["resIndex"]
+            and b["width"] == m["width"]
+            and b["height"] == m["height"]
+        ]
+        if not cands:
+            continue
+        cands.sort(key=lambda b: (0 if b["autoHint"] == "SINGLE_STREAM" else 1, abs(b["fps"] - m["fps"])))
+        base = cands[0]
+        base_map = {r["addr"]: r["valHex"] for r in base.get("_allRegs", [])}
+        tgt_map = {r["addr"]: r["valHex"] for r in m.get("_allRegs", [])}
+        changed = []
+        for addr in sorted(set(base_map) | set(tgt_map)):
+            bv, tv = base_map.get(addr, "—"), tgt_map.get(addr, "—")
+            if bv != tv:
+                changed.append({"addr": addr, "base": bv, "target": tv})
+        diffs.append({
+            "targetMode": m["modeId"],
+            "baselineMode": base["modeId"],
+            "geometry": f"{m['width']}x{m['height']}",
+            "changedRegCount": len(changed),
+            "opClkDeltaMHz": f"{base['opClkMHz']} -> {m['opClkMHz']}",
+            "watchlistChanges": [c for c in changed if int(c["addr"], 16) in WATCHLIST_REGS][:30],
+            "sampleChanges": changed[:25],
+        })
+    return diffs
+
+
+# ---------------------------------------------------------------------------
+# ELF64 lightweight symbol & string inspector (zero external tools!)
+# ---------------------------------------------------------------------------
+def inspect_elf64_quick(path: Path) -> dict[str, Any]:
+    raw = path.read_bytes()
+    out: dict[str, Any] = {
+        "file": path.name,
+        "size": len(raw),
+        "isElf64": False,
+        "exportedCameraSymbols": [],
+        "sensorParts": [],
+        "hdrStrings": [],
+    }
+    if len(raw) < 64 or not raw.startswith(b"\x7fELF") or raw[4] != 2 or raw[5] != 1:
+        return out
+    out["isElf64"] = True
+
+    e_shoff = struct.unpack_from("<Q", raw, 0x28)[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", raw, 0x3A)
+    sections = []
+    if e_shoff and e_shnum and e_shoff + e_shnum * e_shentsize <= len(raw):
+        for i in range(e_shnum):
+            off = e_shoff + i * e_shentsize
+            sh_name, sh_type, _, _, sh_offset, sh_size, sh_link, _, _, sh_entsize = struct.unpack_from("<IIQQQQIIQQ", raw, off)
+            sections.append((sh_name, sh_type, sh_offset, sh_size, sh_link, sh_entsize))
+
+    # Extract dynsym/symtab camera-related symbols
+    sym_hits = []
+    for _, sh_type, sh_off, sh_sz, sh_link, sh_entsz in sections:
+        if sh_type in (2, 11) and sh_entsz == 24 and sh_link < len(sections):
+            _, _, str_off, str_sz, _, _ = sections[sh_link]
+            strtab = raw[str_off : str_off + str_sz]
+            for pos in range(sh_off, sh_off + sh_sz, 24):
+                st_name, st_info, _, st_shndx, st_val, st_size = struct.unpack_from("<IBBHQQ", raw, pos)
+                if st_name < len(strtab) and st_shndx != 0:
+                    name = strtab[st_name:].split(b"\0", 1)[0].decode("ascii", errors="ignore")
+                    if any(k in name for k in ("GetSensorLibraryAPIs", "CalculateExposure", "FillExposure", "SensorDriver", "Exposure", "Gain", "DCG", "DXG", "LOFIC", "HDR")):
+                        sym_hits.append({"name": name, "vaddr": f"0x{st_val:X}", "size": st_size})
+    out["exportedCameraSymbols"] = sym_hits[:40]
+
+    parts = sorted({m.group(0).decode("ascii", errors="ignore").upper() for m in SENSOR_PART_RE.finditer(raw)})
+    out["sensorParts"] = parts[:30]
+
+    # Printable strings mentioning HDR/DCG/Stagger/LOFIC
+    ascii_strs = re.findall(rb"[\x20-\x7e]{6,140}", raw)
+    hdr_hits = []
+    seen = set()
+    for s in ascii_strs:
+        if HDR_STRING_RE.search(s):
+            txt = s.decode("ascii", errors="ignore")
+            if txt not in seen:
+                seen.add(txt)
+                hdr_hits.append(txt)
+                if len(hdr_hits) >= 40:
+                    break
+    out["hdrStrings"] = hdr_hits
+
+    # Optional Capstone ARM64 GetSensorLibraryAPIs callback & I2C register immediate extraction
+    arm64_info: dict[str, Any] = {"available": False, "callbacks": {}, "dynamicRegImmediates": []}
+    try:
+        from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM  # type: ignore
+
+        arm64_info["available"] = True
+        shstr_off, shstr_sz = sections[e_shstrndx][2], sections[e_shstrndx][3]
+        shstr = raw[shstr_off : shstr_off + shstr_sz]
+        text_sec = None
+        for idx_s in range(e_shnum):
+            off = e_shoff + idx_s * e_shentsize
+            sh_name, sh_type, _, sh_addr, sh_off, sh_sz, _, _, _, _ = struct.unpack_from("<IIQQQQIIQQ", raw, off)
+            sname = shstr[sh_name:].split(b"\0", 1)[0].decode("ascii", errors="ignore")
+            if sname == ".text":
+                text_sec = (sh_addr, sh_off, sh_sz)
+                break
+        api_sym = next((s for s in sym_hits if s["name"] == "GetSensorLibraryAPIs"), None)
+        if text_sec and api_sym:
+            t_va, t_off, t_sz = text_sec
+            api_va = int(api_sym["vaddr"], 16)
+            md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
+            # Decode GetSensorLibraryAPIs to map struct offsets [x0, #off] -> callback VA
+            reg_vals: dict[str, int] = {}
+            api_foff = t_off + (api_va - t_va)
+            for insn in md.disasm(raw[api_foff : api_foff + 256], api_va):
+                mnem, ops = insn.mnemonic, insn.op_str
+                if mnem == "ret":
+                    break
+                if mnem == "adr":
+                    parts = [x.strip() for x in ops.split(",")]
+                    if len(parts) == 2 and parts[1].startswith("#"):
+                        reg_vals[parts[0]] = int(parts[1][1:], 0)
+                elif mnem == "adrp":
+                    parts = [x.strip() for x in ops.split(",")]
+                    if len(parts) == 2 and parts[1].startswith("#"):
+                        reg_vals[parts[0]] = int(parts[1][1:], 0)
+                elif mnem == "add":
+                    parts = [x.strip() for x in ops.split(",")]
+                    if len(parts) == 3 and parts[1] in reg_vals and parts[2].startswith("#"):
+                        reg_vals[parts[0]] = reg_vals[parts[1]] + int(parts[2][1:], 0)
+                elif mnem == "str":
+                    m_st = re.match(r"(x\d+),\s*\[x0(?:,\s*#(0x[0-9a-fA-F]+|\d+))?\]", ops)
+                    if m_st and m_st.group(1) in reg_vals:
+                        soff = int(m_st.group(2), 0) if m_st.group(2) else 0
+                        arm64_info["callbacks"][f"+0x{soff:02X}"] = f"0x{reg_vals[m_st.group(1)]:X}"
+                elif mnem == "stp":
+                    m_stp = re.match(r"(x\d+),\s*(x\d+),\s*\[x0(?:,\s*#(0x[0-9a-fA-F]+|\d+))?\]", ops)
+                    if m_stp:
+                        soff = int(m_stp.group(3), 0) if m_stp.group(3) else 0
+                        if m_stp.group(1) in reg_vals:
+                            arm64_info["callbacks"][f"+0x{soff:02X}"] = f"0x{reg_vals[m_stp.group(1)]:X}"
+                        if m_stp.group(2) in reg_vals:
+                            arm64_info["callbacks"][f"+0x{soff+8:02X}"] = f"0x{reg_vals[m_stp.group(2)]:X}"
+
+            # Scan .text for mov/movz immediates matching watchlist 16-bit sensor registers (e.g. 0x5006, 0x501A, 0x3508)
+            imm_hits = set()
+            for insn in md.disasm(raw[t_off : t_off + min(t_sz, 262144)], t_va):
+                if insn.mnemonic in ("mov", "movz"):
+                    m_imm = re.search(r"#(0x[0-9a-fA-F]+)", insn.op_str)
+                    if m_imm:
+                        val = int(m_imm.group(1), 16)
+                        if val in WATCHLIST_REGS:
+                            imm_hits.add(f"0x{val:04X}")
+            arm64_info["dynamicRegImmediates"] = sorted(imm_hits)
+    except Exception:
+        pass
+    out["arm64"] = arm64_info
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 1: scan
+# ---------------------------------------------------------------------------
+def cmd_scan(args: argparse.Namespace) -> int:
+    root = Path(args.dir).resolve()
+    if not root.is_dir():
+        print(f"ERROR: directory not found: {root}", file=sys.stderr)
+        return 2
+
+    bins, sensor_sos, hal_sos, configs = [], [], [], []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file():
+            continue
+        low = p.name.lower()
+        if low.endswith(".bin") and ("sensormodule" in low or "sensor" in low or p.stat().st_size > 1024):
+            info = detect_bin_container(p)
+            info["relPath"] = p.relative_to(root).as_posix()
+            bins.append(info)
+        elif low.endswith(".so"):
+            if "com.qti.sensor." in low or "sensor" in low:
+                sensor_sos.append(p.relative_to(root).as_posix())
+            elif any(k in low for k in ("camera.qcom", "camx", "mtkcam", "halsensor", "hwcam", "kirin")):
+                hal_sos.append(p.relative_to(root).as_posix())
+        elif low.endswith((".json", ".xml")) and any(k in low for k in ("aisp", "camera", "sensor", "dfx", "mode")):
+            configs.append(p.relative_to(root).as_posix())
+
+    supported_versions = {"qti-chromatix-v6"}
+    if not args.disable_v5:
+        supported_versions.add("qti-chromatix-v5")
+
+    sensor_bins = [b for b in bins if "sensormodule" in b["file"].lower() or b["container"].startswith("qti-chromatix-")]
+    unsupported = [b for b in sensor_bins if b["container"] not in supported_versions]
+
+    if sensor_bins and not unsupported:
+        route = "CARD_2_STANDARD_PIPELINE"
+        reason = f"All {len(sensor_bins)} sensor module bin(s) match built-in decoder ({sorted({b['container'] for b in sensor_bins})})."
+    elif sensor_bins and unsupported:
+        route = "CARD_3_NO_DECODER_PLAYBOOK"
+        reason = f"Found {len(unsupported)} sensor bin(s) without built-in decoder ({sorted({b['container'] for b in unsupported})}). Follow Card 3 (probe -> diff -> sanity -> 3-round breaker)."
+    else:
+        route = "CARD_3_NO_DECODER_PLAYBOOK"
+        reason = "No standard QTI Chromatix sensor bins detected (possibly MediaTek/Kirin/other HAL). Follow Card 3."
+
+    report = {
+        "scanRoot": root.name,
+        "route": route,
+        "reason": reason,
+        "counts": {
+            "sensorBins": len(sensor_bins),
+            "unsupportedBins": len(unsupported),
+            "sensorLibs": len(sensor_sos),
+            "halLibs": len(hal_sos),
+            "configs": len(configs),
+        },
+        "sensorBins": sensor_bins,
+        "sensorLibs": sensor_sos,
+        "halLibs": hal_sos,
+        "configs": configs,
+    }
+
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    print(f"=== OCS_ATLAS SCAN VERDICT ===")
+    print(f"ROUTE       : {route}")
+    print(f"REASON      : {reason}")
+    print(f"SENSOR_BINS : {len(sensor_bins)} (unsupported={len(unsupported)})")
+    print(f"SENSOR_LIBS : {len(sensor_sos)} | HAL_LIBS: {len(hal_sos)} | CONFIGS: {len(configs)}")
+    for b in sensor_bins:
+        tag = "SUPPORTED" if b["container"] in supported_versions else "NO_DECODER"
+        print(f"  [{tag:10s}] {b['file']}  container={b['container']}  crc={b['checksumType']}:{'OK' if b['checksumValid'] else 'FAIL'}  size={b['size']}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Generic Data-Driven Chromatix Decoder (for Card 3 --layout <layout.json>)
+# ---------------------------------------------------------------------------
+def decode_generic_chromatix(blob: bytes, layout: dict[str, Any], strict_crc: bool = True) -> dict[str, Any]:
+    """Decode any QTI Chromatix container purely from a compact 20-line layout.json."""
+    require(len(blob) >= 0xA8 + 4 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
+    crc_bytes = int(layout["crcBytes"])
+    require(crc_bytes in (4, 8), f"crcBytes must be 4 or 8 (got {crc_bytes})")
+    declared = u32(blob, 0x1C)
+    require(declared == len(blob) - crc_bytes, f"body size {declared} != len-{crc_bytes} ({len(blob)-crc_bytes})")
+    ver = struct.unpack_from("<HHI", blob, 0x20)
+    if crc_bytes == 4:
+        stored = u32(blob, declared)
+        calc = zlib.crc32(blob[:declared]) & 0xFFFFFFFF
+        algo = "CRC32"
+    else:
+        stored = struct.unpack_from("<Q", blob, declared)[0]
+        calc = camx_crc64(blob[:declared])
+        algo = "CRC64"
+    require(not strict_crc or stored == calc, f"{algo} mismatch")
+
+    _, dir_off, sec_cnt = struct.unpack_from("<QII", blob, 0x98)
+    secs = {k: (s, l) for k, s, l in struct.iter_unpack("<III", blob[dir_off : dir_off + sec_cnt * 12])}
+    data_start, data_size = secs[1]
+    data = blob[data_start : data_start + data_size]
+
+    # Symbols
+    sym_s, sym_l = secs[3]
+    sym_stride = int(layout["symStride"])
+    require(sym_stride in (12, 16) and sym_l % sym_stride == 0, f"Invalid symStride={sym_stride}")
+    syms: dict[int, tuple[int, int]] = {}
+    if sym_stride == 16:
+        for sid, off, sz, _ in struct.iter_unpack("<4I", blob[sym_s : sym_s + sym_l]):
+            syms[sid] = (off, sz)
+    else:
+        for idx, (off, sz, _) in enumerate(struct.iter_unpack("<3I", blob[sym_s : sym_s + sym_l])):
+            syms[idx] = (off, sz)
+
+    def sym(sid: int) -> bytes:
+        require(sid in syms, f"symbol {sid} not found")
+        off, sz = syms[sid]
+        return data[off : off + sz]
+
+    def counted(buf: bytes, ref_off: int, stride: int) -> list[bytes]:
+        cnt, sid = struct.unpack_from("<II", buf, ref_off)
+        if cnt == 0:
+            return []
+        pb = sym(sid)
+        require(len(pb) == cnt * stride, f"sym {sid} len {len(pb)} != {cnt}*{stride}")
+        return [pb[i : i + stride] for i in range(0, len(pb), stride)]
+
+    # Modules
+    mod_s, mod_l = secs[0]
+    mod_stride = int(layout["modStride"])
+    require(mod_stride in (32, 60) and mod_l % mod_stride == 0, f"Invalid modStride={mod_stride}")
+    sdd = None
+    if mod_stride == 60:
+        for _, nb, _, _, _, off, sz, _ in struct.iter_unpack("<I32s6I", blob[mod_s : mod_s + mod_l]):
+            if cstr(nb) == "sensorDriverData":
+                sdd = data[off : off + sz]
+                break
+    else:
+        for h, _, _, _, off, sz, _ in struct.iter_unpack("<Q6I", blob[mod_s : mod_s + mod_l]):
+            if h == V6_SENSOR_DRIVER_HASH:
+                sdd = data[off : off + sz]
+                break
+    require(sdd is not None, "sensorDriverData module not found")
+
+    name_off = int(layout["sddNameRefOff"])
+    nlen, nsid = struct.unpack_from("<II", sdd, name_off)
+    sname = cstr(sym(nsid)[:nlen]) if nlen and nsid in syms else cstr(blob[0x58:0x98])
+    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", sdd, int(layout["sddSlaveInfoOff"]))
+    max_ag, max_dg = struct.unpack_from("<dd", sdd, int(layout["sddMaxGainOff"]))
+
+    res_ref_off = int(layout["sddResInfoRefOff"])
+    if layout.get("resInfoIsCountedPair", True):
+        _, rsid = struct.unpack_from("<II", sdd, res_ref_off)
+    else:
+        rsid = u32(sdd, res_ref_off)
+    res_info = sym(rsid)
+    m_cnt, m_sid = struct.unpack_from("<II", res_info, int(layout["resInfoModesPairOff"]))
+    m_blob = sym(m_sid)
+    m_stride = int(layout["modeStride"])
+    require(m_cnt > 0 and len(m_blob) == m_cnt * m_stride, f"modes blob {len(m_blob)} != {m_cnt}*{m_stride}")
+
+    st_ref = int(layout["modeStreamRefOff"])
+    st_stride = int(layout["streamStride"])
+    st_dt_off = int(layout["streamDtOff"])
+    st_fmt = str(layout.get("streamUnpackFmt", "<7I"))
+    t_off = int(layout["modeTimingOff"])
+    fps_off = int(layout["modeFpsOff"])
+    lane_off = int(layout["modeLaneOff"])
+    settle_off = int(layout["modeSettleCphyOff"])
+    reg_ref = int(layout["modeRegRefOff"])
+    reg_stride = int(layout["regStride"])
+    reg_addr_idx = int(layout["regAddrU32Index"])
+    caps_off = layout.get("modeCapsRefOff")
+
+    modes = []
+    for idx in range(m_cnt):
+        mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
+        streams = []
+        for st in counted(mb, st_ref, st_stride):
+            if st_fmt == "<B7I":
+                dt, _, x0, y0, w, h, bits, st_type = struct.unpack_from("<B7I", st, st_dt_off)
+            else:
+                dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<7I", st, st_dt_off)
+            streams.append({
+                "dataFormatHex": f"0x{dt:02X}",
+                "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                "xStart": x0, "yStart": y0, "width": w, "height": h,
+                "bitWidth": bits, "streamType": st_type,
+                "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+            })
+        llp, fll, _, _, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, t_off)
+        fps = f64(mb, fps_off)
+        lanes = u32(mb, lane_off)
+        settle, cphy_flag = struct.unpack_from("<II", mb, settle_off)
+
+        regs = []
+        for seq, rrec in enumerate(counted(mb, reg_ref, reg_stride)):
+            ru = struct.unpack(f"<{reg_stride // 4}I", rrec)
+            addr = ru[reg_addr_idx]
+            vcnt, vsid = ru[reg_addr_idx + 1], ru[reg_addr_idx + 2]
+            vals = []
+            if vcnt and vsid in syms:
+                vb = sym(vsid)
+                if len(vb) == 4 * vcnt:
+                    vals = [v for (v,) in struct.iter_unpack("<I", vb)]
+            regs.append({
+                "seq": seq, "addr": f"0x{addr:04X}", "addrInt": addr,
+                "values": vals,
+                "valHex": ",".join(f"0x{v:02X}" if v <= 0xFF else f"0x{v:04X}" for v in vals),
+                "addrType": ru[reg_addr_idx + 3], "dataType": ru[reg_addr_idx + 4],
+                "delayMs": ru[reg_addr_idx + 5], "op": ru[reg_addr_idx + 6],
+            })
+
+        caps = []
+        if caps_off is not None:
+            cc, csid = struct.unpack_from("<II", mb, int(caps_off))
+            if cc and csid in syms:
+                cb = sym(csid)
+                if len(cb) == 4 * cc:
+                    caps = list(struct.unpack(f"<{cc}I", cb))
+
+        primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
+        modes.append(_build_mode_record(
+            res_index=idx, primary=primary, streams=streams, fps=fps, llp=llp, fll=fll,
+            op_clk=op_clk, lanes=lanes, is_cphy=bool(cphy_flag), settle=settle,
+            hbin=hbin, vbin=vbin, caps=caps, mode_min_gain=None, mode_max_gain=None,
+            global_max_ag=max_ag, regs=regs,
+        ))
+
+    return {
+        "header": {
+            "container": f"qti-chromatix-v{ver[0]}-layout",
+            "version": ".".join(map(str, ver)),
+            "parser": cstr(blob[0x28:0x58]),
+            "binaryTag": cstr(blob[0x58:0x98]),
+            "fileSize": len(blob),
+            "symbolCount": len(syms),
+            "checksum": {"algorithm": algo, "valid": stored == calc},
+            "sha256": sha256(blob).hexdigest(),
+        },
+        "slaveInfo": {
+            "sensorName": sname,
+            "sensorId": f"0x{chip_id:04X}",
+            "sensorIdReg": f"0x{id_reg:04X}",
+            "sensorIdMask": f"0x{id_mask:04X}",
+            "slaveAddr8Bit": f"0x{slave_addr:02X}",
+            "slaveAddr7Bit": f"0x{slave_addr >> 1:02X}",
+            "mclkHz": None,
+        },
+        "exposureControlInfo": {
+            "frameLengthLinesAddr": "0x0000",
+            "coarseIntegrationTimeAddr": "0x0000",
+            "globalAnalogGainAddr": "0x0000",
+            "maxAnalogGain": round(max_ag, 4),
+            "maxDigitalGain": round(max_dg, 4),
+            "verticalOffset": 0,
+            "maxLineCount": 0,
+            "minLineCount": None,
+        },
+        "modes": modes,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 2: probe (Anti-Dead-End Universal Anatomy Inspector)
+# ---------------------------------------------------------------------------
+def cmd_probe(args: argparse.Namespace) -> int:
+    target = Path(args.file).resolve()
+    if not target.is_file():
+        print(f"ERROR: file not found: {target}", file=sys.stderr)
+        return 2
+
+    raw = target.read_bytes()
+    result: dict[str, Any] = {
+        "file": target.name,
+        "size": len(raw),
+        "sha256": sha256(raw).hexdigest(),
+    }
+
+    if raw.startswith(b"\x7fELF"):
+        elf = inspect_elf64_quick(target)
+        result["kind"] = "elf64"
+        result["elf"] = elf
+        print(f"=== PROBE ELF64: {target.name} ({len(raw)} bytes) ===")
+        print(f"Sensor Parts  : {elf['sensorParts']}")
+        print(f"Camera Symbols: {[s['name'] + '@' + s['vaddr'] for s in elf['exportedCameraSymbols'][:15]]}")
+        print(f"HDR Strings   : {elf['hdrStrings'][:15]}")
+    elif raw.startswith(QTI_MAGIC):
+        declared = u32(raw, 0x1C)
+        ver = struct.unpack_from("<HHI", raw, 0x20)
+        parser = cstr(raw[0x28:0x58])
+        tag = cstr(raw[0x58:0x98])
+        flags, dir_off, sec_cnt = struct.unpack_from("<QII", raw, 0x98)
+
+        crc32_ok = declared == len(raw) - 4 and u32(raw, declared) == (zlib.crc32(raw[:declared]) & 0xFFFFFFFF)
+        crc64_ok = declared == len(raw) - 8 and struct.unpack_from("<Q", raw, declared)[0] == camx_crc64(raw[:declared])
+
+        secs = []
+        if 0xA8 <= dir_off and 1 <= sec_cnt <= 8 and dir_off + sec_cnt * 12 <= len(raw):
+            for kind, start, length in struct.iter_unpack("<III", raw[dir_off : dir_off + sec_cnt * 12]):
+                factors = [d for d in (8, 12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 60) if length % d == 0]
+                sec_entry: dict[str, Any] = {
+                    "kind": kind,
+                    "name": SECTION_NAMES.get(kind, f"sec_{kind}"),
+                    "start": f"0x{start:X}",
+                    "length": length,
+                    "strideFactors": factors,
+                    "headHex": raw[start : start + 32].hex(),
+                }
+                if kind == 0 and length % 60 == 0 and length > 0:
+                    names = []
+                    for eid, nb, _, _, _, off, sz, _ in struct.iter_unpack("<I32s6I", raw[start : start + length]):
+                        names.append({"eid": eid, "name": cstr(nb), "off": f"0x{off:X}", "size": sz})
+                    sec_entry["namedModules60B"] = names
+                secs.append(sec_entry)
+
+        diff_vs_v6 = {
+            "version": f"target={ver} vs v6=(6,0,0)",
+            "tailChecksum": ("CRC32 (len-4)" if crc32_ok else ("CRC64 (len-8)" if crc64_ok else "UNKNOWN")) + " vs v6=CRC64 (len-8)",
+            "dirOff": f"target=0x{dir_off:X} (sec_cnt={sec_cnt}) vs v6=0xA8 (sec_cnt=4)",
+            "sec0ModulesHint": "60B named (<I32s6I) if 'namedModules60B' populated, else 32B hashed (<Q6I) like v6",
+            "sec3SymbolsHint": "check strideFactors: 12B=(off,sz,canon) in v6, 16B=(sid,off,sz,canon) in v5",
+        }
+
+        result.update({
+            "kind": "qti-chromatix",
+            "versionTuple": list(ver),
+            "parser": parser,
+            "binaryTag": tag,
+            "declaredBodySize": declared,
+            "crc32TailValid": crc32_ok,
+            "crc64TailValid": crc64_ok,
+            "flags": flags,
+            "dirOff": f"0x{dir_off:X}",
+            "secCount": sec_cnt,
+            "sections": secs,
+            "diffVsV6": diff_vs_v6,
+            "header256Hex": raw[:256].hex(),
+        })
+
+        print(f"=== PROBE QTI CHROMATIX: {target.name} ({len(raw)} bytes) ===")
+        print(f"Version       : {ver} | Parser: {parser}")
+        print(f"BinaryTag     : {tag}")
+        print(f"Checksum      : CRC32(len-4)={crc32_ok} | CRC64(len-8)={crc64_ok}")
+        print(f"Directory     : dir_off=0x{dir_off:X}, sec_cnt={sec_cnt}")
+        for s in secs:
+            print(f"  sec kind={s['kind']} ({s['name']:7s}) start={s['start']} len={s['length']} strideFactors={s['strideFactors']}")
+            if "namedModules60B" in s:
+                for nm in s["namedModules60B"]:
+                    print(f"    MOD[{nm['eid']}] {nm['name']:20s} off={nm['off']} size={nm['size']}")
+        print("--- DIFF VS BUILT-IN V6 ---")
+        for k, v in diff_vs_v6.items():
+            print(f"  {k:16s}: {v}")
+
+        # Deep Chromatix structural auto-discovery (eliminates manual hex probing for Card 3!)
+        if args.deep and len(secs) >= 4:
+            sec_map = {s["kind"]: (int(s["start"], 16), s["length"]) for s in secs}
+            d_start, d_len = sec_map[1]
+            data_blob = raw[d_start : d_start + d_len]
+            mod_s, mod_l = sec_map[0]
+            sym_s, sym_l = sec_map[3]
+            mod_stride = 60 if mod_l % 60 == 0 else (32 if mod_l % 32 == 0 else None)
+            sym_stride = 16 if (sym_l % 16 == 0 and u32(raw, sym_s) == 1) else (12 if sym_l % 12 == 0 else None)
+            deep_info: dict[str, Any] = {"modStride": mod_stride, "symStride": sym_stride}
+
+            if mod_stride and sym_stride:
+                syms_d: dict[int, tuple[int, int]] = {}
+                if sym_stride == 16:
+                    for sid, off, sz, _ in struct.iter_unpack("<4I", raw[sym_s : sym_s + sym_l]):
+                        syms_d[sid] = (off, sz)
+                else:
+                    for i_s, (off, sz, _) in enumerate(struct.iter_unpack("<3I", raw[sym_s : sym_s + sym_l])):
+                        syms_d[i_s] = (off, sz)
+
+                sdd = None
+                if mod_stride == 60:
+                    for _, nb, _, _, _, off, sz, _ in struct.iter_unpack("<I32s6I", raw[mod_s : mod_s + mod_l]):
+                        if cstr(nb) == "sensorDriverData":
+                            sdd = data_blob[off : off + sz]
+                            break
+                else:
+                    for h, _, _, _, off, sz, _ in struct.iter_unpack("<Q6I", raw[mod_s : mod_s + mod_l]):
+                        if h == V6_SENSOR_DRIVER_HASH:
+                            sdd = data_blob[off : off + sz]
+                            break
+
+                if sdd is not None:
+                    # Auto-locate sensorName, slaveInfo, maxAnalogGain, resolutionInfo, modes, streams, timing, fps, regs
+                    name_off = None
+                    for off in range(0, 0x40, 4):
+                        c, sid = struct.unpack_from("<II", sdd, off)
+                        if 4 <= c <= 80 and sid in syms_d and syms_d[sid][1] == c:
+                            sb = data_blob[syms_d[sid][0] : syms_d[sid][0] + c]
+                            if all(32 <= ch < 127 or ch == 0 for ch in sb) and any(65 <= ch <= 122 for ch in sb):
+                                name_off = off
+                                break
+
+                    slave_off = None
+                    for off in range(0x28, 0x70, 4):
+                        sa, at, dt, idr, cid, mask = struct.unpack_from("<6I", sdd, off)
+                        if 0x10 <= sa <= 0xFE and sa % 2 == 0 and at in (1, 2) and dt in (1, 2) and mask in (0xFF, 0xFFFF) and cid > 0:
+                            slave_off = off
+                            break
+
+                    gain_off = None
+                    for off in range(0x100, min(len(sdd) - 16, 0x220), 4):
+                        g1, g2 = struct.unpack_from("<dd", sdd, off)
+                        if math.isfinite(g1) and math.isfinite(g2) and 4.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
+                            gain_off = off
+                            break
+
+                    res_ref_off, res_is_pair, res_modes_pair_off, mode_stride, mode_cnt, m0 = None, True, None, None, 0, None
+                    for off in range(0x120, min(len(sdd) - 8, 0x200), 4):
+                        c, sid = struct.unpack_from("<II", sdd, off)
+                        if c == 1 and sid in syms_d and 16 <= syms_d[sid][1] <= 32:
+                            rb = data_blob[syms_d[sid][0] : syms_d[sid][0] + syms_d[sid][1]]
+                            for roff in range(0, len(rb) - 7, 4):
+                                mc, msid = struct.unpack_from("<II", rb, roff)
+                                if 2 <= mc <= 128 and msid in syms_d and syms_d[msid][1] % mc == 0:
+                                    ms = syms_d[msid][1] // mc
+                                    if 300 <= ms <= 600:
+                                        res_ref_off, res_is_pair, res_modes_pair_off, mode_stride, mode_cnt = off, True, roff, ms, mc
+                                        m0 = data_blob[syms_d[msid][0] : syms_d[msid][0] + ms]
+                                        break
+                            if m0:
+                                break
+
+                    st_ref, st_stride, st_dt_off, st_fmt = None, None, 8, "<7I"
+                    t_off, fps_off, lane_off, settle_off = None, None, None, None
+                    reg_ref, reg_stride, reg_addr_idx, caps_off = None, None, 6, None
+                    if m0:
+                        for off in range(0x10, 0x48, 4):
+                            c, sid = struct.unpack_from("<II", m0, off)
+                            if 1 <= c <= 8 and sid in syms_d and syms_d[sid][1] % c == 0:
+                                ss = syms_d[sid][1] // c
+                                if 72 <= ss <= 104:
+                                    st_ref, st_stride = off, ss
+                                    sb0 = data_blob[syms_d[sid][0] : syms_d[sid][0] + ss]
+                                    if ss == 89:
+                                        st_dt_off, st_fmt = 12, "<B7I"
+                                    else:
+                                        st_dt_off, st_fmt = 8, "<7I"
+                                    break
+                        # Find fps (<d) in 0x38..0x78
+                        for off in range(0x38, 0x78, 4):
+                            val = f64(m0, off)
+                            if math.isfinite(val) and 5.0 <= val <= 480.0:
+                                fps_off = off
+                                break
+                        # Find reg_ref (large array of 40/56/60B records)
+                        for off in range(0x70, 0xC8, 4):
+                            c, sid = struct.unpack_from("<II", m0, off)
+                            if 10 <= c <= 5000 and sid in syms_d and syms_d[sid][1] % c == 0:
+                                rs = syms_d[sid][1] // c
+                                if rs in (40, 56, 60):
+                                    reg_ref, reg_stride = off, rs
+                                    reg_addr_idx = 7 if rs == 60 else (6 if rs == 56 else 2)
+                                    break
+                        # Timing <7I is 0x1C bytes before fps_off
+                        if fps_off is not None and fps_off >= 0x1C:
+                            t_off = fps_off - 0x1C
+                            lane_off = fps_off + 0x18 if m0[fps_off + 0x18] in (1, 2, 3, 4) else fps_off + 0x10
+                            search_lo = (reg_ref - 0x18) if reg_ref else (fps_off + 0x28)
+                            search_hi = (reg_ref - 0x08) if reg_ref else (fps_off + 0x44)
+                            for soff in range(max(fps_off + 0x1C, search_lo), search_hi + 1, 4):
+                                stt, cph = struct.unpack_from("<II", m0, soff)
+                                if 1 <= stt <= 200 and cph in (0, 1):
+                                    settle_off = soff
+                                    break
+                        # Find caps array near 0x100..0x130 by picking the offset with richest cap diversity across modes
+                        best_caps = (0, None)
+                        m_all = data_blob[syms_d[msid][0] : syms_d[msid][0] + mode_cnt * mode_stride]
+                        for off in range(0x100, min(len(m0) - 8, 0x138), 4):
+                            seen_vals = set()
+                            valid_all = True
+                            for mi in range(min(mode_cnt, 32)):
+                                mm = m_all[mi * mode_stride : (mi + 1) * mode_stride]
+                                c, sid = struct.unpack_from("<II", mm, off)
+                                if c == 0:
+                                    continue
+                                if c <= 8 and sid in syms_d and syms_d[sid][1] == 4 * c:
+                                    cb = data_blob[syms_d[sid][0] : syms_d[sid][0] + 4 * c]
+                                    vals = struct.unpack(f"<{c}I", cb)
+                                    if all(0 <= v <= 64 for v in vals):
+                                        seen_vals.update(vals)
+                                    else:
+                                        valid_all = False
+                                        break
+                                else:
+                                    valid_all = False
+                                    break
+                            if valid_all and len(seen_vals) > best_caps[0]:
+                                best_caps = (len(seen_vals), off)
+                        caps_off = best_caps[1]
+
+                    guess = {
+                        "crcBytes": 4 if crc32_ok else 8,
+                        "modStride": mod_stride,
+                        "symStride": sym_stride,
+                        "sddNameRefOff": name_off,
+                        "sddSlaveInfoOff": slave_off,
+                        "sddMaxGainOff": gain_off,
+                        "sddResInfoRefOff": res_ref_off,
+                        "resInfoIsCountedPair": res_is_pair,
+                        "resInfoModesPairOff": res_modes_pair_off,
+                        "modeStride": mode_stride,
+                        "modeStreamRefOff": st_ref,
+                        "streamStride": st_stride,
+                        "streamDtOff": st_dt_off,
+                        "streamUnpackFmt": st_fmt,
+                        "modeTimingOff": t_off,
+                        "modeFpsOff": fps_off,
+                        "modeLaneOff": lane_off,
+                        "modeSettleCphyOff": settle_off,
+                        "modeRegRefOff": reg_ref,
+                        "regStride": reg_stride,
+                        "regAddrU32Index": reg_addr_idx,
+                        "modeCapsRefOff": caps_off,
+                    }
+                    deep_info["detectedModesCount"] = mode_cnt
+                    deep_info["layoutGuess"] = guess
+                    print("--- DEEP CHROMATIX AUTO-DISCOVERY (layout_guess) ---")
+                    print(json.dumps(guess, indent=2))
+                    if args.emit_layout:
+                        Path(args.emit_layout).write_text(json.dumps(guess, indent=2) + "\n", encoding="utf-8")
+                        print(f"LAYOUT_TEMPLATE_WRITTEN: {args.emit_layout}")
+            result["deep"] = deep_info
+    else:
+        strs = [m.decode("ascii", errors="ignore") for m in re.findall(rb"[\x20-\x7e]{6,80}", raw[:65536])][:30]
+        parts = sorted({m.group(0).decode("ascii", errors="ignore").upper() for m in SENSOR_PART_RE.finditer(raw)})[:20]
+        result.update({
+            "kind": "unknown-binary",
+            "header256Hex": raw[:256].hex(),
+            "sensorParts": parts,
+            "sampleStrings": strs,
+        })
+        print(f"=== PROBE UNKNOWN BINARY: {target.name} ({len(raw)} bytes) ===")
+        print(f"Header 64B    : {raw[:64].hex(' ')}")
+        print(f"Sensor Parts  : {parts}")
+        print(f"Sample Strings: {strs[:12]}")
+
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 3: extract (Deterministic v5/v6 extraction -> draft atlas.json)
+# ---------------------------------------------------------------------------
+def _infer_lens_role(name: str) -> str:
+    low = name.lower()
+    if "front" in low:
+        return "front"
+    if "tele" in low or "periscope" in low:
+        return "tele"
+    if "ultra" in low or "uw" in low:
+        return "ultra"
+    if "wide" in low or "main" in low:
+        return "wide"
+    return "other"
+
+
+def _infer_supplier(name: str) -> str:
+    low = name.lower()
+    for sup in ("ofilm", "sunny", "semco", "qtech", "truly", "liteon", "aac", "luxvisions", "sharp", "lg"):
+        if sup in low:
+            return sup
+    return "unknown"
+
+
+def cmd_extract(args: argparse.Namespace) -> int:
+    root = Path(args.dir).resolve()
+    if not root.is_dir():
+        print(f"ERROR: directory not found: {root}", file=sys.stderr)
+        return 2
+
+    custom_layout = None
+    if args.layout:
+        custom_layout = json.loads(Path(args.layout).read_text(encoding="utf-8"))
+
+    modules_out = []
+    skipped = []
+    for p in sorted(root.rglob("*.bin")):
+        if args.only_file and p.name.lower() != args.only_file.lower():
+            continue
+        info = detect_bin_container(p)
+        if not info["container"].startswith("qti-chromatix-"):
+            continue
+        raw = p.read_bytes()
+        try:
+            if custom_layout is not None:
+                dec = decode_generic_chromatix(raw, custom_layout, strict_crc=True)
+            elif info["container"] == "qti-chromatix-v5" and not args.disable_v5:
+                dec = decode_v5_sensor(CamXv5Binary(raw, strict_crc=True))
+            elif info["container"] == "qti-chromatix-v6":
+                dec = decode_v6_sensor(CamXv6Binary(raw, strict_crc=True))
+            else:
+                skipped.append({"file": p.name, "reason": f"Unsupported container {info['container']} (use Card 3)"})
+                continue
+        except Exception as exc:
+            skipped.append({"file": p.name, "reason": f"Decode error: {exc}"})
+            continue
+
+        diffs = _compute_cross_mode_diffs(dec["modes"])
+        if not args.keep_all_regs:
+            for m in dec["modes"]:
+                m.pop("_allRegs", None)
+
+        sname = dec["slaveInfo"]["sensorName"]
+        # Try matching sibling .so
+        so_info = None
+        base_stem = p.name.replace("com.qti.sensormodule.", "com.qti.sensor.").replace(".bin", ".so")
+        for cand_so in root.rglob(base_stem):
+            so_info = inspect_elf64_quick(cand_so)
+            break
+
+        modules_out.append({
+            "moduleFile": p.name,
+            "lensRole": _infer_lens_role(sname),
+            "supplier": _infer_supplier(sname),
+            "container": dec["header"]["container"],
+            "header": dec["header"],
+            "slaveInfo": dec["slaveInfo"],
+            "exposureControlInfo": dec["exposureControlInfo"],
+            "modeCount": len(dec["modes"]),
+            "modes": dec["modes"],
+            "crossModeHdrDiffs": diffs,
+            "siblingSensorLib": so_info,
+        })
+
+    # Collect OEM JSON config hints (e.g. Xiaomi aispsensormodesettings.json)
+    oem_configs = {}
+    for jp in sorted(root.rglob("*.json")):
+        if jp.stat().st_size <= 512_000 and any(k in jp.name.lower() for k in ("aisp", "dfx", "camera", "sensor")):
+            try:
+                oem_configs[jp.name] = json.loads(jp.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                pass
+
+    atlas = {
+        "schemaVersion": "ocs_atlas_v1",
+        "device": {
+            "brand": args.brand or "UNKNOWN",
+            "model": args.model or root.parent.name,
+            "codename": args.codename or "UNKNOWN",
+            "soc": args.soc or "UNKNOWN",
+            "osStack": args.os_stack or "Android / Qualcomm CamX",
+            "referenceIso1xDefault": args.iso1x,
+        },
+        "summary": {
+            "decodedModules": len(modules_out),
+            "skippedModules": len(skipped),
+            "totalModes": sum(m["modeCount"] for m in modules_out),
+        },
+        "skipped": skipped,
+        "modules": modules_out,
+        "oemConfigHints": {k: f"loaded ({len(json.dumps(v))} bytes)" for k, v in oem_configs.items()},
+        "analysisNotes": {
+            "phenomenonAndBaseline": "NEEDS_AI_REVIEW",
+            "anchorsAndDeduction": "NEEDS_AI_REVIEW",
+            "ruledOutAndPitfalls": "NEEDS_AI_REVIEW",
+            "hardwareLimits": "NEEDS_AI_REVIEW",
+            "verificationLoop": "NEEDS_AI_REVIEW",
+            "completedItems": [],
+            "uncompletedItems": ["Live device RAW/I2C verification on physical hardware"],
+        },
+    }
+
+    out_path = Path(args.out).resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(atlas, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    print(f"=== OCS_ATLAS EXTRACT COMPLETE ===")
+    print(f"Output         : {out_path.name}")
+    print(f"Decoded Modules: {len(modules_out)} | Total Modes: {atlas['summary']['totalModes']} | Skipped: {len(skipped)}")
+    for mod in modules_out:
+        si = mod["slaveInfo"]
+        ec = mod["exposureControlInfo"]
+        hdr_counts = Counter(m["autoHint"] for m in mod["modes"])
+        print(f"  - {mod['lensRole']:5s} [{mod['supplier']:6s}] {si['sensorName']} ({si['sensorId']}@{si['sensorIdReg']}) "
+              f"maxAG={ec['maxAnalogGain']}x modes={mod['modeCount']} hints={dict(hdr_counts)}")
+    if skipped:
+        for sk in skipped:
+            print(f"  SKIPPED: {sk['file']} -> {sk['reason']}")
+
+    # Hard 3-round circuit breaker tracking when using --layout in Card 3
+    if args.breaker_state:
+        bp = Path(args.breaker_state)
+        st = json.loads(bp.read_text(encoding="utf-8")) if bp.is_file() else {"failedRounds": 0}
+        if not modules_out:
+            st["failedRounds"] = int(st.get("failedRounds", 0)) + 1
+            bp.write_text(json.dumps(st, indent=2) + "\n", encoding="utf-8")
+            print(f"BREAKER_FAILED_ROUNDS={st['failedRounds']}/3")
+            if st["failedRounds"] >= 3:
+                print("CIRCUIT_BREAKER_TRIPPED: STOP NOW and run `ocs_atlas.py handoff`!")
+    return 0 if modules_out else 1
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 4: sanity (Hard Physics & Anti-Hallucination Gate)
+# ---------------------------------------------------------------------------
+def cmd_sanity(args: argparse.Namespace) -> int:
+    p = Path(args.file).resolve()
+    if not p.is_file():
+        print(f"ERROR: file not found: {p}", file=sys.stderr)
+        return 2
+    data = json.loads(p.read_text(encoding="utf-8"))
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    modules = data.get("modules", [])
+    if not isinstance(modules, list) or not modules:
+        errors.append("Root `modules` list is empty.")
+
+    total_modes = 0
+    for mod in modules:
+        mname = mod.get("slaveInfo", {}).get("sensorName", mod.get("moduleFile", "unknown"))
+        modes = mod.get("modes", [])
+        if not modes:
+            errors.append(f"{mname}: decoded 0 modes")
+            continue
+        for m in modes:
+            total_modes += 1
+            mid = f"{mname}/{m.get('modeId', '?')}"
+            w, h = m.get("width", 0), m.get("height", 0)
+            fps = m.get("fps", 0)
+            llp, fll = m.get("llp", 0), m.get("fll", 0)
+            op_clk = m.get("opClkHz", 0)
+            bits = m.get("bitWidth", 0)
+            img_cnt = m.get("imageStreamCount", 1)
+
+            # 1. Physics sanity
+            if not (isinstance(w, int) and isinstance(h, int) and 64 <= w <= 32768 and 64 <= h <= 32768 and w % 2 == 0 and h % 2 == 0):
+                errors.append(f"PHYSICS_GEOM: {mid} invalid width/height ({w}x{h})")
+            if not (isinstance(fps, (int, float)) and 0.1 <= fps <= 2000.0):
+                errors.append(f"PHYSICS_FPS: {mid} invalid fps={fps}")
+            if not (isinstance(llp, int) and llp > 0 and isinstance(fll, int) and fll > 0):
+                errors.append(f"PHYSICS_TIMING: {mid} invalid LLP={llp} FLL={fll}")
+            else:
+                vt = llp * fll * fps
+                if not (5_000_000 <= vt <= 5_000_000_000):
+                    errors.append(f"PHYSICS_VTCLK: {mid} derived VT_clk={vt:.0f} Hz outside [5MHz, 5GHz]")
+            if not (isinstance(op_clk, (int, float)) and 1_000_000 <= op_clk <= 10_000_000_000):
+                errors.append(f"PHYSICS_OPCLK: {mid} invalid opClkHz={op_clk}")
+            if bits not in (8, 10, 12, 14, 16):
+                errors.append(f"PHYSICS_BITS: {mid} invalid bitWidth={bits}")
+
+            # 2. Anti-hallucination semantic rules
+            cat = m.get("hdrCategory")
+            if cat not in VALID_HDR_CATEGORIES:
+                errors.append(f"SEMANTIC_CATEGORY: {mid} invalid hdrCategory={cat!r}")
+            if cat == "SINGLE_STREAM" and img_cnt >= 2:
+                errors.append(
+                    f"ANTI_HALLUCINATION_MULTI_STREAM: {mid} has {img_cnt} image streams — "
+                    f"cannot be labeled SINGLE_STREAM! Check SPLIT_DXG_2X10B or STAGGER2_DOL2."
+                )
+            if cat in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "ON_CHIP_DCG16"):
+                if img_cnt >= 2 and bits <= 12:
+                    errors.append(
+                        f"ANTI_HALLUCINATION_DCG: {mid} has {img_cnt}x RAW{bits} split streams — "
+                        f"FORBIDDEN to label {cat}! Use SPLIT_DXG_2X10B / SPLIT_DXG_2X12B or STAGGER2_DOL2."
+                    )
+                if cat == "ON_CHIP_DCG14" and bits < 14:
+                    errors.append(f"ANTI_HALLUCINATION_DCG14: {mid} labeled ON_CHIP_DCG14 but bitWidth={bits} (<14)")
+            if cat in ("LOFIC", "TCG_LOFIC", "DCG_LOFIC"):
+                note = str(m.get("evidenceNote", "")).lower()
+                if "lofic" not in note and "third" not in note and "三路" not in note:
+                    errors.append(f"ANTI_HALLUCINATION_LOFIC: {mid} labeled {cat} without explicit LOFIC/3rd-gain evidence in evidenceNote")
+
+            # 3. Reference ISO math check
+            iso1x = m.get("referenceIso1x")
+            if iso1x is not None:
+                if not (isinstance(iso1x, (int, float)) and 10 <= iso1x <= 400):
+                    errors.append(f"ISO_1X_RANGE: {mid} referenceIso1x={iso1x} looks implausible")
+
+            if args.strict_final:
+                if m.get("reviewStatus") != "REVIEWED":
+                    errors.append(f"UNREVIEWED: {mid} reviewStatus={m.get('reviewStatus')!r} (must be 'REVIEWED')")
+                if not str(m.get("evidenceNote", "")).strip():
+                    errors.append(f"MISSING_EVIDENCE: {mid} empty evidenceNote")
+
+    if args.strict_final:
+        dev = data.get("device", {})
+        for k in ("brand", "model", "soc"):
+            if not dev.get(k) or str(dev.get(k)).upper() == "UNKNOWN":
+                errors.append(f"DEVICE_META: device.{k} is missing or UNKNOWN")
+        notes = data.get("analysisNotes", {})
+        for k in ("phenomenonAndBaseline", "anchorsAndDeduction", "ruledOutAndPitfalls", "hardwareLimits", "verificationLoop"):
+            val = str(notes.get(k, ""))
+            if not val.strip() or "NEEDS_AI_REVIEW" in val or len(val.strip()) < 40:
+                errors.append(f"THOUGHT_CHAIN_INCOMPLETE: analysisNotes.{k} must be filled (>=40 chars)")
+
+    verdict = "PASS" if not errors else "FAIL"
+    print(f"[ocs_atlas sanity] modules={len(modules)} modes={total_modes} errors={len(errors)} warnings={len(warnings)} VERDICT={verdict}")
+    for e in errors[:40]:
+        print(f"  FAIL: {e}")
+    if len(errors) > 40:
+        print(f"  ... ({len(errors) - 40} more errors)")
+    for w in warnings[:20]:
+        print(f"  WARN: {w}")
+    return 0 if not errors else 1
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 5: handoff (3-Round Circuit-Breaker Bundle Exporter)
+# ---------------------------------------------------------------------------
+def cmd_handoff(args: argparse.Namespace) -> int:
+    root = Path(args.dir).resolve()
+    out_dir = Path(args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    probes = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file():
+            continue
+        low = p.name.lower()
+        if low.endswith(".bin") or (low.endswith(".so") and ("sensor" in low or "camera" in low or "camx" in low)):
+            raw = p.read_bytes()
+            entry: dict[str, Any] = {
+                "file": p.name,
+                "relPath": p.relative_to(root).as_posix(),
+                "size": len(raw),
+                "sha256": sha256(raw).hexdigest(),
+                "header256Hex": raw[:256].hex(),
+            }
+            if raw.startswith(b"\x7fELF"):
+                entry["elf"] = inspect_elf64_quick(p)
+            else:
+                entry["container"] = detect_bin_container(p)
+            probes.append(entry)
+
+    attempts = None
+    if args.attempts and Path(args.attempts).is_file():
+        attempts = Path(args.attempts).read_text(encoding="utf-8", errors="replace")
+
+    (out_dir / "handoff_probe.json").write_text(json.dumps(probes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    md = [
+        "# OpenCamSilicon Unknown-Format Handoff Bundle",
+        "",
+        "Generated by `ocs_atlas.py handoff` (3-Round Circuit Breaker).",
+        "",
+        f"- Source folder name: `{root.name}`",
+        f"- Files fingerprinted: `{len(probes)}` (ZERO OEM binaries copied; metadata & 256B headers only)",
+        "",
+        "## Fingerprinted Files",
+        "",
+        "| File | Size | Container / Type | SHA-256 (prefix) |",
+        "|---|---:|---|---|",
+    ]
+    for pr in probes:
+        ctype = "ELF64" if "elf" in pr else pr.get("container", {}).get("container", "unknown")
+        md.append(f"| `{pr['file']}` | {pr['size']} | `{ctype}` | `{pr['sha256'][:16]}` |")
+
+    md.extend([
+        "",
+        "## Failed Attempts / Hypotheses (Max 3 Rounds)",
+        "",
+        attempts.strip() if attempts else "_No attempts log supplied via `--attempts`._",
+        "",
+        "## Next Step for Senior Model (Gemini / Astra)",
+        "",
+        "1. Inspect `handoff_probe.json` headers and ELF symbols.",
+        "2. Derive the exact container/struct offsets from the target firmware's HAL `.so` or bin diff.",
+        "3. Add a new deterministic parser class into `ocs_atlas.py` so future devices on this SoC use Card 2.",
+    ])
+    (out_dir / "HANDOFF_REPORT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    print(f"HANDOFF_BUNDLE_READY: {out_dir} ({len(probes)} files fingerprinted)")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 6: summary (Compact <=120-line digest for small-context AI models)
+# ---------------------------------------------------------------------------
+def cmd_summary(args: argparse.Namespace) -> int:
+    p = Path(args.file).resolve()
+    if not p.is_file():
+        print(f"ERROR: file not found: {p}", file=sys.stderr)
+        return 2
+    data = json.loads(p.read_text(encoding="utf-8"))
+    dev = data.get("device", {})
+    lines = [
+        f"# COMPACT SUMMARY: {dev.get('brand')} {dev.get('model')} ({dev.get('codename')}) | SoC={dev.get('soc')}",
+        f"Modules={data['summary']['decodedModules']} | TotalModes={data['summary']['totalModes']} | OEMConfigs={list(data.get('oemConfigHints', {}).keys())}",
+    ]
+    for mod in data.get("modules", []):
+        si = mod["slaveInfo"]
+        ec = mod["exposureControlInfo"]
+        lines.append(f"\n## [{mod['lensRole']}/{mod['supplier']}] {si['sensorName']} ({si['sensorId']}@{si['sensorIdReg']}) maxAG={ec['maxAnalogGain']}x modes={mod['modeCount']}")
+        so = mod.get("siblingSensorLib")
+        if so and so.get("hdrStrings"):
+            lines.append(f"  .so HDR strings: {so['hdrStrings'][:6]}")
+        lines.append("  | Mode | Geom | Bit/DT | IMG | FPS | AG | Caps | AutoHint | KeyWatchRegs |")
+        lines.append("  |---|---|---|---:|---:|---|---|---|---|")
+        for m in mod["modes"]:
+            is_interesting = (
+                args.all
+                or m["imageStreamCount"] >= 2
+                or m["bitWidth"] >= 12
+                or m["autoHint"] != "SINGLE_STREAM"
+                or m["resIndex"] in (0, 1)
+            )
+            if not is_interesting:
+                continue
+            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x0702", "0x3E08"]
+            wstr = " ".join(f"{k[2:]}={m['watchlistRegs'][k][2:]}" for k in wkeys if k in m["watchlistRegs"]) or "—"
+            caps = ",".join(m["capabilitiesNamed"][:3]) or "—"
+            lines.append(f"  | {m['modeId']} | {m['width']}x{m['height']} | {m['bitWidth']}b/{m['dataFormatHex']} | {m['imageStreamCount']} | {m['fps']:.1f} | {m['analogGainMin']}-{m['analogGainMax']}x | {caps} | {m['autoHint']} | {wstr} |")
+        if mod.get("crossModeHdrDiffs"):
+            lines.append("  Cross-mode diffs:")
+            for d in mod["crossModeHdrDiffs"][:6]:
+                wc = ", ".join(f"{c['addr']}:{c['base']}->{c['target']}" for c in d["watchlistChanges"][:6])
+                lines.append(f"    {d['targetMode']} vs {d['baselineMode']} ({d['geometry']}): {d['changedRegCount']} diffs, OP {d['opClkDeltaMHz']}M | {wc}")
+    text = "\n".join(lines) + "\n"
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"SUMMARY_WRITTEN: {args.out} ({len(lines)} lines)")
+    else:
+        print(text, end="")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 7: finalize (Apply tiny AI review.json patch onto full draft.json)
+# ---------------------------------------------------------------------------
+def _match_pattern(pattern: str, text: str) -> bool:
+    import fnmatch
+    return fnmatch.fnmatchcase(text.lower(), pattern.lower())
+
+
+def cmd_finalize(args: argparse.Namespace) -> int:
+    draft_p = Path(args.draft).resolve()
+    patch_p = Path(args.patch).resolve()
+    out_p = Path(args.out).resolve()
+    if not draft_p.is_file() or not patch_p.is_file():
+        print("ERROR: draft or patch file not found", file=sys.stderr)
+        return 2
+
+    atlas = json.loads(draft_p.read_text(encoding="utf-8"))
+    patch = json.loads(patch_p.read_text(encoding="utf-8"))
+
+    # 1. Update device metadata
+    if isinstance(patch.get("device"), dict):
+        atlas["device"].update(patch["device"])
+    default_iso1x = atlas["device"].get("referenceIso1xDefault")
+
+    # 2. Update analysisNotes
+    if isinstance(patch.get("analysisNotes"), dict):
+        atlas["analysisNotes"].update(patch["analysisNotes"])
+
+    # 3. Apply mode overrides (wildcard keys like "*/*", "*ovx9100*/M20", "wide/M04")
+    overrides = patch.get("modeOverrides", {})
+    mark_all = bool(patch.get("markAllReviewed", True))
+    updated_count = 0
+    for mod in atlas.get("modules", []):
+        sname = mod.get("slaveInfo", {}).get("sensorName", "")
+        role = mod.get("lensRole", "")
+        for m in mod.get("modes", []):
+            keys_to_test = [
+                f"{sname}/{m['modeId']}",
+                f"{role}/{m['modeId']}",
+                f"{mod['moduleFile']}/{m['modeId']}",
+            ]
+            if default_iso1x and m.get("referenceIso1x") is None:
+                m["referenceIso1x"] = default_iso1x
+            if mark_all:
+                m["reviewStatus"] = "REVIEWED"
+            for pat, ov in overrides.items():
+                if not isinstance(ov, dict):
+                    continue
+                if any(_match_pattern(pat, k) for k in keys_to_test):
+                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus"):
+                        if field in ov:
+                            m[field] = ov[field]
+                    updated_count += 1
+
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(json.dumps(atlas, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"FINALIZE_WRITTEN: {out_p.name} (overrideHits={updated_count})")
+
+    # Automatically run strict sanity check!
+    ns = argparse.Namespace(file=str(out_p), strict_final=True)
+    return cmd_sanity(ns)
+
+
+def build_cli() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="ocs_atlas.py", description="OpenCamSilicon Offline Sensor Mode Atlas CLI")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_scan = sub.add_parser("scan", help="Scan unpacked camera directory and route to Card 2 or Card 3")
+    p_scan.add_argument("dir", help="Path to unpacked vendor/odm or extracted camera directory")
+    p_scan.add_argument("--out", help="Optional JSON output path")
+    p_scan.add_argument("--disable-v5", action="store_true", help="Simulate missing v5 decoder (for Card 3 testing)")
+    p_scan.set_defaults(func=cmd_scan)
+
+    p_probe = sub.add_parser("probe", help="Inspect header/CRC/sections of an unknown .bin or ELF64 .so")
+    p_probe.add_argument("file", help="Path to target .bin or .so")
+    p_probe.add_argument("--deep", action="store_true", help="Auto-discover unknown Chromatix struct offsets")
+    p_probe.add_argument("--emit-layout", help="Write auto-discovered layout JSON template for `extract --layout`")
+    p_probe.add_argument("--out", help="Optional JSON output path")
+    p_probe.set_defaults(func=cmd_probe)
+
+    p_ext = sub.add_parser("extract", help="Deterministically extract modes & regs into draft atlas.json")
+    p_ext.add_argument("dir", help="Path to unpacked camera directory")
+    p_ext.add_argument("--out", required=True, help="Output draft JSON path")
+    p_ext.add_argument("--brand", default="", help="Device brand (e.g. Xiaomi)")
+    p_ext.add_argument("--model", default="", help="Device model (e.g. Xiaomi 15)")
+    p_ext.add_argument("--codename", default="", help="Device codename (e.g. dada)")
+    p_ext.add_argument("--soc", default="", help="SoC name (e.g. SM8750)")
+    p_ext.add_argument("--os-stack", default="", help="OS/HAL stack")
+    p_ext.add_argument("--iso1x", type=float, default=None, help="Optional default nominal 1x ISO (e.g. 50 or 63)")
+    p_ext.add_argument("--keep-all-regs", action="store_true", help="Keep full register arrays in output JSON")
+    p_ext.add_argument("--disable-v5", action="store_true", help="Simulate missing v5 decoder")
+    p_ext.add_argument("--layout", help="Path to custom Chromatix layout.json (Card 3 data-driven decoder)")
+    p_ext.add_argument("--only-file", help="Extract only this exact .bin filename (fast Card 3 testing)")
+    p_ext.add_argument("--breaker-state", help="Optional path to 3-round circuit breaker counter JSON")
+    p_ext.set_defaults(func=cmd_extract)
+
+    p_san = sub.add_parser("sanity", help="Run physics + anti-hallucination verification on atlas.json")
+    p_san.add_argument("file", help="Path to atlas.json")
+    p_san.add_argument("--strict-final", action="store_true", help="Require all modes REVIEWED and thought-chain filled")
+    p_san.set_defaults(func=cmd_sanity)
+
+    p_ho = sub.add_parser("handoff", help="Export 3-round circuit-breaker handoff bundle for senior model")
+    p_ho.add_argument("dir", help="Path to unpacked camera directory")
+    p_ho.add_argument("--out", required=True, help="Output handoff directory")
+    p_ho.add_argument("--attempts", help="Optional markdown/text log of the 3 failed attempts")
+    p_ho.set_defaults(func=cmd_handoff)
+
+    p_sum = sub.add_parser("summary", help="Print compact digest of draft/final atlas.json for small-context AI models")
+    p_sum.add_argument("file", help="Path to atlas.json")
+    p_sum.add_argument("--all", action="store_true", help="Include all single-stream modes too")
+    p_sum.add_argument("--out", help="Optional UTF-8 markdown output file")
+    p_sum.set_defaults(func=cmd_summary)
+
+    p_fin = sub.add_parser("finalize", help="Apply a small review.json patch onto draft.json and run strict sanity")
+    p_fin.add_argument("draft", help="Path to draft.json from extract")
+    p_fin.add_argument("--patch", required=True, help="Path to compact review.json written by AI")
+    p_fin.add_argument("--out", required=True, help="Path to finalized atlas.json")
+    p_fin.set_defaults(func=cmd_finalize)
+
+    return ap
+
+
+def main() -> int:
+    args = build_cli().parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
