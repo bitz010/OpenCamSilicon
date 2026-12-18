@@ -56,6 +56,56 @@ HDR_LABELS = {
     "UNKNOWN_NEEDS_LIVE_TEST": ("待实测确认", "Needs Live Test", "badge-warn"),
 }
 
+# Canonical lens display order + default Chinese/English names
+ROLE_META: dict[str, tuple[int, str, str]] = {
+    "wide": (0, "主摄", "Wide"),
+    "main": (0, "主摄", "Wide"),
+    "ultra": (1, "超广角", "Ultra-Wide"),
+    "ultrawide": (1, "超广角", "Ultra-Wide"),
+    "uw": (1, "超广角", "Ultra-Wide"),
+    "tele2x": (2, "2× 长焦", "2× Tele"),
+    "tele": (3, "长焦", "Telephoto"),
+    "tele3x": (3, "3× 长焦", "3× Tele"),
+    "tele5x": (4, "5× 潜望长焦", "5× Periscope"),
+    "periscope": (4, "潜望长焦", "Periscope"),
+    "macro": (5, "微距", "Macro"),
+    "front": (6, "前置", "Front"),
+    "other": (9, "辅助镜头", "Aux Lens"),
+}
+
+
+def _lens_labels(mod: dict[str, Any]) -> tuple[int, str, str]:
+    role_raw = str(mod.get("lensRole", "other")).strip().lower()
+    order, def_zh, def_en = ROLE_META.get(role_raw, (9, role_raw or "辅助镜头", role_raw.upper() or "Aux"))
+    zh = str(mod.get("labelZh") or def_zh).strip()
+    en = str(mod.get("labelEn") or def_en).strip()
+    focal_txt = str(mod.get("equivFocalText") or "").strip()
+    if not focal_txt and mod.get("equivFocalMm") is not None:
+        fv = mod["equivFocalMm"]
+        if isinstance(fv, (int, float)):
+            focal_txt = f"{int(fv) if float(fv).is_integer() else fv}mm"
+        else:
+            s = str(fv).strip()
+            focal_txt = s if s.lower().endswith("mm") else f"{s}mm"
+    if focal_txt:
+        if focal_txt.lower() not in zh.lower():
+            zh = f"{zh}（{focal_txt}）"
+        if focal_txt.lower() not in en.lower():
+            en = f"{en} ({focal_txt})"
+    return order, zh, en
+
+
+def _sorted_modules(atlas: dict[str, Any]) -> list[dict[str, Any]]:
+    return sorted(
+        atlas.get("modules", []),
+        key=lambda mod: (
+            _lens_labels(mod)[0],
+            str(mod.get("lensRole", "")),
+            str(mod.get("supplier", "")),
+            str(mod.get("slaveInfo", {}).get("sensorName", "")),
+        ),
+    )
+
 
 def _fmt_iso(mode: dict[str, Any], default_iso1x: float | None) -> str:
     if mode.get("referenceIsoRange"):
@@ -83,18 +133,21 @@ def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]],
     rows_data: list[dict[str, Any]] = []
     lenses: list[dict[str, Any]] = []
 
-    for mod in atlas.get("modules", []):
+    for mod in _sorted_modules(atlas):
         si = mod.get("slaveInfo", {})
         ec = mod.get("exposureControlInfo", {})
         so = mod.get("siblingSensorLib") or {}
         arm64 = so.get("arm64") or {}
         cbs = arm64.get("callbacks") or {}
         dyn_regs = arm64.get("dynamicRegImmediates") or []
+        _, label_zh, label_en = _lens_labels(mod)
 
         lens_key = f"{mod.get('lensRole', 'other')} · {mod.get('supplier', 'unknown')} · {si.get('sensorName', '')}"
         lenses.append({
             "key": lens_key,
             "role": mod.get("lensRole", "other"),
+            "labelZh": label_zh,
+            "labelEn": label_en,
             "supplier": mod.get("supplier", "unknown"),
             "sensorName": si.get("sensorName", ""),
             "sensorId": si.get("sensorId", ""),
@@ -146,6 +199,8 @@ def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]],
             rows_data.append({
                 "lensKey": lens_key,
                 "role": mod.get("lensRole", "other"),
+                "labelZh": label_zh,
+                "labelEn": label_en,
                 "supplier": mod.get("supplier", "unknown"),
                 "sensorName": si.get("sensorName", ""),
                 "sensorId": si.get("sensorId", ""),
@@ -177,7 +232,7 @@ def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]],
                 "dynamicRegs": dyn_regs,
                 "evidence": m.get("evidenceNote", ""),
                 "searchBlob": " ".join([
-                    lens_key, m.get("modeId", ""), f"{w}x{h}", aspect,
+                    lens_key, label_zh, label_en, m.get("modeId", ""), f"{w}x{h}", aspect,
                     cat, zh_lbl, en_lbl, watch_str, watch_str.replace("0x", ""),
                     m.get("evidenceNote", ""), caps_str, " ".join(dyn_regs),
                 ]).lower(),
@@ -305,13 +360,24 @@ function initFilters() {{
   DATA.lenses.forEach(l => {{
     const o = document.createElement("option");
     o.value = l.key;
-    o.textContent = `${{l.role}} · ${{l.supplier}} · ${{l.sensorName}} (${{l.modeCount}})`;
+    o.dataset.zh = `${{l.labelZh}} · ${{l.supplier}} · ${{l.sensorName}} (${{l.modeCount}})`;
+    o.dataset.en = `${{l.labelEn}} · ${{l.supplier}} · ${{l.sensorName}} (${{l.modeCount}})`;
+    o.textContent = lang === "en" ? o.dataset.en : o.dataset.zh;
     lf.appendChild(o);
   }});
   const hf = document.getElementById("hdrFilter");
   [...new Set(DATA.rows.map(r => r.hdrCat))].forEach(c => {{
     const o = document.createElement("option");
     o.value = c; o.textContent = c; hf.appendChild(o);
+  }});
+}}
+
+function updateFilterLabels() {{
+  const lf = document.getElementById("lensFilter");
+  [...lf.options].forEach(o => {{
+    if (o.dataset && o.dataset.zh) {{
+      o.textContent = lang === "en" ? o.dataset.en : o.dataset.zh;
+    }}
   }});
 }}
 
@@ -322,9 +388,10 @@ function renderCards() {{
     const cbCount = Object.keys(l.callbacks || {{}}).length;
     const div = document.createElement("div");
     div.className = "card";
-    div.innerHTML = `<strong>${{l.role.toUpperCase()}} · ${{l.supplier}} · ${{l.sensorName}}</strong>`
-      + `<div class="mono">ID: ${{l.sensorId}} @ ${{l.sensorIdReg}} · I2C: ${{l.slaveAddr8Bit}} · Modes: ${{l.modeCount}}</div>`
-      + `<div class="sub">maxAG: ${{l.maxAG}}× · maxDG: ${{l.maxDG}}× · ARM64 Callbacks: ${{cbCount}}</div>`;
+    const lbl = lang === "en" ? l.labelEn : l.labelZh;
+    div.innerHTML = `<strong>${{lbl}} · ${{l.supplier}} · ${{l.sensorName}}</strong>`
+      + `<div class="mono">ID: ${{l.sensorId}} @ ${{l.sensorIdReg}} · I2C: ${{l.slaveAddr8Bit}} · ${{lang === "en" ? "Modes" : "模式数"}}: ${{l.modeCount}}</div>`
+      + `<div class="sub">${{lang === "en" ? "maxAG" : "最大模拟增益"}}: ${{l.maxAG}}× · maxDG: ${{l.maxDG}}× · ARM64 Callbacks: ${{cbCount}}</div>`;
     box.appendChild(div);
   }});
 }}
@@ -333,6 +400,8 @@ function renderTable() {{
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   document.getElementById("pageTitle").textContent = lang === "en" ? TITLE_EN : TITLE_ZH;
   document.getElementById("tableHead").innerHTML = HEADS[lang].map(h => `<th>${{h}}</th>`).join("");
+  updateFilterLabels();
+  renderCards();
 
   const lf = document.getElementById("lensFilter").value;
   const hf = document.getElementById("hdrFilter").value;
@@ -353,8 +422,9 @@ function renderTable() {{
   filtered.forEach(r => {{
     const tr = document.createElement("tr");
     const hdrText = lang === "en" ? r.hdrEn : r.hdrZh;
+    const lensLbl = lang === "en" ? r.labelEn : r.labelZh;
     tr.innerHTML = `
-      <td><button type="button" class="mode-btn mono">${{r.modeId}}</button><div class="sub">${{r.role}}/${{r.supplier}}</div><span class="badge ${{r.badgeCls}}">${{hdrText}}</span></td>
+      <td><button type="button" class="mode-btn mono">${{r.modeId}}</button><div class="sub">${{lensLbl}} / ${{r.supplier}}</div><span class="badge ${{r.badgeCls}}">${{hdrText}}</span></td>
       <td class="mono">${{r.col2}}</td>
       <td class="mono">${{r.col3}}</td>
       <td class="mono">${{r.col4}}</td>
@@ -375,7 +445,8 @@ function renderTable() {{
 }}
 
 function openDrawer(r) {{
-  document.getElementById("dlgTitle").textContent = `${{r.sensorName}} · ${{r.modeId}} (${{r.col2}} @ ${{r.col3}} fps)`;
+  const lensLbl = lang === "en" ? r.labelEn : r.labelZh;
+  document.getElementById("dlgTitle").textContent = `${{lensLbl}} · ${{r.sensorName}} · ${{r.modeId}} (${{r.col2}} @ ${{r.col3}} fps)`;
   const watchLines = Object.entries(r.watchRegs || {{}}).map(([k, v]) => `${{k}} = ${{v}}`).join("\\n") || "(none)";
   const sampleLines = (r.sampleRegs || []).map(x => `${{x.addr}} = ${{x.val}}`).join("\\n") || "(none)";
   const cbLines = Object.entries(r.callbacks || {{}}).map(([k, v]) => `[x0${{k}}] -> ${{v}}`).join(" | ") || "(not extracted)";
@@ -470,10 +541,12 @@ def render_poster_html(atlas: dict[str, Any], lang: str = "zh") -> str:
                     f"<td class='mono'>{html.escape(r['col14'])}</td>"
                     f"</tr>"
                 )
+            lens_title = gs[0]["labelEn"] if is_en else gs[0]["labelZh"]
+            ag_prefix = "maxAG" if is_en else "全局最大模拟增益"
             sections_html.append(
                 f"<section class='lens-sec'>"
-                f"<h2>{html.escape(gs[0]['role'].upper())} · {html.escape(sups)} · {html.escape(gs[0]['sensorName'])} "
-                f"({html.escape(gs[0]['sensorId'])}@{html.escape(gs[0]['sensorIdReg'])}) — maxAG {gs[0]['maxAG']}×{html.escape(note)}</h2>"
+                f"<h2>{html.escape(lens_title)} · {html.escape(sups)} · {html.escape(gs[0]['sensorName'])} "
+                f"({html.escape(gs[0]['sensorId'])}@{html.escape(gs[0]['sensorIdReg'])}) — {ag_prefix} {gs[0]['maxAG']}×{html.escape(note)}</h2>"
                 f"<table><thead><tr>{''.join(f'<th>{html.escape(h)}</th>' for h in heads)}</tr></thead>"
                 f"<tbody>{''.join(tr_html)}</tbody></table></section>"
             )
@@ -536,7 +609,7 @@ def render_report_md(atlas: dict[str, Any]) -> str:
         "",
     ]
 
-    for mod, linfo in zip(atlas.get("modules", []), lenses):
+    for mod, linfo in zip(_sorted_modules(atlas), lenses):
         si = mod.get("slaveInfo", {})
         ec = mod.get("exposureControlInfo", {})
         cbs = linfo.get("callbacks") or {}
@@ -544,7 +617,7 @@ def render_report_md(atlas: dict[str, Any]) -> str:
         dyn_str = ", ".join(f"`{x}`" for x in linfo.get("dynamicRegs", [])[:12]) or "—"
 
         lines.extend([
-            f"## {linfo['role'].upper()} · {linfo['supplier']} · `{linfo['sensorName']}`",
+            f"## {linfo['labelZh']} · {linfo['supplier']} · `{linfo['sensorName']}`",
             "",
             f"- **Sensor ID**：`{si.get('sensorId', '')}` @ `{si.get('sensorIdReg', '')}` · I2C 8-bit `{si.get('slaveAddr8Bit', '')}` · Container `{mod.get('container', '')}`",
             f"- **全局增益与曝光**：`maxAnalogGain = {ec.get('maxAnalogGain')}×` · `maxDigitalGain = {ec.get('maxDigitalGain')}×` · `maxLineCount = {ec.get('maxLineCount')}` · `verticalOffset = {ec.get('verticalOffset')}`",
@@ -983,16 +1056,17 @@ def main() -> int:
     for k, v in manifest.items():
         print(f"  {k:44s}  {v['bytes']:>9d} B  sha256={v['sha256'][:16]}")
     print("=== VERIFIED LENS FACTS TABLE (Copy exact IDs & AG caps into final reply!) ===")
-    for mod in atlas.get("modules", []):
+    for mod in _sorted_modules(atlas):
         si = mod.get("slaveInfo", {})
         ec = mod.get("exposureControlInfo", {})
         modes = mod.get("modes", [])
+        _, lbl_zh, _ = _lens_labels(mod)
         quad_ags = [m.get("analogGainMax") for m in modes if m.get("hdrCategory") == "QUAD_REMOSAIC" and m.get("analogGainMax")]
         dcg_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("ON_CHIP_DCG")]
         split_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("SPLIT_DXG")]
         stag_ids = [m["modeId"] for m in modes if str(m.get("hdrCategory", "")).startswith("STAGGER")]
         print(
-            f"  [{mod.get('lensRole')}/{mod.get('supplier')}] {si.get('sensorName')} "
+            f"  {lbl_zh} [{mod.get('lensRole')}/{mod.get('supplier')}] {si.get('sensorName')} "
             f"ID={si.get('sensorId')}@{si.get('sensorIdReg')} | modes={len(modes)} | "
             f"globalMaxAG={ec.get('maxAnalogGain')}x quadAG={min(quad_ags) if quad_ags else '-'}x | "
             f"DCG={dcg_ids or '-'} SplitDXG={split_ids or '-'} Stagger={stag_ids or '-'}"

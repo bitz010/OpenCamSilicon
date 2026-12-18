@@ -44,7 +44,7 @@ Check every lens and every non-trivial mode (especially **`bitWidth >= 12`** sin
 
 ## Step 3 — Write Compact `review.json` (~50–100 Lines) & Finalize
 
-Create `<WORK_DIR>/review.json` with ONLY the metadata, mode overrides/notes, and 5 thought-chain sections:
+Create `<WORK_DIR>/review.json` with ONLY the metadata, optional `lensMetadata` (Chinese/English lens names + 35mm equivalent focal lengths such as `主摄 23mm` / `超广角 14mm` / `3.2× 浮动长焦 75mm` / `前置` so rendered HTML/PNG/MD tables show Chinese lens headers with focal lengths in natural `主摄 → 超广角 → 长焦 → 前置` order), mode overrides/notes, and 5 thought-chain sections:
 
 ```json
 {
@@ -55,6 +55,12 @@ Create `<WORK_DIR>/review.json` with ONLY the metadata, mode overrides/notes, an
     "soc": "SM8750",
     "osStack": "Android / Qualcomm CamX (Chromatix v5)",
     "referenceIso1xDefault": 50
+  },
+  "lensMetadata": {
+    "wide":   { "labelZh": "主摄",     "labelEn": "Wide",       "equivFocalMm": 23 },
+    "ultra":  { "labelZh": "超广角",   "labelEn": "Ultra-Wide", "equivFocalMm": 14 },
+    "tele":   { "labelZh": "3.2× 长焦", "labelEn": "3.2× Tele",  "equivFocalMm": 75 },
+    "front":  { "labelZh": "前置",     "labelEn": "Front" }
   },
   "markAllReviewed": true,
   "modeOverrides": {

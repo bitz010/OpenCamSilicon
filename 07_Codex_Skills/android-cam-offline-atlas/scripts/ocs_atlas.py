@@ -370,10 +370,21 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         regs = b.reg_table(reg_ref[1], reg_ref[2]) if reg_ref else []
 
         llp, fll = struct.unpack_from("<II", mb, st_off + 0x10)
-        min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20)
-        fps = f64(mb, st_off + 0x34)
-        lanes = u32(mb, st_off + 0x44)
-        settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50)
+        # Auto-detect SM8650 v3 (shift=0) vs SM8550 v3 (shift=-8) layout after llp/fll
+        v3_shift = 0
+        for cand_shift in (0, -8, -4, 4, 8):
+            base_off = st_off + cand_shift
+            if base_off + 0x58 <= len(mb) and base_off + 0x20 >= 0:
+                c_op = u32(mb, base_off + 0x28)
+                c_fps = f64(mb, base_off + 0x34)
+                c_lanes = u32(mb, base_off + 0x44)
+                if 10_000_000 <= c_op <= 10_000_000_000 and math.isfinite(c_fps) and 1.0 <= c_fps <= 1000.0 and 1 <= c_lanes <= 8:
+                    v3_shift = cand_shift
+                    break
+        min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20 + v3_shift)
+        fps = f64(mb, st_off + 0x34 + v3_shift)
+        lanes = u32(mb, st_off + 0x44 + v3_shift)
+        settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50 + v3_shift)
 
         caps = []
         cap_refs = b.refs(mb, "capability")
@@ -1125,6 +1136,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
             continue
         low = p.name.lower()
         if low.endswith(".bin") and ("sensormodule" in low or "sensor" in low or p.stat().st_size > 1024):
+            if "qti_tpg" in low or re.search(r"[._-]tpg\d*\.bin$", low):
+                continue
             info = detect_bin_container(p)
             info["relPath"] = p.relative_to(root).as_posix()
             bins.append(info)
@@ -1691,7 +1704,11 @@ def cmd_extract(args: argparse.Namespace) -> int:
     modules_out = []
     skipped = []
     for p in sorted(root.rglob("*.bin")):
-        if args.only_file and p.name.lower() != args.only_file.lower():
+        low = p.name.lower()
+        if args.only_file and low != args.only_file.lower():
+            continue
+        if not args.only_file and ("qti_tpg" in low or re.search(r"[._-]tpg\d*\.bin$", low)):
+            skipped.append({"file": p.name, "reason": "Synthetic Qualcomm TPG (Test Pattern Generator), not a physical sensor"})
             continue
         info = detect_bin_container(p)
         if not info["container"].startswith("qti-chromatix-"):
@@ -2118,6 +2135,21 @@ def cmd_finalize(args: argparse.Namespace) -> int:
     # 2. Update analysisNotes
     if isinstance(patch.get("analysisNotes"), dict):
         atlas["analysisNotes"].update(patch["analysisNotes"])
+
+    # 2b. Apply optional lensMetadata (Chinese/English lens names & equivalent focal length, e.g. "wide": {"labelZh": "主摄", "labelEn": "Wide", "equivFocalMm": 23})
+    lens_meta = patch.get("lensMetadata", {})
+    if isinstance(lens_meta, dict):
+        for mod in atlas.get("modules", []):
+            sname = mod.get("slaveInfo", {}).get("sensorName", "")
+            role = mod.get("lensRole", "")
+            mfile = mod.get("moduleFile", "")
+            for pat, meta in lens_meta.items():
+                if not isinstance(meta, dict):
+                    continue
+                if any(_match_pattern(pat, k) for k in (role, sname, mfile)):
+                    for field in ("labelZh", "labelEn", "equivFocalMm", "equivFocalText"):
+                        if field in meta and meta[field] is not None:
+                            mod[field] = meta[field]
 
     # 3. Apply mode overrides (wildcard keys like "*/*", "*ovx9100*/M20", "wide/M04")
     overrides = patch.get("modeOverrides", {})
