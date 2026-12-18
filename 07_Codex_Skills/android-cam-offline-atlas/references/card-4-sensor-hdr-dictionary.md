@@ -77,9 +77,10 @@ ISZ_Optical_Zoom = FullSensorWidth / (OutputWidth * bin_X)
 - **50MP 4-in-1 (Quad-Bayer) Sensors** (e.g. `LYT-900`, `OVX9100`, `OV50X`, `FullW = 8192`):
   - **1× Full-Frame Binned**: `4096 × 2 (bin=2×2) = 8192` → **`1.0×`** (`maxAG` e.g. `64×`)
   - **2× ISZ (Center 1/2 Native 1:1 Crop)**: `4096 × 1 (bin=1×1) = 4096` → `8192 / 4096 =` **`2.0× ISZ`** (`maxAG` e.g. `16×`)
-- **HW-RMSC (Ready Out-of-Box) vs Non-RMSC (Raw Quad/Tetra² CFA, Purple Preview in 3rd-Party RAW Apps)**:
-  - **`Cap 33` (`BayerOut_RMSC`, without `Cap 29`)** = On-chip hardware Remosaic ON → outputs standard RGGB Bayer directly (e.g. Xiaomi 15 Ultra `LYT-900 M03` 2×, `S5KHP9 M38` 2×, `S5KHP9 M39` 4×).
-  - **`Cap 29` (`NonRMSC_SensorCrop`)** = On-chip hardware Remosaic OFF → outputs raw Quad/Tetra² CFA (needs ISP software remosaic; purple/checkerboard in raw Camera2 apps like MotionCam unless remosaiced).
+- **What is HW-RMSC (硬 RMSC / 片上硬件重排列) vs Non-RMSC (非 RMSC / 原始多合一排列)?**
+  - 50MP (`2×2` Quad-Bayer) and 200MP (`4×4` Tetra²/Hexa²pixel) sensors physically group same-color pixels into `2×2` or `4×4` blocks instead of standard `RGGB` Bayer. Converting those blocks back into standard `RGGB` Bayer is called **Remosaic (`RMSC` / 重排列)**:
+  - **`Cap 33` (`BayerOut_RMSC`, without `Cap 29`) — HW-RMSC（片上硬件重排列）**: The CMOS sensor's **built-in on-chip hardware Remosaic circuit** converts Quad/Tetra² into standard `RGGB` Bayer *before* MIPI CSI output → **third-party RAW apps (e.g. MotionCam) display normal colors out of the box** without ISP intervention (e.g. Xiaomi 15 Ultra `LYT-900 M03` 2×, `S5KHP9 M38` 2×, `S5KHP9 M39` 4×).
+  - **`Cap 29` (`NonRMSC_SensorCrop`) — Non-RMSC（非片上重排列 / 需 ISP 软重排列）**: The sensor bypasses on-chip remosaic and outputs raw `2×2` / `4×4` same-color blocks expecting the SoC ISP/software to remosaic → stock camera works fine, but **third-party direct-RAW apps debayering as standard RGGB will show purple tint / grid artifacts** unless software remosaic is applied.
   - Always check **`hasPdafStream`** alongside `Cap 33/29` (modes without PDAF stream lose phase-detect autofocus).
 
 ---
