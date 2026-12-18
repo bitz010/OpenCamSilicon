@@ -572,9 +572,12 @@ def render_report_md(atlas: dict[str, Any]) -> str:
 
 def render_thought_chain_md(atlas: dict[str, Any]) -> str:
     dev = atlas.get("device", {})
+    brand = str(dev.get("brand", "")).strip()
+    model = str(dev.get("model", "")).strip()
+    display_name = model if (brand and model.lower().startswith(brand.lower())) else f"{brand} {model}".strip()
     notes = atlas.get("analysisNotes", {})
     return "\n".join([
-        f"# {dev.get('brand', '')} {dev.get('model', '')} ({dev.get('codename', '')}) 离线逆向思维链 / Thought Chain",
+        f"# {display_name} ({dev.get('codename', '')}) 离线逆向思维链 / Thought Chain",
         "",
         "## 1. 现象与基线 / Phenomenon and Baseline",
         "",
@@ -611,8 +614,11 @@ def render_progress_md(atlas: dict[str, Any]) -> str:
         "实机 ADB / Camera2 RAW16 采样验证与 I2C 总线实测",
         "高像素 / DCG 实拍信噪比与动态范围验证",
     ]
+    brand = str(dev.get("brand", "")).strip()
+    model = str(dev.get("model", "")).strip()
+    display_name = model if (brand and model.lower().startswith(brand.lower())) else f"{brand} {model}".strip()
     lines = [
-        f"# {dev.get('brand', '')} {dev.get('model', '')} ({dev.get('codename', '')}) 离线分析进度 / Progress",
+        f"# {display_name} ({dev.get('codename', '')}) 离线分析进度 / Progress",
         "",
         "## 已完成 / Completed",
         "",

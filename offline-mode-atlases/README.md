@@ -47,7 +47,7 @@
 
 ---
 
-## 二、已收录离线逆向机型总览（全 9 机已统一至双语 `v2_unified` 标准）
+## 二、已收录离线逆向机型总览（全 10 机已统一至双语 `v2_unified` 标准）
 
 | 机型（代号 / SoC / 固件） | 硬件 LOFIC 核验结论与核心亮点 | 14 列双语交互网页（含 Fill 抽屉） | 2160px 超清长图（中 / 英） | 深度分析报告 | 进度日志 & 思维链 |
 |---|---|---|---|---|---|
@@ -60,3 +60,4 @@
 | **Xiaomi 17** (`pudding` · SM8850 · `OS4.0.0.32.XPCCNXM`) | **无实证硬件 LOFIC**（`OVX9500` 5 档 RAW14 DCG，`1×=ISO 64`，8K `M17` `ISO 44–1020`，9 档起跳 `ISO 175`，满血 16× `≤1471`；`0x3588/89` 0 动态写） | [17 双语 HTML](Xiaomi-17/Xiaomi17_全镜头模式表_Astra版.html)（124 行） | [中文 PNG](Xiaomi-17/Xiaomi17_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-17/Xiaomi17_Sensor_Mode_Atlas_EN_Astra.png) | [17 报告](Xiaomi-17/pudding_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-17/progress.md) · [thought-chain.md](Xiaomi-17/thought-chain.md) |
 | **Xiaomi 15 Pro** (`haotian` · SM8750 · `OS4.0.5.0.XOBCNXM`) | **无实证硬件 LOFIC**（`OVX9100` `M04/11/16/22` 为 DXG Timing 分离双流 2×10b，`M20` 为唯一片上合成 RAW14 DCG，R16 / Q10 5908 下 E0 首次限幅对应请求 `ISO 1150`，`M19` 单路 RAW14；`IMX858` 5× 潜望实写 `0x03DF` = `ISO 1552` 与 `1–15×` 非 Capture 窗内 DG；全系 `1×=ISO 50` 经 `libcamxcoreutils.so@0x413B10` 闭环） | [15P 双语 HTML](Xiaomi-15-Pro/Xiaomi15Pro_全镜头模式表_Astra版.html)（119 行） | [中文 PNG](Xiaomi-15-Pro/Xiaomi15Pro_传感器模式介绍图_Astra版.png) · [EN PNG](Xiaomi-15-Pro/Xiaomi15Pro_Sensor_Mode_Atlas_EN_Astra.png) | [15 Pro 报告](Xiaomi-15-Pro/haotian_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-15-Pro/progress.md) · [thought-chain.md](Xiaomi-15-Pro/thought-chain.md) |
 | **Xiaomi 15** (`dada` · SM8750 · `OS4.0.5.0.XOCCNXM`) | **无实证硬件 LOFIC**（首个由 `android-cam-offline-atlas` 工具链 + 本地 Qwen4 闭环交付；`OVX9100` 唯一片上 DCG14 为 `M20`，`M04/11/16/22` 为 DXG 分离双流 2×10b，`M19` 普通 RAW14；3× 长焦 `S5KJN5` `maxAG 160×` 含 `M08` Split-DXG 且实证 `ofilm`/`sunny` `M05` PDAF `VC1/VC2` 差异；参考 `1×=ISO 50`） | [15 双语 HTML](Xiaomi-15/Xiaomi15_全镜头模式表.html)（140 行） | [中文 PNG](Xiaomi-15/Xiaomi15_传感器模式介绍图.png) · [EN PNG](Xiaomi-15/Xiaomi15_Sensor_Mode_Atlas_EN.png) | [15 报告](Xiaomi-15/dada_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-15/progress.md) · [thought-chain.md](Xiaomi-15/thought-chain.md) · [verification.json](Xiaomi-15/verification.json) |
+| **Xiaomi 14** (`houji` · SM8650 · `OS4.0.2.0.XNCCNXM`) | **无实证硬件 LOFIC**（本地 Qwen4-35B-A3B 64K-KV 单会话全自动闭环交付；`OVX9000` 42 档中精准识别 8 档真片上合成 `ON_CHIP_DCG14`（`M05/14/20/27/31/33/35/37`，含 4K60，`3823=06 / 5002=41 / 6A03=41`）与 4 档 `STAGGER3_DOL3`（`M07/16/22/29`，`3823=C4`，`255×`），排除 16 档单路线性 RAW14 误判；双供 `wide`/`tele` 14 列逐格一致；参考 `1×=ISO 50`） | [14 双语 HTML](Xiaomi-14/Xiaomi14_全镜头模式表.html)（125 行） | [中文 PNG](Xiaomi-14/Xiaomi14_传感器模式介绍图.png) · [EN PNG](Xiaomi-14/Xiaomi14_Sensor_Mode_Atlas_EN.png) | [14 报告](Xiaomi-14/houji_传感器模式与增益分析报告.md) | [progress.md](Xiaomi-14/progress.md) · [thought-chain.md](Xiaomi-14/thought-chain.md) · [verification.json](Xiaomi-14/verification.json) |

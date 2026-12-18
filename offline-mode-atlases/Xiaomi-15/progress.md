@@ -1,4 +1,4 @@
-# Xiaomi Xiaomi 15 (dada) 离线分析进度 / Progress
+# Xiaomi 15 (dada) 离线分析进度 / Progress
 
 ## 已完成 / Completed
 

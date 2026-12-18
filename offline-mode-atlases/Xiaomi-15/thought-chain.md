@@ -1,4 +1,4 @@
-# Xiaomi Xiaomi 15 (dada) 离线逆向思维链 / Thought Chain
+# Xiaomi 15 (dada) 离线逆向思维链 / Thought Chain
 
 ## 1. 现象与基线 / Phenomenon and Baseline
 

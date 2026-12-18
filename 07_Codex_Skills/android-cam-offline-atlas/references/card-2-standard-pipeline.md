@@ -31,9 +31,13 @@ Do NOT open the huge `draft.json` file directly. Instead generate and read the c
 
 Now read `<WORK_DIR>/summary.md` AND [Card 4: CMOS & HDR Dictionary](card-4-sensor-hdr-dictionary.md).
 
-Check every lens and every non-trivial mode (especially `IMG >= 2`, `RAW14/16`, `DCG_Type19`, `DCGCombine`, `SHDR`, `VideoNight`):
-1. Are dual-supplier modules (e.g., `ofilm` vs `sunny`) identical in mode count, resolution, and HDR registers? Note any difference.
-2. Check every `ON_CHIP_DCG14` / `SPLIT_DXG_2X10B` / `STAGGER2_DOL2` / `TCG_LOFIC` hint against Card 4's Hard Decision Table AND the sibling `.so` HDR strings shown in `summary.md`.
+Check every lens and every non-trivial mode (especially **`bitWidth >= 12`** single streams, **`IMG >= 2`** multi-streams, `DCG_Type19`, `DCGCombine`, `SHDR`, `VideoNight`):
+1. **NEVER assume 12/14-bit single stream or multi-stream = DCG!** Apply Card 4's **4-Way Cross-Verification Rule** on every 12/14-bit or multi-stream mode:
+   - Compare static registers against **same-brand cross-generation sensors** in Card 4 Table 2.2, `<KB_ROOT>/hardware-database/<Vendor>/`, and `<KB_ROOT>/offline-mode-atlases/` (e.g. OmniVision `OVX9000/OVX9100/OVX9500/OV50X/OV50M`, Samsung `S5KJN5/S5KHPE/S5KGN8`, Sony `IMX989/IMX858`, SmartSens `STX9500U`). **NEVER run a blind recursive search (`Get-ChildItem -Recurse` / `grep -r`) across the entire `<KB_ROOT>`**, because local workspaces may contain multi-GB unpacked firmware folders that will stall your shell — read Card 4 Table 2.2 or targeted `hardware-database/<Vendor>/` / `offline-mode-atlases/<Device>/` paths directly;
+   - Compare against same-sensor `crossModeHdrDiffs` in `summary.md`;
+   - Cross-check sibling `.so` ARM64 callbacks & HDR strings;
+   - Cross-check official CMOS vendor spec / product page description (or honestly note `vendor spec unverified offline` when offline).
+2. Are dual-supplier modules (e.g., `ofilm` vs `sunny`) identical across ALL 14 columns (including VC, registers, mode count)? Note any difference.
 3. If an `aispsensormodesettings.json` file exists in `<INPUT_DIR>`, inspect it quickly to cross-check mode IDs (e.g. `dxg`, `dol2`, `quad`).
 
 ---

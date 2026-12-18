@@ -7,28 +7,28 @@
   "pageErrors": [],
   "outputs": {
     "Xiaomi15_全镜头模式表.html": {
-      "bytes": 518324,
-      "sha256": "74074e500abd43dda5d28e676d8eb1b063c66e957d1d914b8ee2f731a52abb54"
+      "bytes": 520548,
+      "sha256": "4d0d9d84f66910b05182ff7fec3cae3be90ecaea716ef5a3289ac7dc3555b26f"
     },
     "dada_传感器模式与增益分析报告.md": {
-      "bytes": 58059,
-      "sha256": "77edeb7252502fed4bf30c4dfcc036f1cb6ef58fbd0a8b98f60f14f3a5b18b0e"
+      "bytes": 58055,
+      "sha256": "e58238220970ad9eced6e16ce9d823625c0d5020481c3d8105b3c5bf3f85ac3e"
     },
     "thought-chain.md": {
-      "bytes": 2058,
-      "sha256": "d2a46c7ad3656ff8c877a1162b8ab957a9135919a6aea41e569c1f64d1efc317"
+      "bytes": 2051,
+      "sha256": "d5cb2c957af285b2c7f9d0a8f39a8cc98b823dbe4a853cbc36eb3046cb6e17e2"
     },
     "progress.md": {
-      "bytes": 590,
-      "sha256": "046acabb18bb2ef8732eadd915a3901c62455a9294cf1e66e7aa1780b7cb3387"
+      "bytes": 583,
+      "sha256": "aef46fd3e3ad6c38a39c9dfcea826505ed4783e000b2d7568ed4eda49afaff0e"
     },
     "Xiaomi15_传感器模式介绍图.png": {
-      "bytes": 1078889,
-      "sha256": "a3c5a7eb095dc4e4f0a64565cdb95eb2f48c2b731f1daccc683e2dd635ac69ab"
+      "bytes": 1076962,
+      "sha256": "46a1d504e7d6e99ba947991ce32b32863e79082ceb1acfb286dcacee03c202d4"
     },
     "Xiaomi15_Sensor_Mode_Atlas_EN.png": {
-      "bytes": 1050080,
-      "sha256": "476b86e620b6a9000f728bc63e43f19c84c2912878f8d340c95347238685721a"
+      "bytes": 1048089,
+      "sha256": "8156fa34d9d0df46592f8657b38043e625dc89c3ff8c709f324e1dee35350ff8"
     }
   },
   "html": {
@@ -44,8 +44,8 @@
   "png": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "453f989d060a28e7cb20077f9d81a824e842e0c3eba7fe6ec7b7a72b09d0ac2f",
-    "secondPixelsSha256": "453f989d060a28e7cb20077f9d81a824e842e0c3eba7fe6ec7b7a72b09d0ac2f",
+    "pixelsSha256": "c8b4143e90031a13dc2e54522e24e87ef908c21826e1a5b1367dee4d477c7798",
+    "secondPixelsSha256": "c8b4143e90031a13dc2e54522e24e87ef908c21826e1a5b1367dee4d477c7798",
     "layout": {
       "width": 2160,
       "height": 5091,
@@ -58,8 +58,8 @@
   "pngEn": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "ab89de9989a01cf9e66e8868ed1a6f0ab65d0c777e20881417079d777b661422",
-    "secondPixelsSha256": "ab89de9989a01cf9e66e8868ed1a6f0ab65d0c777e20881417079d777b661422",
+    "pixelsSha256": "00a99a3bdc541340727313dd6b6250208c85c6872def61b89443146a42645bc8",
+    "secondPixelsSha256": "00a99a3bdc541340727313dd6b6250208c85c6872def61b89443146a42645bc8",
     "layout": {
       "width": 2160,
       "height": 5136,

@@ -19,6 +19,34 @@ This card provides the **verified hardware & firmware prior knowledge** needed t
 
 ## 2. Hard HDR / DCG / LOFIC Classification Matrix (Anti-Hallucination Rules)
 
+### 2.1 Mandatory 4-Way Cross-Verification Rule (12/14-bit & Multi-Stream Modes)
+
+> **CRITICAL**: A **single-stream 12-bit or 14-bit mode** (e.g. `RAW12` / `RAW14`) is **NOT automatically DCG** (it can be ordinary linear 12/14-bit ADC readout, like `OVX9100 M19`!). Likewise, a **multi-stream mode** (`2×RAW10` / `2×RAW12`) is **NOT automatically DCG** (it can be Stagger2/DOL2, Split-DXG with combine OFF, or Quad+DOL2).
+
+Before labeling ANY `bitWidth >= 12` or `imageStreamCount >= 2` mode as `ON_CHIP_DCG*` / `SPLIT_DXG*` / `*_LOFIC`, you **MUST** cross-check ALL 4 sources:
+1. **Cross-Generation Same-Brand KB Register Table**: Compare against verified same-brand sensors across generations in `<KB_ROOT>/hardware-database/<Vendor>/` and `<KB_ROOT>/offline-mode-atlases/` (see Table 2.2 below!).
+2. **Same-Sensor Cross-Mode Register Diff**: Inspect `crossModeHdrDiffs` vs same-geometry baseline linear mode (verify actual gain/combine/timing register flips, not just `DT 0x2C/0x2D`).
+3. **Sibling `sensor.so` ARM64 Callback & Strings**: Confirm whether `CalculateExposure` / `FillExposureSettings` actually dispatches a DCG/DXG/DSG/LOFIC branch (shared CIT, dual/triple AG slot writes, dynamic combine regs like `0x5006`/`0x501A`) rather than ordinary single-gain linear exposure.
+4. **Official CMOS Vendor Spec / Product Description**: Check whether the sensor vendor officially specifies linear 12/14-bit, single-exposure DCG/DSG, DOL/Stagger HDR, or LOFIC for that exact sensor family (if running purely offline without web access, explicitly state `vendor spec unverified offline` rather than fabricating marketing claims).
+
+### 2.2 Verified Cross-Generation Same-Brand Register Reference Table
+
+| Brand · Sensor · Device Sample | Output | Key Mode / Combine / Gain Registers (Hex) | Verified Classification |
+|---|---|---|---|
+| **OV · OVX9100** (Xiaomi 15 / 15 Pro M20) | `1×RAW14` (`0x2D`) | `3823=06`, `3506/3546/3586=59`, `350D=01`, `5000=2B`, **`5002=41`**, **`6A03=41`** (+ dyn `5006=02`) | **`ON_CHIP_DCG14`** (shared CIT; unique combine mode) |
+| **OV · OVX9100** (Xiaomi 15 / 15 Pro M19) | `1×RAW14` (`0x2D`) | `3823=04`, `3506=F8`, `350D=00`, `5000=2B`, **`5002=00`**, **`6A03=00`** | **`SINGLE_STREAM`** (**Plain RAW14, NOT DCG!**) |
+| **OV · OVX9100** (Xiaomi 15 / 15 Pro M04/11/16/22) | `2×RAW10` (`0x2B`) | `3823=06`, `3506/3546/3586=59`, `350D=01`, `5000=2B`, **`5002=00`**, **`6A03=00`** | **`SPLIT_DXG_2X10B`** (combine OFF, NOT DCG14) |
+| **OV · OVX9100** (Xiaomi 15 / 15 Pro M05/12/17/23) | `2×RAW10` (`0x2B`) | **`3823=84`**, `3506=F8`, `350D=00`, `5000=2B`, `5002=00` | **`STAGGER2_DOL2`** (sequential 2-exp, NOT DCG) |
+| **OV · OVX9500** (Xiaomi 17 M03) | `1×RAW14` (`0x2D`) | `3823=06`, `3506/3546/3586=1B/19/98`, `350D=01`, `5000=2F`, **`5002=71`** | **`ON_CHIP_DCG14`** (HCG CIT shared, LCG AG at `3548`) |
+| **OV · OV50X** (Xiaomi 17 Ultra M04 / M06) | `1×RAW14` / `2×RAW10` | `5000=2F`, **`5002=75`** (M04 combine) vs **`5002=40`** (M06 split); `3508`=HCG, `3588`=LCG, `3548`=LOFIC | **`DCG_LOFIC`** / **`ON_CHIP_DCG14`** (3rd path proved) |
+| **OV · OV50M** (Xiaomi 17 Pro M03) | `1×RAW14` (`0x2D`) | `3823=06`, `5000=35`, `5002=0F` (also `0F` in RAW10!), `6A03=75i` | **`ON_CHIP_DCG14`** (proves `5002`/`6A03` alone cannot classify) |
+| **Samsung · S5KJN5** (Xiaomi 17 Pro M07 vs M06) | `1×RAW12` (`0x2C`) | `0x0112=0C0C` + DSG callback vs `M06` RAW10 | **`ON_CHIP_DCG12`** (Samsung DSG; verify `.so` + `0x0702`) |
+| **Samsung · S5KJN5** (Xiaomi 15 M08 vs M05) | `2×RAW10` (`0x2B`) | Type 19 DCG cap (`M08`) vs `SHDR` cap (`M05`, `.so` `ModeSwitch: SHDR`) | **`SPLIT_DXG_2X10B`** (`M08`) vs **`STAGGER2_DOL2`** (`M05`) |
+| **SmartSens · STX9500U** (Xiaomi 17 Pro/PM) | `1×RAW14` + LOFIC | HCG (`3E08`) + LCG (`3E10`) + LOFIC (`3E26`) 3-path gain control | **`DCG_LOFIC`** (3 independent gain slots proved in `.so`) |
+| **Sony · IMX989 / IMX858** (vivo X90 Pro / 15 Pro) | `1×RAW14` / `1×RAW10` | `0x0112/0113` bit depth (`0A0A`/`0E0E`), `0x3170..72` DCG control; `IMX858` DG window `0xC0C0/C8` | Verify `0x0112` + DCG ctrl + `.so` gain formula together |
+
+### 2.3 Exact `hdrCategory` Decision Table
+
 Use ONLY the exact `hdrCategory` enum values below. **Never upgrade a mode without ALL required evidence!**
 
 | `hdrCategory` | Mandatory Binary Evidence (ALL must hold) | Forbidden Misclassifications |
@@ -53,10 +81,13 @@ Every offline atlas MUST show **both** hardware analog gain (`×`) **and** a cle
 
 ---
 
-## 4. Real-World Pitfalls From Past Audits (Memorize These!)
+## 4. Zero-Tolerance Micro-Bug Checklist (8 Real-World Pitfalls — NEVER Repeat!)
 
-1. **Same `sensorId` ≠ Same Silicon Features**: `OVX9100` (Xiaomi 15/15 Pro) and `OVX9500` (Xiaomi 17) both return chip ID `0x5650` at `0x300A`, yet their DCG/HDR registers and LOFIC/conversion ratios differ! Never copy conclusions purely by `0x5650`.
-2. **`0x5002 bit0` is NOT a universal DCG switch**: On `OVX9100`, `M16 → M20` flips `0x5002: 0x00→0x41` and `0x6A03: 0x00→0x41` TOGETHER with `DT 0x2D` (RAW14) and `OP_clk` change; on `OV50M`, even ordinary RAW10 has `0x5002=0x0F`. Always require **stream format + capability + register + `.so` evidence together**.
-3. **Dual Suppliers (`ofilm` / `sunny` / `semco`)**: Keep both supplier modules in the JSON so SHA-256 and mode tables remain 100% auditable, and NEVER assume dual suppliers are identical without checking every column — e.g. on Xiaomi 15 (`dada`), `ofilm` vs `sunny` `S5KJN5` tele3x differ in `M05` PDAF virtual channel (`VC1` vs `VC2`)!
-4. **CSI-2 PHY Math**: Never compute `D-PHY bps/lane` for `C-PHY` (`is3Phase == True`, 3-trio symbol encoding `~2.28 bits/sym`). Always label `3-trio C-PHY` vs `4-lane D-PHY` clearly.
-5. **Line Rate Formula (`v2_unified` Col 5)**: Always compute `fline = FLL × FPS`, `T_line = 1 / fline`, `T_read = H / fline`. NEVER compute `OP_clk / LLP` as line rate!
+1. **NEVER misread `ADCReadoutTime` (`0.5 / 0.8 / 1.1 / 2.5 ms`) as `minAnalogGain`**: In Chromatix v5, offset `0x11C` is `ADCReadoutTime` (matching v3 `0x0EC`), NOT minimum analog gain! CMOS hardware analog gain floor is ALWAYS `>= 1.0×` (`ISO_min >= 1× Base ISO`). Never output `ISO 25` when `1× = ISO 50`!
+2. **NEVER assume `12/14-bit single stream = DCG`**: Example — Xiaomi 14 `OVX9000` has 20+ ordinary linear `1×RAW14` modes (`3823=04, 5002=00, 6A03=00`) alongside true `ON_CHIP_DCG14` modes (`3823=06, 3506=59, 350D=01, 5002=41, 6A03=41`). Always apply the 4-Way Cross-Verification Rule!
+3. **NEVER assume `2×RAW10 multi-stream = On-Chip DCG14`**: Multi-stream `2×RAW10` with Type 19 DCG cap and `5002=00` is `SPLIT_DXG_2X10B` (on-chip combine OFF); with `SHDR` or `3823=84/C4` it is `STAGGER2_DOL2` / `STAGGER3_DOL3`.
+4. **Same `sensorId` ≠ Same Silicon Features**: `OVX9000` (Xiaomi 14), `OVX9100` (Xiaomi 15/15 Pro), and `OVX9500` (Xiaomi 17) ALL return chip ID `0x5650` at `0x300A`, yet their mode tables, Stagger3 vs Split-DXG support, and LOFIC/conversion ratios differ!
+5. **`0x5002 bit0` is NOT a universal DCG switch**: On `OVX9000`/`OVX9100`, `5002=41 + 6A03=41 + 3823=06 + DT 0x2D` act together; on `OV50M`, even ordinary RAW10 has `5002=0F`. Always require **stream format + capability + register + `.so` + vendor spec together**.
+6. **NEVER claim dual suppliers (`ofilm`/`sunny`/`semco`) are "100% identical" without checking `SUPPLIER_PARITY`**: Always read the `SUPPLIER_PARITY` lines printed by `ocs_atlas.py summary` (e.g. Xiaomi 15 `S5KJN5 M05` differs in PDAF `VC1` vs `VC2`!).
+7. **NEVER mix up Quad/Remosaic `quadAG` (`16×`) with Binned `globalMaxAG` (`63.75× / 64× / 160×`)**: Always copy sensor IDs, `globalMaxAG`, `quadAG`, and HDR mode IDs verbatim from `ocs_render.py`'s `VERIFIED LENS FACTS TABLE`.
+8. **CSI-2 PHY & Line Rate Math**: Always compute `fline = FLL × FPS`, `T_line = 1 / fline`, `T_read = H / fline` (NEVER `OP_clk / LLP`), and NEVER apply D-PHY `bps/lane` math to `C-PHY` (`3-trio`, ~2.28 bits/sym).

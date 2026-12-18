@@ -214,6 +214,213 @@ def detect_bin_container(path: Path) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Qualcomm Chromatix v3 Decoder (SM8550 / SM8650 / Named Symbol Table)
+# ---------------------------------------------------------------------------
+class CamXv3Binary:
+    def __init__(self, blob: bytes, strict_crc: bool = True):
+        require(len(blob) >= 0xA8 + 4 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
+        declared = u32(blob, 0x1C)
+        require(declared == len(blob) - 4, f"v3 body size {declared} != len-4 ({len(blob)-4})")
+        ver = struct.unpack_from("<HHI", blob, 0x20)
+        require(ver[0] == 3, f"Expected v3 container, got {ver}")
+        stored = u32(blob, declared)
+        calc = zlib.crc32(blob[:declared]) & 0xFFFFFFFF
+        require(not strict_crc or stored == calc, f"v3 CRC32 mismatch: 0x{stored:08X} != 0x{calc:08X}")
+        _, dir_off, sec_cnt = struct.unpack_from("<QII", blob, 0x98)
+        require(dir_off >= 0xA8 and sec_cnt >= 2 and dir_off + sec_cnt * 12 <= declared, "Invalid v3 directory")
+
+        secs: dict[int, tuple[int, int]] = {}
+        for kind, start, length in struct.iter_unpack("<III", blob[dir_off : dir_off + sec_cnt * 12]):
+            secs[kind] = (start, length)
+        require(0 in secs and 1 in secs, "Missing v3 symbol or data section")
+        self.data_start, self.data_size = secs[1]
+        self.data = blob[self.data_start : self.data_start + self.data_size]
+
+        sym_s, sym_l = secs[0]
+        require(sym_l % 60 == 0, f"Invalid v3 symbol table size {sym_l}")
+        self.module_list: list[dict[str, Any]] = []
+        self.symbols: dict[int, dict[str, Any]] = {}
+        for eid, nb, ver_w, kind_w, mode_idx, off, sz, gid in struct.iter_unpack("<I32s6I", blob[sym_s : sym_s + sym_l]):
+            entry = {
+                "symbolID": eid, "name": cstr(nb), "offset": off, "size": sz,
+                "fileOffset": self.data_start + off, "gid": gid,
+            }
+            self.symbols[eid] = entry
+            self.module_list.append(entry)
+
+        self.header = {
+            "container": "qti-chromatix-v3",
+            "version": ".".join(map(str, ver)),
+            "parser": cstr(blob[0x28:0x58]),
+            "binaryTag": cstr(blob[0x58:0x98]),
+            "fileSize": len(blob),
+            "symbolCount": len(self.symbols),
+            "checksum": {"algorithm": "CRC32", "valid": stored == calc, "stored": f"0x{stored:08X}"},
+            "sha256": sha256(blob).hexdigest(),
+        }
+
+    def payload(self, entry: dict[str, Any]) -> bytes:
+        return self.data[entry["offset"] : entry["offset"] + entry["size"]]
+
+    def refs(self, obj: bytes, name: str) -> list[tuple[int, int, dict[str, Any]]]:
+        hits = []
+        for off in range(0, len(obj) - 7, 4):
+            cnt, eid = struct.unpack_from("<II", obj, off)
+            ent = self.symbols.get(eid)
+            if cnt and ent is not None and ent["name"] == name:
+                hits.append((off, cnt, ent))
+        return hits
+
+    def reg_table(self, count: int, entry: dict[str, Any]) -> list[dict[str, Any]]:
+        pb = self.payload(entry)
+        require(len(pb) == count * 40, f"v3 regSetting len {len(pb)} != {count}*40")
+        writes = []
+        for seq, rec in enumerate(struct.iter_unpack("<10I", pb)):
+            _, _, addr, vcnt, vsid, addr_t, data_t, op, dcnt, dsid = rec
+            vals = []
+            if vcnt and vsid in self.symbols:
+                vb = self.payload(self.symbols[vsid])
+                if len(vb) == 4 * vcnt:
+                    vals = [v for (v,) in struct.iter_unpack("<I", vb)]
+            delay = 0
+            if dcnt and dsid in self.symbols and self.symbols[dsid]["size"] >= 4:
+                delay = u32(self.payload(self.symbols[dsid]), 0)
+            writes.append({
+                "seq": seq, "addr": f"0x{addr:04X}", "addrInt": addr,
+                "values": vals,
+                "valHex": ",".join(f"0x{v:02X}" if v <= 0xFF else f"0x{v:04X}" for v in vals),
+                "addrType": addr_t, "dataType": data_t, "delayMs": delay, "op": op,
+            })
+        return writes
+
+
+def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
+    sdd_ent = next((e for e in b.module_list if e["name"] == "sensorDriverData"), None)
+    require(sdd_ent is not None and sdd_ent["size"] >= 0x140, "Missing v3 sensorDriverData")
+    obj = b.payload(sdd_ent)
+
+    name_refs = b.refs(obj, "sensorName")
+    sname = cstr(b.payload(name_refs[0][2])) if name_refs else b.header["binaryTag"]
+    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", obj, 0x2C)
+
+    mclk = None
+    pwr_refs = b.refs(obj, "powerSetting")
+    if pwr_refs:
+        pb = b.payload(pwr_refs[0][2])
+        if len(pb) == pwr_refs[0][1] * 12:
+            mclk = next((val for kind, val, _ in struct.iter_unpack("<III", pb) if kind == 0 and val > 1_000_000), None)
+
+    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0x118 on older v3, 0x11C on SM8650 v3)
+    gains_off = 0x118
+    for cand_off in (0x11C, 0x118, 0x120, 0x114):
+        if cand_off + 16 <= len(obj):
+            g1, g2 = struct.unpack_from("<dd", obj, cand_off)
+            if math.isfinite(g1) and math.isfinite(g2) and 1.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
+                gains_off = cand_off
+                break
+    max_ag = f64(obj, gains_off)
+    max_dg = f64(obj, gains_off + 8)
+    v_off = u32(obj, gains_off + 0x18)
+    max_lc = u32(obj, gains_off + 0x24)
+    min_refs = b.refs(obj, "minLineCount")
+    min_lc = u32(b.payload(min_refs[0][2]), 0) if (min_refs and min_refs[0][2]["size"] >= 4) else None
+
+    res_refs = b.refs(obj, "resolutionInfo")
+    require(bool(res_refs), "Missing v3 resolutionInfo")
+    rd_refs = b.refs(b.payload(res_refs[0][2]), "resolutionData")
+    require(bool(rd_refs), "Missing v3 resolutionData")
+    _, m_cnt, rd_ent = rd_refs[0]
+    m_blob = b.payload(rd_ent)
+    require(m_cnt > 0 and len(m_blob) % m_cnt == 0, f"Invalid v3 resolutionData {len(m_blob)}/{m_cnt}")
+    m_stride = len(m_blob) // m_cnt
+
+    modes = []
+    for idx in range(m_cnt):
+        mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
+        st_ref = next(
+            (r for r in b.refs(mb, "streamConfiguration") if r[1] <= 16 and r[2]["size"] % r[1] == 0 and r[2]["size"] // r[1] >= 36),
+            None,
+        )
+        require(st_ref is not None, f"v3 Mode {idx} missing streamConfiguration")
+        st_off, st_cnt, st_ent = st_ref
+        st_pb = b.payload(st_ent)
+        st_stride = st_ent["size"] // st_cnt
+
+        streams = []
+        for pos in range(0, len(st_pb), st_stride):
+            srec = st_pb[pos : pos + st_stride]
+            vc_refs = b.refs(srec, "vc")
+            vc_str = "0"
+            if vc_refs:
+                vc_cnt, vc_ent = vc_refs[0][1], vc_refs[0][2]
+                if vc_ent["size"] == 4 * vc_cnt:
+                    vc_vals = struct.unpack(f"<{vc_cnt}I", b.payload(vc_ent))
+                    vc_str = "/".join(str(v) for v in vc_vals)
+            dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<7I", srec, 8)
+            streams.append({
+                "vc": vc_str,
+                "dataFormatHex": f"0x{dt:02X}",
+                "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                "xStart": x0, "yStart": y0, "width": w, "height": h,
+                "bitWidth": bits, "streamType": st_type,
+                "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+            })
+
+        reg_ref = next((r for r in b.refs(mb, "regSetting") if r[2]["size"] == r[1] * 40), None)
+        regs = b.reg_table(reg_ref[1], reg_ref[2]) if reg_ref else []
+
+        llp, fll = struct.unpack_from("<II", mb, st_off + 0x10)
+        min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20)
+        fps = f64(mb, st_off + 0x34)
+        lanes = u32(mb, st_off + 0x44)
+        settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50)
+
+        caps = []
+        cap_refs = b.refs(mb, "capability")
+        if cap_refs and cap_refs[0][2]["size"] == 4 * cap_refs[0][1]:
+            caps = list(struct.unpack(f"<{cap_refs[0][1]}I", b.payload(cap_refs[0][2])))
+
+        mode_max_gain = None
+        mg_refs = b.refs(mb, "maxAnalogGain")
+        if mg_refs and mg_refs[0][2]["size"] == 8:
+            val = f64(b.payload(mg_refs[0][2]), 0)
+            if 0.0 < val <= 4096.0:
+                mode_max_gain = val
+
+        primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
+        modes.append(_build_mode_record(
+            res_index=idx, primary=primary, streams=streams, fps=fps, llp=llp, fll=fll,
+            op_clk=op_clk, lanes=lanes, is_cphy=bool(cphy_flag), settle=settle,
+            hbin=hbin, vbin=vbin, caps=caps, mode_min_gain=None, mode_max_gain=mode_max_gain,
+            global_max_ag=max_ag, regs=regs,
+        ))
+
+    return {
+        "header": b.header,
+        "slaveInfo": {
+            "sensorName": sname,
+            "sensorId": f"0x{chip_id:04X}",
+            "sensorIdReg": f"0x{id_reg:04X}",
+            "sensorIdMask": f"0x{id_mask:04X}",
+            "slaveAddr8Bit": f"0x{slave_addr:02X}",
+            "slaveAddr7Bit": f"0x{slave_addr >> 1:02X}",
+            "mclkHz": mclk,
+        },
+        "exposureControlInfo": {
+            "frameLengthLinesAddr": "0x0000",
+            "coarseIntegrationTimeAddr": "0x0000",
+            "globalAnalogGainAddr": "0x0000",
+            "maxAnalogGain": round(max_ag, 4),
+            "maxDigitalGain": round(max_dg, 4),
+            "verticalOffset": v_off,
+            "maxLineCount": max_lc,
+            "minLineCount": min_lc,
+        },
+        "modes": modes,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Qualcomm Chromatix v5 Decoder (SM8750 / Parameter Parser V5.x)
 # ---------------------------------------------------------------------------
 class CamXv5Binary:
@@ -387,15 +594,9 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
             if len(cb) == 4 * cc:
                 caps = list(struct.unpack(f"<{cc}I", cb))
 
-        mode_min_gain = None
+        # v5@0x11C is ADCReadoutTime (matching v3@0x0EC), NOT minAnalogGain!
+        mode_min_gain = 1.0
         mode_max_gain = None
-        gmin_c, gmin_sid = struct.unpack_from("<II", mb, 0x11C)
-        if gmin_c == 1 and gmin_sid in b.symbols:
-            gb, _ = b.sym(gmin_sid)
-            if len(gb) == 8:
-                val = f64(gb, 0)
-                if 0.0 < val <= 1024.0:
-                    mode_min_gain = val
         gmax_c, gmax_sid = struct.unpack_from("<II", mb, 0x12C)
         if gmax_c == 1 and gmax_sid in b.symbols:
             gb, _ = b.sym(gmax_sid)
@@ -648,17 +849,20 @@ def _build_mode_record(
         if r["addrInt"] in WATCHLIST_REGS:
             watch_hits[r["addr"]] = r["valHex"]
 
-    # Conservative preliminary HDR hint (NEVER overclaims On-Chip DCG!)
+    # Conservative preliminary HDR hint (NEVER overclaims On-Chip DCG from 12/14-bit or multi-stream alone!)
     cap_set = set(caps)
-    if bits >= 14 and len(img_streams) == 1 and (31 in cap_set or 19 in cap_set or watch_hits.get("0x5002") in ("0x41", "0x71", "0x75")):
+    if bits >= 14 and len(img_streams) == 1 and (31 in cap_set or (19 in cap_set and watch_hits.get("0x5002") in ("0x41", "0x71", "0x75"))):
         auto_hint = "ON_CHIP_DCG14"
-        hint_reason = "1x RAW14/16 stream + DCGCombine/DCG cap or static combine reg; verify shared CIT in .so"
+        hint_reason = "Candidate 1x RAW14/16 + DCGCombine cap/reg; MUST cross-check same-brand KB regs, .so callback, and sensor vendor spec"
+    elif bits >= 12 and len(img_streams) == 1:
+        auto_hint = "SINGLE_STREAM"
+        hint_reason = f"1x RAW{bits} single stream (12/14-bit != automatic DCG! Cross-check same-brand KB regs, .so callback, and official vendor spec before upgrading)"
     elif len(img_streams) >= 2 and bits <= 12 and 19 in cap_set:
         auto_hint = "SPLIT_DXG_2X10B" if bits == 10 else "SPLIT_DXG_2X12B"
-        hint_reason = "Multi-stream RAW10/12 with Type 19 DCG cap (on-chip combine OFF; do NOT label On-Chip DCG14)"
+        hint_reason = "Multi-stream RAW10/12 with Type 19 DCG cap (on-chip combine OFF; cross-check .so & same-brand KB regs)"
     elif len(img_streams) >= 2:
         auto_hint = "STAGGER2_DOL2" if len(img_streams) == 2 else "STAGGER3_DOL3"
-        hint_reason = f"Multi-stream ({len(img_streams)}x RAW{bits}) without Type 19 DCG cap (SHDR / Stagger / DOL)"
+        hint_reason = f"Multi-stream ({len(img_streams)}x RAW{bits}) without Type 19 DCG cap (candidate SHDR/Stagger/DOL; cross-check .so & vendor spec)"
     elif 10 in cap_set:
         auto_hint = "ISZ_CROP"
         hint_reason = "In-Sensor Zoom capability declared"
@@ -932,7 +1136,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         elif low.endswith((".json", ".xml")) and any(k in low for k in ("aisp", "camera", "sensor", "dfx", "mode")):
             configs.append(p.relative_to(root).as_posix())
 
-    supported_versions = {"qti-chromatix-v6"}
+    supported_versions = {"qti-chromatix-v3", "qti-chromatix-v6"}
     if not args.disable_v5:
         supported_versions.add("qti-chromatix-v5")
 
@@ -1496,6 +1700,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
         try:
             if custom_layout is not None:
                 dec = decode_generic_chromatix(raw, custom_layout, strict_crc=True)
+            elif info["container"] == "qti-chromatix-v3":
+                dec = decode_v3_sensor(CamXv3Binary(raw, strict_crc=True))
             elif info["container"] == "qti-chromatix-v5" and not args.disable_v5:
                 dec = decode_v5_sensor(CamXv5Binary(raw, strict_crc=True))
             elif info["container"] == "qti-chromatix-v6":
@@ -1621,6 +1827,10 @@ def cmd_sanity(args: argparse.Namespace) -> int:
     total_modes = 0
     for mod in modules:
         mname = mod.get("slaveInfo", {}).get("sensorName", mod.get("moduleFile", "unknown"))
+        ec = mod.get("exposureControlInfo", {})
+        g_ag = ec.get("maxAnalogGain")
+        if not (isinstance(g_ag, (int, float)) and math.isfinite(g_ag) and 1.0 <= g_ag <= 4096.0):
+            errors.append(f"PHYSICS_GLOBAL_GAIN: {mname} invalid maxAnalogGain={g_ag!r}")
         modes = mod.get("modes", [])
         if not modes:
             errors.append(f"{mname}: decoded 0 modes")
@@ -1650,6 +1860,12 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                 errors.append(f"PHYSICS_OPCLK: {mid} invalid opClkHz={op_clk}")
             if bits not in (8, 10, 12, 14, 16):
                 errors.append(f"PHYSICS_BITS: {mid} invalid bitWidth={bits}")
+            ag_min = m.get("analogGainMin", 1.0)
+            ag_max = m.get("analogGainMax", 1.0)
+            if not (isinstance(ag_min, (int, float)) and ag_min >= 1.0):
+                errors.append(f"PHYSICS_MIN_GAIN: {mid} analogGainMin={ag_min!r} (<1.0x is impossible on CMOS PGA; check if ADCReadoutTime was misread)")
+            if not (isinstance(ag_max, (int, float)) and ag_max >= ag_min):
+                errors.append(f"PHYSICS_MAX_GAIN: {mid} analogGainMax={ag_max!r} < analogGainMin={ag_min!r}")
 
             # 2. Anti-hallucination semantic rules
             cat = m.get("hdrCategory")
@@ -1668,16 +1884,43 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                     )
                 if cat == "ON_CHIP_DCG14" and bits < 14:
                     errors.append(f"ANTI_HALLUCINATION_DCG14: {mid} labeled ON_CHIP_DCG14 but bitWidth={bits} (<14)")
+                if cat == "ON_CHIP_DCG12" and bits < 12:
+                    errors.append(f"ANTI_HALLUCINATION_DCG12: {mid} labeled ON_CHIP_DCG12 but bitWidth={bits} (<12)")
+                if args.strict_final:
+                    note_l = str(m.get("evidenceNote", "")).lower()
+                    has_reg = bool(re.search(r"0x[0-9a-f]{3,4}|reg|寄存器|5002|3823|3506|3e0|0702|0112", note_l))
+                    has_drv_or_kb = any(k in note_l for k in (".so", "callback", "combine", "dcgcombine", "dxg", "dsg", "cit", "kb", "跨代", "规格", "datasheet", "spec", "同品牌"))
+                    if not (has_reg and has_drv_or_kb):
+                        errors.append(
+                            f"DCG_EVIDENCE_TOO_WEAK: {mid} labeled {cat} without BOTH register evidence AND .so/KB/vendor-spec cross-check in evidenceNote "
+                            f"(12/14-bit single stream alone is NOT proof of DCG!)"
+                        )
             if cat in ("LOFIC", "TCG_LOFIC", "DCG_LOFIC"):
                 note = str(m.get("evidenceNote", "")).lower()
                 if "lofic" not in note and "third" not in note and "三路" not in note:
                     errors.append(f"ANTI_HALLUCINATION_LOFIC: {mid} labeled {cat} without explicit LOFIC/3rd-gain evidence in evidenceNote")
 
-            # 3. Reference ISO math check
+            # 3. Reference ISO math check + manual range floor guard
             iso1x = m.get("referenceIso1x")
             if iso1x is not None:
                 if not (isinstance(iso1x, (int, float)) and 10 <= iso1x <= 400):
                     errors.append(f"ISO_1X_RANGE: {mid} referenceIso1x={iso1x} looks implausible")
+                iso_rng = str(m.get("referenceIsoRange") or "")
+                m_lo = re.search(r"ISO\s*(\d+(?:\.\d+)?)", iso_rng, re.IGNORECASE)
+                if m_lo and float(m_lo.group(1)) < float(iso1x) * 0.95:
+                    errors.append(
+                        f"ISO_FLOOR_VIOLATION: {mid} referenceIsoRange={iso_rng!r} starts below 1x base ISO {iso1x} "
+                        f"(check if ADCReadoutTime <1.0 was misread as minAnalogGain!)"
+                    )
+
+            # 4. Missed On-Chip DCG14 warning (catches OV single-stream RAW14 with combine regs left as SINGLE_STREAM)
+            if cat == "SINGLE_STREAM" and img_cnt == 1 and bits >= 14:
+                wr = m.get("watchlistRegs", {})
+                if wr.get("0x3823") == "0x06" and wr.get("0x5002") in ("0x41", "0x71", "0x75"):
+                    warnings.append(
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with 0x3823=0x06 & 0x5002={wr.get('0x5002')} "
+                        f"but labeled SINGLE_STREAM — double-check against Card 4 Table 2.2!"
+                    )
 
             if args.strict_final:
                 if m.get("reviewStatus") != "REVIEWED":
@@ -1789,6 +2032,28 @@ def cmd_summary(args: argparse.Namespace) -> int:
         f"# COMPACT SUMMARY: {dev.get('brand')} {dev.get('model')} ({dev.get('codename')}) | SoC={dev.get('soc')}",
         f"Modules={data['summary']['decodedModules']} | TotalModes={data['summary']['totalModes']} | OEMConfigs={list(data.get('oemConfigHints', {}).keys())}",
     ]
+    # Automatic dual-supplier parity check across all 14 canonical columns
+    by_role_id: dict[str, list[dict[str, Any]]] = {}
+    for mod in data.get("modules", []):
+        rk = f"{mod.get('lensRole')}:{mod.get('slaveInfo', {}).get('sensorId')}"
+        by_role_id.setdefault(rk, []).append(mod)
+    for rk, grp in by_role_id.items():
+        if len(grp) >= 2:
+            a, b = grp[0], grp[1]
+            ma, mb = a.get("modes", []), b.get("modes", [])
+            diffs_p = []
+            if len(ma) != len(mb):
+                diffs_p.append(f"modeCount {len(ma)} vs {len(mb)}")
+            else:
+                for x, y in zip(ma, mb):
+                    for fld in ("width", "height", "fps", "llp", "fll", "opClkHz", "primaryStreamStr", "shortStreamStr", "pdafStreamStr", "metaStreamStr", "analogGainMax", "watchlistRegs"):
+                        if x.get(fld) != y.get(fld):
+                            diffs_p.append(f"{x['modeId']}.{fld} ({x.get(fld)} vs {y.get(fld)})")
+                            break
+            if not diffs_p:
+                lines.append(f"SUPPLIER_PARITY [{rk}]: {a['supplier']} == {b['supplier']} (100% identical across all {len(ma)} modes)")
+            else:
+                lines.append(f"SUPPLIER_PARITY [{rk}]: {a['supplier']} != {b['supplier']} — DIFFS: {'; '.join(diffs_p[:4])} (DO NOT claim 100% identical!)")
     for mod in data.get("modules", []):
         si = mod["slaveInfo"]
         ec = mod["exposureControlInfo"]
