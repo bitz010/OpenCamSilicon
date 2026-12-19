@@ -46,7 +46,7 @@
 
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
-| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线 OTA 固件模式表（无真机）** | 4 卡片宝宝级路由 + 内置高通 Chromatix **v3(SM8550/8650) / v5 / v6** 确定性解码器 + `probe --emit-layout` 未知布局探测 + 4 重防偷懒 DCG 门禁 + 中文镜头名与等效焦段一键渲染（本地 Qwen4 3–15 分钟一遍过） |
+| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线全自动 OTA 模式表（无真机）** | 5 卡片宝宝级路由（**新增 `Card 0` + `ocs_ota.py`**：全自动查包、镜像竞速、按 Range 只拉 `vendor+odm` / `vendor_dlkm` 分区并自动解 EROFS/EXT4）+ 内置高通 Chromatix **v3.4(SM8475) / v3.5(SM8550/8650) / v5 / v6** 解码器 + **2 亿/5000 万 2×/4× ISZ 光学公式与硬/非 RMSC（片上重排列）自动分级** + 4 重防偷懒 DCG 门禁 + 中英双语 2160px 长图一键渲染 |
 | **[`android-cam-unlock-kb`](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **真机全镜头全能力解锁（联动本知识库）** | v8.0 宝宝级 4 卡片路由（Card A 侦察 → Card B 全分辨率/高帧率解锁 → Card C DCG/LOFIC 像素验真 → Card D 一键回滚与 3 轮熔断），联动 `BABY_QUICK_INDEX.md` + `audit_gate.py` 5 阶段门禁与 Stage 6 PR 五件套生成 |
 | **[`android-cam-unlock-standalone`](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **零依赖独立真机版（盲测/离线外带）** | 与 `kb` 版共享字节级一致的 4 个核心脚本，不依赖外部知识库目录，内置全套英文手册与双轮对抗审计 |
 
@@ -131,7 +131,7 @@
 4. **必须原厂 ARM64 指令级回放实证（禁止静态猜表）**：必须串联回放 `CalculateExposure → FillExposureSettings`，严格区分“回调回报值”与“I²C 实写值”；**硬件 LOFIC 判定红线**要求模式枚举 + 真实增益底码/控制寄存器 + 单曝光不写独立短快门三重实锤，严禁把 DCG+VS 或软件别名冒充硬件 LOFIC。
 5. **双语六件套完整交付（纯离线也必须带双语图、进度日志与思维链）**：每个机型目录下必须齐备——① **纯离线中英双语 14 列交互网页（HTML，0 外部请求、0 死链，支持 `中文 / EN` 一键切换、`?lang=en` 与点击模式号直看 Fill I²C 写列）**、② **中英双版 2160px 超清长图（中文 PNG + 英文 PNG，双 Chrome 进程像素级一致、0 字形裁切溢出）**、③ **独立深度分析报告（MD，含 LOFIC 实写寄存器与倍率分析；旗舰新平台可单列对标实机成品的双流控制寄存器专表，如 18 Pro Max）**、④ **`verification.json`**（声明 `v2_unified` + `bilingual: true` + 全量 SHA-256）、⑤ **必填进度日志（`progress.md`）**、⑥ **必填排坑思维链（`thought-chain.md`）**。
 
-### 已收录离线逆向模式表（全 12 机统一双语 `v2_unified`）
+### 已收录离线逆向模式表（全 13 机统一双语 `v2_unified`）
 
 | 机型（代号 / SoC） | 硬件 LOFIC 核验结论与核心发现 | 双语交互网页（14 列 + Fill 抽屉） | 2160px 超清图（中 / 英） | 深度报告 / 寄存器专表 | 进度日志 & 思维链 |
 |---|---|---|---|---|---|
@@ -147,5 +147,6 @@
 | **Xiaomi 15** (`dada` · SM8750) | **无实证硬件 LOFIC**（首个本地 Qwen4 闭环；主摄 23mm `OVX9100` 唯一片上 DCG14 `M20` + 4 档 Split-DXG；2.6× 浮动长焦 60mm `S5KJN5` `160×` 实证双供 `M05` PDAF `VC1/VC2` 差异；参考 `1×=ISO 50`） | [15 双语 HTML](offline-mode-atlases/Xiaomi-15/Xiaomi15_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-15/Xiaomi15_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-15/Xiaomi15_Sensor_Mode_Atlas_EN.png) | [15 报告](offline-mode-atlases/Xiaomi-15/dada_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-15/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-15/thought-chain.md) |
 | **Xiaomi 14** (`houji` · SM8650) | **无实证硬件 LOFIC**（本地 Qwen4 单会话闭环；主摄 23mm `OVX9000` 精准识别 8 档真片上 `ON_CHIP_DCG14` 含 4K60 + 4 档 `STAGGER3_DOL3` `255×`，排除 16 档线性 RAW14；中文焦段 `23/14/75mm`） | [14 双语 HTML](offline-mode-atlases/Xiaomi-14/Xiaomi14_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-14/Xiaomi14_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-14/Xiaomi14_Sensor_Mode_Atlas_EN.png) | [14 报告](offline-mode-atlases/Xiaomi-14/houji_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-14/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-14/thought-chain.md) |
 | **Xiaomi 13** (`fuxi` · SM8550) | **无硬件 LOFIC / 无片上 DCG14**（本地 Qwen4 2 分 57 秒闭环；主摄 23mm `IMX800` `M08–M11` 实锤 2/3 曝 DOL-HDR 非 DCG，含 480/960fps；超广角 15mm `OV13B10`；3.2× 长焦 75mm `S5K3K1`；前置 `OV32C`） | [13 双语 HTML](offline-mode-atlases/Xiaomi-13/Xiaomi13_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-13/Xiaomi13_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-13/Xiaomi13_Sensor_Mode_Atlas_EN.png) | [13 报告](offline-mode-atlases/Xiaomi-13/fuxi_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-13/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-13/thought-chain.md) |
+| **Xiaomi 12S Ultra** (`thor` · SM8475) | **无片上 DCG14 / 无硬件 LOFIC**（本地 Qwen4-SC117 零干预全自动找包+只拉 `vendor+odm`+自解 SM8475 v3.4 56B 符号表交付；主摄 23mm `IMX989` 含 4 档 DOL3 + 1 档 DOL2 + 480/960fps，`M11` 诚实标待实测；超广角 12mm + 5× 潜望 120mm 双 `IMX586`；前置 `OV32C`） | [12SU 双语 HTML](offline-mode-atlases/Xiaomi-12S-Ultra/Xiaomi12SUltra_全镜头模式表.html) | [中文 PNG](offline-mode-atlases/Xiaomi-12S-Ultra/Xiaomi12SUltra_传感器模式介绍图.png) · [EN PNG](offline-mode-atlases/Xiaomi-12S-Ultra/Xiaomi12SUltra_Sensor_Mode_Atlas_EN.png) | [12S Ultra 报告](offline-mode-atlases/Xiaomi-12S-Ultra/thor_传感器模式与增益分析报告.md) | [progress.md](offline-mode-atlases/Xiaomi-12S-Ultra/progress.md) · [thought-chain.md](offline-mode-atlases/Xiaomi-12S-Ultra/thought-chain.md) |
 
 > 完整规范细则见 [offline-mode-atlases/README.md](offline-mode-atlases/README.md)。

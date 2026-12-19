@@ -9,10 +9,10 @@
 
 | 你的任务场景 | 第一步直接打开的文件（只读这 1 份入口！） | 适用模型 / 硬件 |
 |---|---|---|
-| **场景 1 · 纯离线分析 OTA 固件（没有真机，只要全镜头 14 列模式表 + DCG/LOFIC 审计）** | [07_Codex_Skills/android-cam-offline-atlas/SKILL.md](07_Codex_Skills/android-cam-offline-atlas/SKILL.md) | 本地 Qwen4-35B-A3B（64K KV）单会话 3–15 分钟一遍过 |
+| **场景 1 · 纯离线分析 OTA 固件（只报机型名即可，自动找包 + 只下 `vendor/odm` + 全镜头 14 列模式表 + 2×/4× ISZ & DCG/LOFIC 审计）** | [07_Codex_Skills/android-cam-offline-atlas/SKILL.md](07_Codex_Skills/android-cam-offline-atlas/SKILL.md) | 本地 Qwen4-35B-A3B（64K KV）单会话全自动闭环（支持 `Card 0` `ocs_ota.py` 镜像竞速流式拆分区） |
 | **场景 2 · 拿一台已 Root 真机，让本地模型全自动解锁全镜头全分辨率 / 高帧率 / DCG / LOFIC** | [07_Codex_Skills/android-cam-unlock-kb/SKILL.md](07_Codex_Skills/android-cam-unlock-kb/SKILL.md) | 本地 35B / 云端模型 + ADB + KernelSU / Magisk |
 | **场景 3 · 秒查某颗传感器的寄存器 / 判断双流或 14-bit 是不是真 DCG / 避开跨代大坑** | [hardware-database/BABY_QUICK_INDEX.md](hardware-database/BABY_QUICK_INDEX.md) | 1 页涵盖索尼 / 豪威 / 三星 / 思特威 + 6 大陷阱 + SoC 速查 |
-| **场景 4 · 直接看已做好的 11 台机型全镜头 14 列交互模式表与超清长图** | [offline-mode-atlases/README.md](offline-mode-atlases/README.md) | 华为 Mate 90 PM / 小米 13~18 全系双语 `v2_unified` |
+| **场景 4 · 直接看已做好的 13 台机型全镜头 14 列交互模式表与超清长图** | [offline-mode-atlases/README.md](offline-mode-atlases/README.md) | 华为 Mate 90 PM / 小米 12S Ultra ~ 18 全系双语 `v2_unified` |
 | **场景 5 · 查看已实机解锁通过的标杆机型配方与源码** | [devices/](devices/) · [01_通用移植教程/案例索引.md](01_通用移植教程/案例索引.md) | vivo X90 Pro / Pad 3 Pro / Xiaomi 17 Ultra / Redmi K70 Pro 等 |
 
 ---

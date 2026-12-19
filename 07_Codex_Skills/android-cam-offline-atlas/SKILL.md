@@ -16,6 +16,10 @@ You are generating an **offline camera sensor mode atlas** from an unpacked firm
 3. **NEVER hand-edit giant 300 KB JSON files or hand-write multi-thousand-line HTML tables.** Write ONLY a compact `review.json` (~50–100 lines), then let `ocs_atlas.py finalize` and `ocs_render.py` build the final JSON, HTML, and Markdown deterministically.
 4. **NEVER guess or overclaim DCG / LOFIC.** Every `ON_CHIP_DCG14` or `LOFIC` label MUST pass `ocs_atlas.py sanity --strict-final` and match `references/card-4-sensor-hdr-dictionary.md`.
 
+## Step -1 — Need to Download & Unpack Firmware First? (No `<INPUT_DIR>` Yet)
+
+If the user gave you a **device model/codename or OTA URL** instead of an already-unpacked firmware folder, open and follow **[Card 0: Autonomous OTA Fetch & Unpack](references/card-0-ota-fetch-unpack.md)** first (`scripts/ocs_ota.py lookup -> fetch -> unpack`, pulling ONLY `vendor + odm` on Qualcomm or `vendor + odm + vendor_dlkm` on MediaTek via HTTP Range — never download full 6–8 GB zips!), then come right back to Step 0 below with `<INPUT_DIR> = <WORK_ROOT>/extracted`.
+
 ## Step 0 — Run `scan` Immediately
 
 Resolve `<PYTHON>` (`python`, `python3`, or `py -3`) and `<SKILL_DIR>` (the folder containing this `SKILL.md`), then run:

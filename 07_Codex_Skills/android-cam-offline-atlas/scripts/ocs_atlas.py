@@ -235,16 +235,42 @@ class CamXv3Binary:
         self.data = blob[self.data_start : self.data_start + self.data_size]
 
         sym_s, sym_l = secs[0]
-        require(sym_l % 60 == 0, f"Invalid v3 symbol table size {sym_l}")
+        # Qualcomm Chromatix v3.4 (e.g. SM8475 / HyperOS 3) uses 56B symbol records
+        # (<I32s5I>: eid, name32, w0, w1, w2, off, sz) instead of 60B (<I32s6I>).
+        require(sym_l % 60 == 0 or sym_l % 56 == 0, f"Invalid v3 symbol table size {sym_l}")
+        def _valid_v3_stride(stride: int) -> bool:
+            if sym_l % stride != 0 or sym_l < stride:
+                return False
+            fmt = "<I32s6I" if stride == 60 else "<I32s5I"
+            for idx_check in range(min(4, sym_l // stride)):
+                rec = struct.unpack_from(fmt, blob, sym_s + idx_check * stride)
+                name_raw = rec[1]
+                off_v, sz_v = (rec[5], rec[6]) if stride == 60 else (rec[5], rec[6])
+                nm = cstr(name_raw)
+                if not nm or not all(32 <= ord(ch) < 127 for ch in nm) or off_v + sz_v > self.data_size:
+                    return False
+            return True
+
+        sym_stride60 = _valid_v3_stride(60) if (sym_l % 60 == 0 and sym_l % 56 == 0) else (sym_l % 60 == 0)
         self.module_list: list[dict[str, Any]] = []
         self.symbols: dict[int, dict[str, Any]] = {}
-        for eid, nb, ver_w, kind_w, mode_idx, off, sz, gid in struct.iter_unpack("<I32s6I", blob[sym_s : sym_s + sym_l]):
-            entry = {
-                "symbolID": eid, "name": cstr(nb), "offset": off, "size": sz,
-                "fileOffset": self.data_start + off, "gid": gid,
-            }
-            self.symbols[eid] = entry
-            self.module_list.append(entry)
+        if sym_stride60:
+            for eid, nb, ver_w, kind_w, mode_idx, off, sz, gid in struct.iter_unpack("<I32s6I", blob[sym_s : sym_s + sym_l]):
+                entry = {
+                    "symbolID": eid, "name": cstr(nb), "offset": off, "size": sz,
+                    "fileOffset": self.data_start + off, "gid": gid,
+                }
+                self.symbols[eid] = entry
+                self.module_list.append(entry)
+        else:
+            for eid, nb, w0, w1, w2, off, sz in struct.iter_unpack("<I32s5I", blob[sym_s : sym_s + sym_l]):
+                require(off + sz <= self.data_size, f"v3.4 symbol {eid} out of bounds")
+                entry = {
+                    "symbolID": eid, "name": cstr(nb), "offset": off, "size": sz,
+                    "fileOffset": self.data_start + off, "gid": 0,
+                }
+                self.symbols[eid] = entry
+                self.module_list.append(entry)
 
         self.header = {
             "container": "qti-chromatix-v3",
@@ -308,9 +334,9 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         if len(pb) == pwr_refs[0][1] * 12:
             mclk = next((val for kind, val, _ in struct.iter_unpack("<III", pb) if kind == 0 and val > 1_000_000), None)
 
-    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0x118 on older v3, 0x11C on SM8650 v3)
+    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0xF4 on SM8475 v3.4, 0x118 older v3, 0x11C SM8650 v3)
     gains_off = 0x118
-    for cand_off in (0x11C, 0x118, 0x120, 0x114):
+    for cand_off in (0xF4, 0x11C, 0x118, 0x120, 0x114):
         if cand_off + 16 <= len(obj):
             g1, g2 = struct.unpack_from("<dd", obj, cand_off)
             if math.isfinite(g1) and math.isfinite(g2) and 1.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:

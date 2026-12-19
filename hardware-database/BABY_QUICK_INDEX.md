@@ -34,6 +34,7 @@
 
 | SoC 平台 | 代表机型 | 传感器容器 & 校验 | 真机全分辨率解锁第一优先级 | 核心坑点提醒 | 平台文档 |
 |---|---|---|---|---|---|
+| **Qualcomm SM8475**（8+ Gen 1） | Xiaomi 12S Ultra (`thor`) | `Chromatix v3.4`（CRC32，56B 符号表 `<I32s5I>`，增益在 `0xF4`） | 先试可逆 `resetprop -n persist.vendor.camera.maxRAWSizes 55` | `IMX989` 原厂未开 `0x3170-72` DCG14；`M11` 仅慢行长 `0x0112=0x0A` | [12S Ultra](../offline-mode-atlases/Xiaomi-12S-Ultra/thor_传感器模式与增益分析报告.md) |
 | **Qualcomm SM8550**（8 Gen 2） | Xiaomi 13 (`fuxi`) | `Chromatix v3`（CRC32，`resolutionData` 偏移 `-8B`） | 先试可逆 `resetprop -n persist.vendor.camera.maxRAWSizes 55` | `qti_tpg0/1/2.bin` 是测试图生成器；勿信 `Cap_21` 猜 DCG | [SM8550](Qualcomm/SM8550/README.md) |
 | **Qualcomm SM8650**（8 Gen 3） | Xiaomi 14 (`houji`), Redmi K70 Pro | `Chromatix v3`（CRC32，增益在 `0x11C`） | 先试 `maxRAWSizes=55`（A/B/A 实测） | 勿在未证实前改 `camera.qcom.core.so` | [SM8650](Qualcomm/SM8650/README.md) |
 | **Qualcomm SM8750**（8 Elite） | Xiaomi 15 / 15 Pro | `Chromatix v5`（CRC64） | 先试 `maxRAWSizes=55` | `0x11C` 为 `ADCReadoutTime` 非 minAG；双供长焦查 PDAF VC 差异 | [Xiaomi 15](../offline-mode-atlases/Xiaomi-15/dada_传感器模式与增益分析报告.md) · [15 Pro](../offline-mode-atlases/Xiaomi-15-Pro/haotian_传感器模式与增益分析报告.md) |
@@ -48,4 +49,4 @@
 - **全镜头高像素（50MP/200MP）+ ISZ + 4K60/120 超频（高通）**：[Xiaomi 17 Ultra 案例](../01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md) · [OnePlus Pad 3 Pro 案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **联发科天玑全镜头 + IMX989 真 DCG16 14-bit**：[vivo X90 Pro 案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **实时可调 DCG 比率（1×–16×）+ LOFIC 零重启空洞补丁**：[Xiaomi 17 Pro / Pro Max](../09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)
-- **纯离线 12 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)
+- **纯离线 13 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)
