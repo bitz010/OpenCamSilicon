@@ -1173,22 +1173,68 @@ def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+_TIMING_CROP_RANGES = (
+    (0x0100, 0x0105),  # stream on / sw reset / orientation
+    (0x0202, 0x0203),  # default CIT
+    (0x0300, 0x035F),  # PLL / clocks / FLL / LLP / crop window
+    (0x0380, 0x038F),  # binning / inc
+    (0x0800, 0x083F),  # MIPI PHY timing
+)
+
+
+def _is_timing_boilerplate_addr(addr_hex: str) -> bool:
+    try:
+        v = int(addr_hex, 16)
+    except Exception:
+        return False
+    return any(lo <= v <= hi for lo, hi in _TIMING_CROP_RANGES)
+
+
 def _compute_cross_mode_diffs(modes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Compare special HDR/DCG/RAW14 modes against same-geometry single-stream baseline modes."""
+    """Compare special HDR/DCG/RAW12+ modes against same-geometry (or nearest-width RAW10) single-stream baseline modes.
+    Also performs vendor-agnostic differential HDR-register discovery (shared & co-mutated regs between 1x RAW12/14
+    and 2x RAW10 multi-stream modes) so even unseen/shifted register banks (e.g. +0x10 shifts) surface automatically!
+    """
     diffs = []
+    multi_modes = [x for x in modes if int(x.get("imageStreamCount", 1)) >= 2 and x.get("_allRegs")]
+    multi_maps = [(x["modeId"], {r["addr"]: r["valHex"] for r in x.get("_allRegs", [])}) for x in multi_modes]
+
     for m in modes:
-        if m["autoHint"] in ("SINGLE_STREAM", "QUAD_REMOSAIC", "HFR_VIDEO"):
+        is_hi_bit = int(m.get("bitWidth", 10)) >= 12 and int(m.get("regCount", 0)) > 0
+        if not is_hi_bit and m["autoHint"] in ("SINGLE_STREAM", "QUAD_REMOSAIC", "HFR_VIDEO", "COMPANION_ISP_CHANNEL"):
             continue
-        # Find best baseline with same width/height (prefer SINGLE_STREAM)
+        # Find best RAW10 single-stream baseline: prefer exact (W, H), fall back to nearest same/similar width
         cands = [
             b for b in modes
             if b["resIndex"] != m["resIndex"]
+            and int(b.get("imageStreamCount", 1)) == 1
+            and int(b.get("bitWidth", 10)) == 10
             and b["width"] == m["width"]
             and b["height"] == m["height"]
         ]
         if not cands:
+            cands = [
+                b for b in modes
+                if b["resIndex"] != m["resIndex"]
+                and int(b.get("imageStreamCount", 1)) == 1
+                and int(b.get("bitWidth", 10)) == 10
+                and abs(int(b["width"]) - int(m["width"])) <= max(256, int(m["width"] * 0.15))
+            ]
+        if not cands:
+            cands = [
+                b for b in modes
+                if b["resIndex"] != m["resIndex"]
+                and b["width"] == m["width"]
+                and b["height"] == m["height"]
+            ]
+        if not cands:
             continue
-        cands.sort(key=lambda b: (0 if b["autoHint"] == "SINGLE_STREAM" else 1, abs(b["fps"] - m["fps"])))
+        cands.sort(key=lambda b: (
+            0 if (b["width"] == m["width"] and b["height"] == m["height"]) else 1,
+            0 if b["autoHint"] == "SINGLE_STREAM" else 1,
+            0 if b.get("binning") == m.get("binning") else 1,
+            abs(b["fps"] - m["fps"]),
+        ))
         base = cands[0]
         base_map = {r["addr"]: r["valHex"] for r in base.get("_allRegs", [])}
         tgt_map = {r["addr"]: r["valHex"] for r in m.get("_allRegs", [])}
@@ -1197,13 +1243,53 @@ def _compute_cross_mode_diffs(modes: list[dict[str, Any]]) -> list[dict[str, Any
             bv, tv = base_map.get(addr, "—"), tgt_map.get(addr, "—")
             if bv != tv:
                 changed.append({"addr": addr, "base": bv, "target": tv})
+
+        # Vendor-agnostic unknown/shifted HDR register discovery for 1x RAW12/14/16 modes:
+        # Compare changed non-timing registers against same-sensor 2x multi-stream HDR modes!
+        shared_with_ms: list[dict[str, Any]] = []
+        comutated_with_ms: list[dict[str, Any]] = []
+        if is_hi_bit and int(m.get("imageStreamCount", 1)) == 1 and multi_maps:
+            seen_sh: set[str] = set()
+            seen_co: set[str] = set()
+            for c in changed:
+                addr = c["addr"]
+                if _is_timing_boilerplate_addr(addr) or c["target"] == "—":
+                    continue
+                for ms_id, ms_map in multi_maps:
+                    mv = ms_map.get(addr, "—")
+                    if mv == "—" or mv == c["base"]:
+                        continue
+                    if mv == c["target"] and addr not in seen_sh:
+                        seen_sh.add(addr)
+                        shared_with_ms.append({"addr": addr, "val": c["target"], "base": c["base"], "refMs": ms_id})
+                    elif mv != c["target"] and addr not in seen_co:
+                        seen_co.add(addr)
+                        comutated_with_ms.append({"addr": addr, "base": c["base"], "target": c["target"], "msVal": mv, "refMs": ms_id})
+
+        # Near-watchlist / non-timing control changes (catches shifted register banks within +/-0x30)
+        near_watchlist = []
+        for c in changed:
+            if _is_timing_boilerplate_addr(c["addr"]):
+                continue
+            try:
+                ai = int(c["addr"], 16)
+            except Exception:
+                continue
+            if ai in WATCHLIST_REGS or any(abs(ai - w) <= 0x30 for w in WATCHLIST_REGS):
+                near_watchlist.append(c)
+
         diffs.append({
             "targetMode": m["modeId"],
+            "targetBitWidth": int(m.get("bitWidth", 10)),
+            "targetImgStreams": int(m.get("imageStreamCount", 1)),
             "baselineMode": base["modeId"],
             "geometry": f"{m['width']}x{m['height']}",
             "changedRegCount": len(changed),
             "opClkDeltaMHz": f"{base['opClkMHz']} -> {m['opClkMHz']}",
             "watchlistChanges": [c for c in changed if int(c["addr"], 16) in WATCHLIST_REGS][:30],
+            "nearWatchlistChanges": near_watchlist[:16],
+            "sharedWithMultiStream": shared_with_ms[:16],
+            "coMutatedWithMultiStream": comutated_with_ms[:16],
             "sampleChanges": changed[:25],
         })
     return diffs
@@ -1904,12 +1990,73 @@ def _infer_lens_role(name: str) -> str:
     return "other"
 
 
-def _infer_supplier(name: str) -> str:
-    low = name.lower()
-    for sup in ("ofilm", "sunny", "semco", "qtech", "truly", "liteon", "aac", "luxvisions", "sharp", "lg"):
-        if sup in low:
+def _infer_supplier(name: str, filename: str = "") -> str:
+    combined = f"{name} {filename}".lower()
+    for sup in (
+        "ofilm", "sunny", "semco", "qtech", "truly", "liteon", "luxvisions",
+        "cowell", "primax", "partron", "holitech", "chicony", "mcnex", "foxconn",
+        "sharp", "aac",
+    ):
+        if sup in combined:
             return sup
+    # Short boundary-sensitive supplier / variant tags (avoid substring collisions like 'std' in 'standard')
+    tokens = set(re.split(r"[^a-z0-9]+", combined))
+    for short_sup in ("cnc", "std", "lg", "v1", "v2", "sec", "main"):
+        if short_sup in tokens:
+            return short_sup
     return "unknown"
+
+
+_OEM_HDR_LINE_RE = re.compile(
+    r"(dcg|dag|dxg|lofic|tcg|sensorfusion|dcgcombine|hdr14|raw14|shdr|stagger|dol[23]|insensorzoom|isz)",
+    re.IGNORECASE,
+)
+
+
+def _extract_oem_hdr_hints(root: Path) -> tuple[dict[str, str], list[str]]:
+    """Collect OEM JSON/XML camera selector configs (by full path, not only filename) and extract
+    compact HDR/DCG/LOFIC keyword lines for secondary cross-checking against decoded .bin modes.
+    """
+    oem_configs: dict[str, str] = {}
+    hdr_hits: list[str] = []
+    seen_hits: set[str] = set()
+    for pat in ("*.json", "*.xml"):
+        for fp in sorted(root.rglob(pat)):
+            try:
+                sz = fp.stat().st_size
+            except OSError:
+                continue
+            if sz > 2_000_000 or sz == 0:
+                continue
+            rel_low = str(fp.relative_to(root)).lower()
+            if not any(k in rel_low for k in ("aisp", "dfx", "camera", "sensor", "sensormode", "config")):
+                continue
+            txt = fp.read_text(encoding="utf-8", errors="replace")
+            oem_configs[fp.name] = f"loaded ({sz} bytes)"
+            for raw_line in txt.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if len(line) <= 180 and _OEM_HDR_LINE_RE.search(line):
+                    tag = f"{fp.name}: {line[:130]}"
+                    key = re.sub(r"\s+", " ", tag.lower())
+                    if key not in seen_hits:
+                        seen_hits.add(key)
+                        hdr_hits.append(tag)
+                        if len(hdr_hits) >= 24:
+                            break
+                elif len(line) > 180 and _OEM_HDR_LINE_RE.search(line):
+                    for m_hit in re.finditer(r'["\']?([A-Za-z0-9_.-]{0,28}(?:DCG|DAG|DXG|LOFIC|TCG|SensorFusion|DCGCombine|RAW14|HDR14|SHDR)[A-Za-z0-9_.-]{0,28})["\']?', line, re.IGNORECASE):
+                        tag = f"{fp.name}: {m_hit.group(1)}"
+                        key = tag.lower()
+                        if key not in seen_hits:
+                            seen_hits.add(key)
+                            hdr_hits.append(tag)
+                            if len(hdr_hits) >= 24:
+                                break
+                if len(hdr_hits) >= 24:
+                    break
+    return oem_configs, hdr_hits
 
 
 def cmd_extract(args: argparse.Namespace) -> int:
@@ -1951,8 +2098,19 @@ def cmd_extract(args: argparse.Namespace) -> int:
             skipped.append({"file": p.name, "reason": f"Decode error: {exc}"})
             continue
 
-        isz_info = _annotate_module_isz(dec["modes"])
-        diffs = _compute_cross_mode_diffs(dec["modes"])
+        total_regs = sum(int(m.get("regCount", 0)) for m in dec["modes"])
+        is_companion_isp = len(dec["modes"]) > 0 and total_regs == 0
+        if is_companion_isp:
+            isz_info = {"fullSensorWidthPx": 0, "isz2xModes": [], "isz4xModes": [], "iszOtherModes": []}
+            for m in dec["modes"]:
+                m["autoHint"] = "COMPANION_ISP_CHANNEL"
+                m["autoHintReason"] = "0 I2C register writes across all modes — external companion ISP CSI virtual channel, not a physical CMOS sensor"
+                m["hdrCategory"] = "COMPANION_ISP_CHANNEL"
+                m["evidenceNote"] = "Companion ISP CSI virtual channel (0 I2C sensor register writes across all modes; not a physical CMOS lens)."
+            diffs = []
+        else:
+            isz_info = _annotate_module_isz(dec["modes"])
+            diffs = _compute_cross_mode_diffs(dec["modes"])
         if not args.keep_all_regs:
             for m in dec["modes"]:
                 m.pop("_allRegs", None)
@@ -1967,8 +2125,9 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
         modules_out.append({
             "moduleFile": p.name,
-            "lensRole": _infer_lens_role(sname),
-            "supplier": _infer_supplier(sname),
+            "lensRole": "other" if is_companion_isp else _infer_lens_role(sname),
+            "supplier": _infer_supplier(sname, p.name),
+            "isCompanionIsp": is_companion_isp,
             "container": dec["header"]["container"],
             "header": dec["header"],
             "slaveInfo": dec["slaveInfo"],
@@ -1980,14 +2139,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
             "siblingSensorLib": so_info,
         })
 
-    # Collect OEM JSON config hints (e.g. Xiaomi aispsensormodesettings.json)
-    oem_configs = {}
-    for jp in sorted(root.rglob("*.json")):
-        if jp.stat().st_size <= 512_000 and any(k in jp.name.lower() for k in ("aisp", "dfx", "camera", "sensor")):
-            try:
-                oem_configs[jp.name] = json.loads(jp.read_text(encoding="utf-8", errors="replace"))
-            except Exception:
-                pass
+    # Collect OEM JSON/XML config hints & compact HDR/DCG cross-check lines (secondary check only!)
+    oem_configs, oem_hdr_hits = _extract_oem_hdr_hints(root)
 
     atlas = {
         "schemaVersion": "ocs_atlas_v1",
@@ -2006,7 +2159,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
         },
         "skipped": skipped,
         "modules": modules_out,
-        "oemConfigHints": {k: f"loaded ({len(json.dumps(v))} bytes)" for k, v in oem_configs.items()},
+        "oemConfigHints": oem_configs,
+        "oemHdrHints": oem_hdr_hits,
         "analysisNotes": {
             "phenomenonAndBaseline": "NEEDS_AI_REVIEW",
             "anchorsAndDeduction": "NEEDS_AI_REVIEW",
@@ -2183,7 +2337,7 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                 note_raw = str(m.get("evidenceNote", "")).strip()
                 if not note_raw:
                     errors.append(f"MISSING_EVIDENCE: {mid} empty evidenceNote")
-                # Anti-laziness gate: multi-stream physical sensor modes MUST cite concrete register hex (not default auto-hint boilerplate!)
+                # Anti-laziness gate 1: multi-stream physical sensor modes MUST cite concrete register hex (not default auto-hint boilerplate!)
                 if img_cnt >= 2 and not (cat == "COMPANION_ISP_CHANNEL" and int(m.get("regCount", 0)) == 0):
                     is_boilerplate = note_raw.startswith("Multi-stream (") or "candidate SHDR/Stagger/DOL" in note_raw
                     has_hex_reg = bool(re.search(r"0x[0-9a-fA-F]{3,4}", note_raw))
@@ -2192,8 +2346,39 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                             f"ANTI_LAZINESS_MULTISTREAM: {mid} ({img_cnt}x RAW{bits}) must override evidenceNote with "
                             f"actual hex register proof (e.g. 0x3823 / 0x3170 / 0x0224 CIT vs AG split) distinguishing DOL/Stagger vs Split-DXG!"
                         )
+                # Anti-laziness gate 2: physical 1x RAW12/14/16 modes dismissed as SINGLE_STREAM MUST prove acquittal with concrete hex diff!
+                if img_cnt == 1 and bits >= 12 and int(m.get("regCount", 0)) > 0 and cat == "SINGLE_STREAM":
+                    is_boilerplate = (
+                        note_raw.startswith("Single ")
+                        or "verify registers before claiming DCG" in note_raw
+                        or "Standard single-stream" in note_raw
+                    )
+                    has_hex_reg = bool(re.search(r"0x[0-9a-fA-F]{3,4}", note_raw))
+                    if is_boilerplate or not has_hex_reg:
+                        errors.append(
+                            f"ANTI_LAZINESS_RAW12_14: {mid} (1x RAW{bits}) cannot be lazily dismissed as SINGLE_STREAM — "
+                            f"check RAW12/14 DETECTIVE diff & OEM/SO DCG hits and cite concrete hex register proof in evidenceNote!"
+                        )
 
     if args.strict_final:
+        # Check for duplicate unmerged twin suppliers sharing identical (sensorName, lensRole, supplier)
+        seen_sup: dict[tuple[str, str, str], str] = {}
+        for mod in modules:
+            if mod.get("isCompanionIsp") or mod.get("lensRole") == "other":
+                continue
+            key = (
+                str(mod.get("slaveInfo", {}).get("sensorName", "")).lower(),
+                str(mod.get("lensRole", "")).lower(),
+                str(mod.get("supplier", "")).lower(),
+            )
+            mf = str(mod.get("moduleFile", ""))
+            if key in seen_sup and seen_sup[key] != mf:
+                errors.append(
+                    f"DUPLICATE_UNMERGED_SUPPLIER: {mf} and {seen_sup[key]} share identical sensor/role/supplier={key} — "
+                    f"set distinct supplier tags (e.g. std vs cnc / sunny vs ofilm) so ocs_render can merge or label twin suppliers cleanly!"
+                )
+            else:
+                seen_sup[key] = mf
         dev = data.get("device", {})
         for k in ("brand", "model", "soc"):
             if not dev.get(k) or str(dev.get(k)).upper() == "UNKNOWN":
@@ -2326,12 +2511,15 @@ def cmd_summary(args: argparse.Namespace) -> int:
         si = mod["slaveInfo"]
         ec = mod["exposureControlInfo"]
         lines.append(f"\n## [{mod['lensRole']}/{mod['supplier']}] {si['sensorName']} ({si['sensorId']}@{si['sensorIdReg']}) maxAG={ec['maxAnalogGain']}x modes={mod['modeCount']}")
-        isz_sum = mod.get("iszSummary") or _annotate_module_isz(mod["modes"])
-        if isz_sum.get("isz2xModes") or isz_sum.get("isz4xModes"):
-            lines.append(
-                f"  ISZ Optical Zoom (FullW={isz_sum['fullSensorWidthPx']} / (W*binX)): "
-                f"2x={isz_sum['isz2xModes'] or '-'} | 4x={isz_sum['isz4xModes'] or '-'}"
-            )
+        if mod.get("isCompanionIsp") or (mod.get("modes") and sum(int(x.get("regCount", 0)) for x in mod["modes"]) == 0):
+            lines.append("  COMPANION_ISP_DETECTED: 0 I2C register writes across ALL modes — external companion ISP CSI virtual channel (NOT a physical CMOS lens!).")
+        else:
+            isz_sum = mod.get("iszSummary") or _annotate_module_isz(mod["modes"])
+            if isz_sum.get("isz2xModes") or isz_sum.get("isz4xModes"):
+                lines.append(
+                    f"  ISZ Optical Zoom (FullW={isz_sum['fullSensorWidthPx']} / (W*binX)): "
+                    f"2x={isz_sum['isz2xModes'] or '-'} | 4x={isz_sum['isz4xModes'] or '-'}"
+                )
         so = mod.get("siblingSensorLib")
         if so and so.get("hdrStrings"):
             lines.append(f"  .so HDR strings: {so['hdrStrings'][:6]}")
@@ -2354,9 +2542,20 @@ def cmd_summary(args: argparse.Namespace) -> int:
             lines.append(f"  | {m['modeId']} | {m['width']}x{m['height']} | {m.get('binning','?')} | {m['bitWidth']}b/{m['dataFormatHex']} | {m['imageStreamCount']} | {m['fps']:.1f} | {m['analogGainMin']}-{m['analogGainMax']}x | {caps} | {hint_disp} | {wstr} |")
         if mod.get("crossModeHdrDiffs"):
             lines.append("  Cross-mode diffs:")
-            for d in mod["crossModeHdrDiffs"][:6]:
-                wc = ", ".join(f"{c['addr']}:{c['base']}->{c['target']}" for c in d["watchlistChanges"][:6])
+            for d in mod["crossModeHdrDiffs"][:8]:
+                wc = ", ".join(f"{c['addr']}:{c['base']}->{c['target']}" for c in (d.get("watchlistChanges") or d.get("nearWatchlistChanges") or [])[:6])
                 lines.append(f"    {d['targetMode']} vs {d['baselineMode']} ({d['geometry']}): {d['changedRegCount']} diffs, OP {d['opClkDeltaMHz']}M | {wc}")
+                # Unknown/shifted HDR register detective line for 1x RAW12/14/16 modes
+                if d.get("targetBitWidth", 10) >= 12 and d.get("targetImgStreams", 1) == 1:
+                    _tr = lambda s: s if len(s) <= 14 else s[:12] + ".."
+                    sh = ", ".join(f"{x['addr']}={_tr(x['val'])}(=={x['refMs']})" for x in d.get("sharedWithMultiStream", [])[:6])
+                    co = ", ".join(f"{x['addr']}:{_tr(x['base'])}->{_tr(x['target'])}(ms={_tr(x['msVal'])})" for x in d.get("coMutatedWithMultiStream", [])[:6])
+                    if sh or co:
+                        lines.append(f"    RAW12/14 DETECTIVE [{d['targetMode']}]: sharedWith2x=[{sh or '-'}] | coMutatedWith2x=[{co or '-'}]")
+    if data.get("oemHdrHints"):
+        lines.append("\n## OEM_CONFIG_HDR_HITS (Secondary Cross-Check Only — NEVER substitute for .bin!)")
+        for hit in data["oemHdrHints"][:12]:
+            lines.append(f"  - {hit}")
     text = "\n".join(lines) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
