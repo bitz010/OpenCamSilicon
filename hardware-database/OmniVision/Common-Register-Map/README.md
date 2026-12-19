@@ -71,3 +71,20 @@ Let `E`, `A`, and `D` be integer exposure, analog gain, and digital gain enterin
   - Hold On: `0x3208 = 0x00`
   - Hold Off + Launch: `0x3208 = 0x10`, `0x3208 = 0xA0`
   - *(Note: `OV50X` also uses multi-group sequences `0x3208 = 0x11 / 0x02 / 0x12`, `0x3209–0x320E`, and `0x3288 = 0xE0 / 0xE1` in alternate dual-frame modes M9/M10/M20/M21.)*
+
+---
+
+## 5. `OV48C` (`0x4843`, Xiaomi 10 Ultra) DCG12 vs On-Chip Staggered HDR12/14
+
+Verified from Xiaomi 10 Ultra (`cas`, SM8250 `Chromatix v2.0.0`) `.bin` diffs and ARM32 `com.qti.sensor.ov48c_cas.so` disassembly ([Xiaomi 10 Ultra Atlas](../../../offline-mode-atlases/Xiaomi-10-Ultra/cas_传感器模式与增益分析报告.md)):
+
+| Mode Type | `0x3823` | `0x3C00` | `0x5002` | `0x0360` | CSI Output | Driver / `.so` Proof |
+|---|---:|---:|---:|---:|---|---|
+| **Normal Linear (`M02/M03`)** | `0x04` | `0x00` | `0x16` | `0x01` | 1× RAW10 | `AG 1.0–62.0×` (`0x0100–0x3E00`, 4× HCG step above `4×`) |
+| **Single-Exposure Dual Native ISO (`M01`, `ON_CHIP_DCG12`)** | **`0x06`** | `0x00` | **`0x96`** | `0x02` | 1× RAW12 (`0x2C`) | `0x376C=0x00`; `.so @ 0x2824` writes golden HCG/LCG ratio **`4.4×`** to `0x507A–0x507D`; HCG `1–62×` (`0x3508/09`), LCG `1–15.5×` (`0x3548/49`, `0x0F80`) |
+| **2-Exp Staggered HDR (`M07`, `STAGGER2_DOL2`)** | **`0x84`** | `0x00` | `0x16` | `0x01` | 2× RAW10 (`VC0+VC1`) | Long `0x3500` + Short `0x3540`, `AG 1.0–15.5×` |
+| **3-Exp Staggered HDR (`M08`, `STAGGER3_DOL3`)** | **`0xC4`** | `0x00` | `0x16` | `0x01` | 3× RAW10 (`VC2/1/0`) | `0x3828=0x03`; `.so @ 0x336C` drives `0x3500 / 0x3540 / 0x3580` (`3STG`), `AG 1.0–62.0×` |
+| **On-Chip 2-Exp Staggered HDR 12/14-bit (`M09/M10`)** | **`0x84`** | **`0x0D`** | **`0x90`** | `0x02`/`0x03` | 1× RAW12 / RAW14 | **NOT single-exposure DCG!** `.so @ 0x3418/0x3464` computes dual shutters (`0x3501/02` + `0x3541/42`; `M10` fixed `16.0×` L/S ratio), `AG 1.0–15.5×` |
+| **48MP / 8K24p Remosaic (`M00/M06`)** | `0x04` | `0x00` | `0x16` | `0x01` | 1× RAW10 | `0x5000=0xEF`; `.so @ 0x20AC` clamps `AG 1.0–15.5×` (`0x0F80`) |
+
+- **Timing trap**: `OV48C` `HTS` (`0x380C/0x380D`) runs on **`SCLK = 115.2 MHz`**, whereas CamX `opPixelClk` (`889.2–1368 MHz`) is the MIPI C-PHY pixel-equivalent clock — always compute active readout time via `H / (FLL × FPS)`.
