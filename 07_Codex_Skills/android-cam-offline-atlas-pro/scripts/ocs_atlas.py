@@ -630,20 +630,54 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
     require(m_cnt > 0 and len(m_blob) % m_cnt == 0, f"Invalid v5 modes table {len(m_blob)}/{m_cnt}")
     m_stride = len(m_blob) // m_cnt
 
-    # Auto-locate per-mode offsets dynamically for shifted OEM v5 structs
+    # Auto-locate per-mode offsets dynamically for shifted OEM v5 structs (Xiaomi/vivo/OPlus/etc.)
     m0 = m_blob[:m_stride]
     if is_std_v5:
+        streams_off_v5, timing_off_v5, fps_off_v5 = 0x1C, 0x2C, 0x48
         lanes_off_v5, settle_off_v5, regs_off_v5, caps_off_v5, gmax_off_v5 = 0x60, 0x7C, 0x8C, 0x114, 0x12C
     else:
-        lanes_off_v5 = 0x60 if m0[0x60] in (1, 2, 3, 4) else 0x58
-        regs_off_v5 = 0x8C
-        for roff in range(0x78, min(m_stride - 8, 0xD0), 4):
-            rc_t, rsid_t = struct.unpack_from("<II", m0, roff)
-            if 5 <= rc_t <= 5000 and rsid_t in b.symbols and len(b.sym(rsid_t)[0]) == rc_t * 56:
-                regs_off_v5 = roff
+        streams_off_v5 = 0x1C
+        for st_off in range(0x10, 0x38, 4):
+            sc_t, ssid_t = struct.unpack_from("<II", m0, st_off)
+            if 1 <= sc_t <= 8 and ssid_t in b.symbols and len(b.sym(ssid_t)[0]) == sc_t * 84:
+                streams_off_v5 = st_off
                 break
-        settle_off_v5 = regs_off_v5 - 0x18
-        for soff in range(max(0x64, regs_off_v5 - 0x20), regs_off_v5 - 4, 4):
+        timing_off_v5 = 0x2C
+        for t_off in range(streams_off_v5 + 8, min(m_stride - 28, streams_off_v5 + 0x30), 4):
+            llp_t, fll_t, _hb, _vb, clk_t, hbn_t, vbn_t = struct.unpack_from("<7I", m0, t_off)
+            if 100 <= llp_t <= 100000 and 100 <= fll_t <= 100000 and 10_000_000 <= clk_t <= 5_000_000_000 and 1 <= hbn_t <= 8 and 1 <= vbn_t <= 8:
+                timing_off_v5 = t_off
+                break
+        fps_off_v5 = timing_off_v5 + 0x1C
+        for f_off in range(timing_off_v5 + 24, min(m_stride - 8, timing_off_v5 + 0x38), 4):
+            fv = f64(m0, f_off)
+            if math.isfinite(fv) and 1.0 <= fv <= 1000.0 and abs(fv - round(fv, 3)) < 1e-2:
+                fps_off_v5 = f_off
+                break
+        regs_off_v5 = 0x8C
+        best_reg_cnt = 0
+        for roff in range(0x78, min(m_stride - 8, 0xD0), 4):
+            ok_r, max_rc = True, 0
+            for mi in range(min(m_cnt, 8)):
+                mm = m_blob[mi * m_stride : (mi + 1) * m_stride]
+                rc_t, rsid_t = struct.unpack_from("<II", mm, roff)
+                if rc_t == 0:
+                    continue
+                if 1 <= rc_t <= 5000 and rsid_t in b.symbols and len(b.sym(rsid_t)[0]) == rc_t * 56:
+                    max_rc = max(max_rc, rc_t)
+                    continue
+                ok_r = False
+                break
+            if ok_r and max_rc > best_reg_cnt:
+                best_reg_cnt, regs_off_v5 = max_rc, roff
+        lanes_off_v5 = 0x60
+        for l_off in range(fps_off_v5 + 8, regs_off_v5 - 12, 4):
+            lvals = [u32(m_blob[mi * m_stride : (mi + 1) * m_stride], l_off) for mi in range(min(m_cnt, 6))]
+            if all(lv in (1, 2, 3, 4) for lv in lvals) and u32(m0, l_off - 4) != 1:
+                lanes_off_v5 = l_off
+                break
+        settle_off_v5 = regs_off_v5 - 0x10
+        for soff in range(max(lanes_off_v5 + 4, regs_off_v5 - 0x20), regs_off_v5 - 4, 4):
             stt, cph = struct.unpack_from("<II", m0, soff)
             if 1 <= stt <= 200 and cph in (0, 1):
                 settle_off_v5 = soff
@@ -693,7 +727,7 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
     for idx in range(m_cnt):
         mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
         streams = []
-        for s_off, st in b.counted(mb, 0x1C, 84):
+        for s_off, st in b.counted(mb, streams_off_v5, 84):
             u = struct.unpack_from("<12I", st, 0)
             vc_cnt, vc_sid, dt, x0, y0, w, h, bits, st_type = u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7], u[8]
             vc_list = []
@@ -711,8 +745,8 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
                 "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
             })
 
-        llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, 0x2C)
-        fps = f64(mb, 0x48)
+        llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, timing_off_v5)
+        fps = f64(mb, fps_off_v5)
         lanes = u32(mb, lanes_off_v5)
         settle, cphy_flag = struct.unpack_from("<II", mb, settle_off_v5)
         regs = b.reg_table(mb, regs_off_v5)
@@ -1525,7 +1559,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
     }
 
     if args.out:
-        Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        out_p = Path(args.out).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print(f"=== OCS_ATLAS SCAN VERDICT ===")
     print(f"ROUTE       : {route}")
@@ -2727,7 +2763,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
                 if not isinstance(ov, dict):
                     continue
                 if any(_match_pattern(pat, k) for k in keys_to_test):
-                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus", "dcgRatio", "dcgRatios"):
+                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus", "dcgRatio", "dcgRatios", "dcgGainBase"):
                         if field in ov:
                             m[field] = ov[field]
                     updated_count += 1

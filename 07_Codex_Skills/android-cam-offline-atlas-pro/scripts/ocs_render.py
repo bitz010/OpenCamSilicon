@@ -145,9 +145,11 @@ def _fmt_ag(mode: dict[str, Any], ec: dict[str, Any]) -> str:
         ratios = _infer_dcg_ratios(mode)
         if len(ratios) == 1:
             r = ratios[0]
-            lcg_hi = gmax / r
-            hcg_lo = gmin * r
-            return f"LCG {_fmt_num(gmin)}–{_fmt_num(lcg_hi)}× / HCG {_fmt_num(hcg_lo)}–{_fmt_num(gmax)}× ({r}×)"
+            if mode.get("dcgGainBase") == "lcg":
+                lcg_hi, hcg_lo, hcg_hi = gmax, gmin * r, gmax * r
+            else:
+                lcg_hi, hcg_lo, hcg_hi = gmax / r, gmin * r, gmax
+            return f"LCG {_fmt_num(gmin)}–{_fmt_num(lcg_hi)}× / HCG {_fmt_num(hcg_lo)}–{_fmt_num(hcg_hi)}× ({r}×)"
         if len(ratios) >= 2:
             parts = [f"{r}×:LCG {_fmt_num(gmin)}–{_fmt_num(gmax / r)}×" for r in ratios[:2]]
             return f"HCG ≤{_fmt_num(gmax)}× | {' / '.join(parts)}"
@@ -174,8 +176,14 @@ def _fmt_iso(mode: dict[str, Any], default_iso1x: float | None) -> str:
         if len(ratios) == 1:
             r = ratios[0]
             lcg_lo = int(round(iso1x * gmin))
-            lcg_hi = int(round(iso1x * (gmax / r)))
-            hcg_lo = int(round(iso1x * (gmin * r)))
+            if mode.get("dcgGainBase") == "lcg":
+                lcg_hi = int(round(iso1x * gmax))
+                hcg_lo = int(round(iso1x * (gmin * r)))
+                hcg_hi = int(round(iso1x * (gmax * r)))
+            else:
+                lcg_hi = int(round(iso1x * (gmax / r)))
+                hcg_lo = int(round(iso1x * (gmin * r)))
+                hcg_hi = hcg_hi
             return f"LCG ISO {lcg_lo}–{lcg_hi} / HCG {hcg_lo}–{hcg_hi} (1×={b})"
         if len(ratios) >= 2:
             parts = [f"{r}×:LCG {int(round(iso1x * gmin))}–{int(round(iso1x * (gmax / r)))}" for r in ratios[:2]]

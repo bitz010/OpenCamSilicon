@@ -1,0 +1,72 @@
+{
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "synthetic": false,
+  "provisional": false,
+  "externalRequests": 0,
+  "pageErrors": [],
+  "outputs": {
+    "OnePlus13_全镜头模式表.html": {
+      "bytes": 470867,
+      "sha256": "1d94f55a898caa3801190ee2ab9e438c91eb34fa98396aef95d2ccd998abb469"
+    },
+    "PJZ110_传感器模式与增益分析报告.md": {
+      "bytes": 64567,
+      "sha256": "502e8d04df17c8afdacace2ffa159ef460e1ef717bbf99697f02ac1a40668e37"
+    },
+    "thought-chain.md": {
+      "bytes": 3543,
+      "sha256": "38e57722bdf7da53681b36aa8747f666cab5bbd5cfb0b2aae2e1927c7f20103a"
+    },
+    "progress.md": {
+      "bytes": 854,
+      "sha256": "ba9ff5592ae549cd98b6d3fc58847b5aa42d06ee56cd139ec3e553d911a6b585"
+    },
+    "OnePlus13_传感器模式介绍图.png": {
+      "bytes": 1656322,
+      "sha256": "5914c8c11d2910b64c0d0afec7744d0a028050a22739edba6f785bdbe0de0ab9"
+    },
+    "OnePlus13_Sensor_Mode_Atlas_EN.png": {
+      "bytes": 1610821,
+      "sha256": "238d903c4accd7420d5ff9319228d4603645fe492ad6ec79b1ad320841519f1d"
+    }
+  },
+  "html": {
+    "rows": 179,
+    "cells": 2506,
+    "traceChecks": 358,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "hits": []
+  },
+  "png": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "32c716d80a11e3087577b12ba9606d917e8c825c88969501f68756383557c166",
+    "secondPixelsSha256": "32c716d80a11e3087577b12ba9606d917e8c825c88969501f68756383557c166",
+    "layout": {
+      "width": 2160,
+      "height": 7634,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  },
+  "pngEn": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "531d2d14644c6e5e028d3166c74e55edeb6374b814b35bcc5109b334d5885776",
+    "secondPixelsSha256": "531d2d14644c6e5e028d3166c74e55edeb6374b814b35bcc5109b334d5885776",
+    "layout": {
+      "width": 2160,
+      "height": 7714,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  }
+}

@@ -88,7 +88,7 @@ def _http_get_text(url: str, proxy: str | None, timeout: int = 20) -> str:
     for p in candidates:
         try:
             opener = _build_opener(p)
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 OpenCamSilicon/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"})
             with opener.open(req, timeout=timeout) as r:
                 return r.read().decode("utf-8", "replace")
         except Exception as exc:
@@ -232,7 +232,7 @@ def _http_range(url: str, start: int, end: int, proxy: str | None, retries: int 
         try:
             req = urllib.request.Request(
                 url,
-                headers={"Range": f"bytes={start}-{end}", "User-Agent": "Mozilla/5.0 OpenCamSilicon/1.0"},
+                headers={"Range": f"bytes={start}-{end}", "User-Agent": "curl/8.5.0"},
             )
             with opener.open(req, timeout=35) as r:
                 data = r.read()
@@ -250,7 +250,7 @@ def _http_range(url: str, start: int, end: int, proxy: str | None, retries: int 
 def _http_head_size(url: str, proxy: str | None) -> int | None:
     opener = _build_opener(proxy)
     try:
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0 OpenCamSilicon/1.0"})
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "curl/8.5.0"})
         with opener.open(req, timeout=20) as r:
             cl = r.headers.get("Content-Length")
             return int(cl) if cl and cl.isdigit() else None
@@ -355,7 +355,7 @@ def _pick_fastest_mirror(url: str, proxy: str | None) -> tuple[str, str | None]:
             op = _build_opener(p)
             req = urllib.request.Request(
                 u,
-                headers={"Range": f"bytes=0-{probe_bytes - 1}", "User-Agent": "Mozilla/5.0 OpenCamSilicon/1.0"},
+                headers={"Range": f"bytes=0-{probe_bytes - 1}", "User-Agent": "curl/8.5.0"},
             )
             with op.open(req, timeout=6) as r:
                 if r.status not in (200, 206):
