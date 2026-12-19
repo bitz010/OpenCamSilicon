@@ -2661,7 +2661,30 @@ def cmd_sanity(args: argparse.Namespace) -> int:
 
     total_modes = 0
     for mod in modules:
-        mname = mod.get("slaveInfo", {}).get("sensorName", mod.get("moduleFile", "unknown"))
+        si_mod = mod.get("slaveInfo", {})
+        mname = si_mod.get("sensorName", mod.get("moduleFile", "unknown"))
+        _m_probe = f"{mname} {mod.get('moduleFile', '')}".lower()
+        _id_reg = str(si_mod.get("sensorIdReg", "")).upper()
+        if any(k in _m_probe for k in ("s5k", "gn2", "gn1", "gn8", "hp9", "hpe", "hp2", "hp3", "hp5", "jn1", "jn5", "hm", "3t2", "3p9", "3k1", "3l6", "gd2")):
+            cmos_vendor = "Samsung"
+        elif any(k in _m_probe for k in ("imx", "lyt")):
+            cmos_vendor = "Sony"
+        elif any(k in _m_probe for k in ("ovx", "ov50", "ov48", "ov64", "ov32", "ov13", "ov08", "ov16", "ov20", "ov")):
+            cmos_vendor = "OmniVision"
+        elif any(k in _m_probe for k in ("stx", "sc5", "sc13", "sc8", "smartsens")) or _id_reg == "0x3107":
+            cmos_vendor = "SmartSens"
+        elif _id_reg == "0x0016":
+            cmos_vendor = "Sony"
+        elif _id_reg == "0x300A":
+            cmos_vendor = "OmniVision"
+        else:
+            cmos_vendor = "Unknown"
+        _foreign_regs_map = {
+            "Samsung": ("0x3170", "0x3171", "0x3172", "0x3180", "0x3181", "0x3182", "0x320B", "0x321C", "0x3823", "0x5002", "0x6A03"),
+            "Sony": ("0x3823", "0x5002", "0x6A03", "0x0B30", "0x021E", "0x0262", "0x0722"),
+            "OmniVision": ("0x3170", "0x3172", "0x3180", "0x3182", "0x320B", "0x321C", "0x0B30", "0x021E", "0x0722"),
+            "SmartSens": ("0x3170", "0x3172", "0x3180", "0x3182", "0x3823", "0x5002", "0x6A03", "0x0B30", "0x021E"),
+        }
         ec = mod.get("exposureControlInfo", {})
         g_ag = ec.get("maxAnalogGain")
         if not (isinstance(g_ag, (int, float)) and math.isfinite(g_ag) and 1.0 <= g_ag <= 4096.0):
@@ -2748,28 +2771,28 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                         f"(check if ADCReadoutTime <1.0 was misread as minAnalogGain!)"
                     )
 
-            # 4. Missed On-Chip DCG14 warning (catches OV & Sony single-stream RAW14 with DCG regs left as SINGLE_STREAM)
-            if cat == "SINGLE_STREAM" and img_cnt == 1 and bits >= 14:
+            # 4. Missed On-Chip DCG12/14 warning (catches OV, Sony & Samsung single-stream RAW12/14 with DCG regs left as SINGLE_STREAM)
+            if cat == "SINGLE_STREAM" and img_cnt == 1 and bits >= 12:
                 wr = m.get("watchlistRegs", {})
-                if wr.get("0x3823") == "0x06" and wr.get("0x5002") in ("0x41", "0x71", "0x75"):
+                if bits >= 14 and wr.get("0x3823") == "0x06" and wr.get("0x5002") in ("0x41", "0x71", "0x75"):
                     warnings.append(
                         f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with OV 0x3823=0x06 & 0x5002={wr.get('0x5002')} "
                         f"but labeled SINGLE_STREAM — double-check against Card 4 Table 2.2!"
                     )
-                if wr.get("0x0112") in ("0x0E", "0x0E0E") and wr.get("0x3170") == "0x01" and wr.get("0x3171") == "0x00" and "0x3172" in wr:
+                if wr.get("0x0112") in ("0x0E", "0x0E0E", "0x0C", "0x0C0C") and wr.get("0x3170") == "0x01" and wr.get("0x3171") == "0x00" and "0x3172" in wr:
                     warnings.append(
                         f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Sony DCG triplet 0x3170=0x01 0x3171=0x00 0x3172={wr.get('0x3172')} "
                         f"but labeled SINGLE_STREAM — check if identical to DCGCombine mode (e.g. LYT-900 M04/M12/M24)!"
                     )
-                if wr.get("0x0112") in ("0x0E", "0x0E0E") and wr.get("0x3180") == "0x01" and wr.get("0x3181") == "0x00" and "0x3182" in wr:
+                if wr.get("0x0112") in ("0x0E", "0x0E0E", "0x0C", "0x0C0C") and wr.get("0x3180") == "0x01" and wr.get("0x3181") == "0x00" and "0x3182" in wr:
                     warnings.append(
                         f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Sony +0x10 shifted DCG triplet 0x3180=0x01 0x3181=0x00 0x3182={wr.get('0x3182')} "
-                        f"but labeled SINGLE_STREAM — check LYT-818/IMX06C on-chip DCG14!"
+                        f"but labeled SINGLE_STREAM — check LYT-818/LYT-808 on-chip DCG14/12!"
                     )
-                if wr.get("0x0B30") in ("0x010F", "0x10F"):
+                if cmos_vendor == "Samsung" and (wr.get("0x0B30") in ("0x010F", "0x10F", "0x0100", "0x0101", "0x100", "0x101") or wr.get("0x021E") in ("0x0500", "0x500")):
                     warnings.append(
-                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Samsung 0x0B30=0x010F "
-                        f"but labeled SINGLE_STREAM — check Samsung S5KHP9/HPx on-chip DCG14!"
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is Samsung 1x RAW{bits} with 0x021E={wr.get('0x021E','-')} / 0x0B30={wr.get('0x0B30','-')} "
+                        f"but labeled SINGLE_STREAM — check Samsung Smart-ISO Pro / iDCG12/14 (e.g. S5KGN2 M05/06/17, S5KHP9 M12/23)!"
                     )
 
             if args.strict_final:
@@ -2778,6 +2801,15 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                 note_raw = str(m.get("evidenceNote", "")).strip()
                 if not note_raw:
                     errors.append(f"MISSING_EVIDENCE: {mid} empty evidenceNote")
+                # Hard Gate: NEVER judge one CMOS vendor's sensor using ANOTHER CMOS vendor's private registers!
+                if cmos_vendor in _foreign_regs_map:
+                    bad_hits = [r for r in _foreign_regs_map[cmos_vendor] if re.search(rf"\b{r}\b", note_raw, re.IGNORECASE)]
+                    if bad_hits:
+                        errors.append(
+                            f"CROSS_CMOS_VENDOR_CONTAMINATION: {mid} is a {cmos_vendor} CMOS sensor, but evidenceNote cites "
+                            f"foreign-vendor register(s) {bad_hits}! Cross-phone comparison is encouraged ONLY within the SAME CMOS vendor "
+                            f"(never use Sony 0x3172/3182 to judge Samsung S5K*, or OV 0x3823/5002 to judge Sony/Samsung!)."
+                        )
                 # Anti-laziness gate 1: multi-stream physical sensor modes MUST cite concrete register hex (not default auto-hint boilerplate!)
                 if img_cnt >= 2 and not (cat == "COMPANION_ISP_CHANNEL" and int(m.get("regCount", 0)) == 0):
                     is_boilerplate = note_raw.startswith("Multi-stream (") or "candidate SHDR/Stagger/DOL" in note_raw
@@ -3024,7 +3056,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
             )
             if not is_interesting:
                 continue
-            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x3144", "0x3170", "0x3171", "0x3172", "0x3180", "0x3181", "0x3182", "0x3190", "0x31A4", "0x320B", "0x321C", "0x0B30", "0x0702", "0x3E08"]
+            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x3144", "0x3170", "0x3171", "0x3172", "0x3180", "0x3181", "0x3182", "0x3190", "0x31A4", "0x320B", "0x321C", "0x021E", "0x0262", "0x0B30", "0x0702", "0x0722", "0x3E08"]
             wstr = " ".join(f"{k[2:]}={m['watchlistRegs'][k][2:]}" for k in wkeys if k in m["watchlistRegs"]) or "—"
             caps = ",".join(m["capabilitiesNamed"][:3]) or "—"
             hint_disp = m.get("iszLabelEn") if m["autoHint"] == "ISZ_CROP" and m.get("iszLabelEn") else m["autoHint"]
