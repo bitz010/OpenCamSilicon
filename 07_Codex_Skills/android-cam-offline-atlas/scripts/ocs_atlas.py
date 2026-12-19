@@ -1374,6 +1374,24 @@ def inspect_elf64_quick(path: Path) -> dict[str, Any]:
                     break
     out["hdrStrings"] = hdr_hits
 
+    # Printable strings mentioning per-mode gain caps, DCG ratios, or gain conversion formulas
+    gain_re = re.compile(
+        rb"(UpdateMaxAnalogGain|GetMaxRealGain|MaxRealGain|MaxRegisterGain|DCGHDRRatio|SensorFusion_DCG|"
+        rb"RealToRegisterGain|RegisterToRealGain|minAnalogGain|maxAnalogGain|DCG1_4|DCG1_8|DCG1_16|LOFIC)",
+        re.IGNORECASE,
+    )
+    gain_hits = []
+    seen_g = set()
+    for s in ascii_strs:
+        if gain_re.search(s):
+            txt = s.decode("ascii", errors="ignore")
+            if txt not in seen_g and not txt.startswith(("_Z", "__", "/")):
+                seen_g.add(txt)
+                gain_hits.append(txt[:110])
+                if len(gain_hits) >= 20:
+                    break
+    out["gainRatioStrings"] = gain_hits
+
     # Optional Capstone ARM64 GetSensorLibraryAPIs callback & I2C register immediate extraction
     arm64_info: dict[str, Any] = {"available": False, "callbacks": {}, "dynamicRegImmediates": []}
     try:
@@ -2138,12 +2156,22 @@ def cmd_extract(args: argparse.Namespace) -> int:
                 m.pop("_allRegs", None)
 
         sname = dec["slaveInfo"]["sensorName"]
-        # Try matching sibling .so
+        # Try matching sibling .so: 1) exact module stem, 2) com.qti.sensor.<sensorName>.so, 3) supplier-stripped stem
         so_info = None
         base_stem = p.name.replace("com.qti.sensormodule.", "com.qti.sensor.").replace(".bin", ".so")
-        for cand_so in root.rglob(base_stem):
-            so_info = inspect_elf64_quick(cand_so)
-            break
+        so_cands = [base_stem]
+        if sname:
+            so_cands.append(f"com.qti.sensor.{sname.lower()}.so")
+            sname_base = re.sub(r"_(cnc|std|sunny|ofilm|qtech|semco|truly|liteon|aac|luxvisions)$", "", sname.lower())
+            if sname_base != sname.lower():
+                so_cands.append(f"com.qti.sensor.{sname_base}.so")
+        for pat_so in so_cands:
+            for cand_so in root.rglob("*"):
+                if cand_so.is_file() and cand_so.name.lower() == pat_so.lower():
+                    so_info = inspect_elf64_quick(cand_so)
+                    break
+            if so_info is not None:
+                break
 
         modules_out.append({
             "moduleFile": p.name,
@@ -2381,6 +2409,18 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                             f"ANTI_LAZINESS_RAW12_14: {mid} (1x RAW{bits}) cannot be lazily dismissed as SINGLE_STREAM — "
                             f"check RAW12/14 DETECTIVE diff & OEM/SO DCG hits and cite concrete hex register proof in evidenceNote!"
                         )
+                # Anti-laziness gate 3: DCG / Split-DXG modes MUST verify DCG ratio & LCG/HCG effective gain/ISO ceiling!
+                if cat in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "ON_CHIP_DCG16", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B"):
+                    wr_d = m.get("watchlistRegs") or {}
+                    has_sony_ratio = (wr_d.get("0x3170") == "0x01" and "0x3172" in wr_d) or (wr_d.get("0x3180") == "0x01" and "0x3182" in wr_d)
+                    has_explicit_ratio = bool(m.get("dcgRatio") or m.get("dcgRatios"))
+                    has_note_ratio = bool(re.search(r"(ratio|lcg|hcg|dcghdrratio|dcg1_|比率|动态比率|\b[248]x\b|\b1[026]x\b)", note_raw, re.I))
+                    if not (has_sony_ratio or has_explicit_ratio or has_note_ratio):
+                        errors.append(
+                            f"DCG_GAIN_ISO_AUDIT: {mid} ({cat}) lacks DCG ratio / LCG-HCG split verification — "
+                            f"check 0x3172/0x3182, sibling .so (DCGHDRRatio/MaxRealGain), and OEM config (DCG1_4/DCG1_16), "
+                            f"then set dcgRatio/dcgRatios or document LCG=HCG/ratio in evidenceNote!"
+                        )
 
     if args.strict_final:
         # Check for duplicate unmerged twin suppliers sharing identical (sensorName, lensRole, supplier)
@@ -2542,9 +2582,45 @@ def cmd_summary(args: argparse.Namespace) -> int:
                     f"  ISZ Optical Zoom (FullW={isz_sum['fullSensorWidthPx']} / (W*binX)): "
                     f"2x={isz_sum['isz2xModes'] or '-'} | 4x={isz_sum['isz4xModes'] or '-'}"
                 )
+            # Per-mode Gain & DCG/ISZ ISO Audit (0-token trap detector!)
+            g_global = float(ec.get("maxAnalogGain") or 0.0)
+            q_ags = sorted({float(x.get("analogGainMax") or 0) for x in mod["modes"] if x.get("autoHint") == "QUAD_REMOSAIC" or x.get("hdrCategory") == "QUAD_REMOSAIC"})
+            isz2_ags = sorted({float(x.get("analogGainMax") or 0) for x in mod["modes"] if x["modeId"] in set(isz_sum.get("isz2xModes") or [])})
+            isz4_ags = sorted({float(x.get("analogGainMax") or 0) for x in mod["modes"] if x["modeId"] in set(isz_sum.get("isz4xModes") or [])})
+            dcg_modes = [x for x in mod["modes"] if x.get("bitWidth", 10) >= 12 or x.get("autoHint") in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B") or x.get("hdrCategory") in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B")]
+            dcg_ags = sorted({float(x.get("analogGainMax") or 0) for x in dcg_modes})
+            audit_parts = [f"globalMaxAG={g_global:g}x"]
+            if q_ags:
+                audit_parts.append(f"Quad={','.join(f'{v:g}x' for v in q_ags)}")
+            if isz2_ags:
+                audit_parts.append(f"2x_ISZ={','.join(f'{v:g}x' for v in isz2_ags)}")
+            if isz4_ags:
+                audit_parts.append(f"4x_ISZ={','.join(f'{v:g}x' for v in isz4_ags)}")
+            if dcg_ags:
+                audit_parts.append(f"DCG/RAW12+_HCG={','.join(f'{v:g}x' for v in dcg_ags)}")
+            lines.append("  GAIN_AUDIT: " + " | ".join(audit_parts))
+            all_ags = {float(x.get("analogGainMax") or 0) for x in mod["modes"]}
+            if (q_ags or isz2_ags or isz4_ags) and len(all_ags) == 1 and g_global >= 64.0:
+                lines.append(
+                    f"  FLAT_GAIN_SUSPECT: All Quad/ISZ modes equal global maxAG ({g_global:g}x) — "
+                    f"check per-mode maxAnalogGain offset in .bin AND sibling .so (UpdateMaxAnalogGain / MaxRealGain)!"
+                )
+            # Check static Sony DCG ratio registers to remind LCG = HCG / R
+            sony_ratios = sorted({
+                int(str(x["watchlistRegs"][rk]).split(",")[0], 16)
+                for x in mod["modes"]
+                for ek, rk in (("0x3170", "0x3172"), ("0x3180", "0x3182"))
+                if x.get("watchlistRegs", {}).get(ek) == "0x01" and rk in x.get("watchlistRegs", {})
+            })
+            if sony_ratios and g_global > 0:
+                r0 = sony_ratios[0]
+                if r0 >= 2:
+                    lines.append(f"  DCG_RATIO_DETECTED: static reg ratio={r0}x -> LCG_max={g_global/r0:g}x / HCG={r0}..{g_global:g}x (do NOT report raw 1..{g_global:g}x as full-DCG ISO!)")
         so = mod.get("siblingSensorLib")
         if so and so.get("hdrStrings"):
             lines.append(f"  .so HDR strings: {so['hdrStrings'][:6]}")
+        if so and so.get("gainRatioStrings"):
+            lines.append(f"  .so Gain/DCG strings: {so['gainRatioStrings'][:6]}")
         lines.append("  | Mode | Geom | Bin | Bit/DT | IMG | FPS | AG | Caps | AutoHint | KeyWatchRegs |")
         lines.append("  |---|---|---|---|---:|---:|---|---|---|---|")
         for m in mod["modes"]:

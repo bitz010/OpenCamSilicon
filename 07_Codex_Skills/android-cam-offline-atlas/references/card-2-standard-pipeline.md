@@ -37,9 +37,12 @@ Check every lens and every non-trivial mode (especially **`bitWidth >= 12`** sin
    - Compare against same-sensor `crossModeHdrDiffs` and `RAW12/14 DETECTIVE` (`sharedWith2x` / `coMutatedWith2x`) in `summary.md`;
    - Cross-check sibling `.so` ARM64 callbacks & HDR strings + `OEM_CONFIG_HDR_HITS` (positive cross-check only — never replace `.bin` decoding!);
    - Cross-check official CMOS vendor spec / product page description (or honestly note `vendor spec unverified offline` when offline).
-2. Are dual-supplier modules (e.g., `ofilm` vs `sunny`, `std` vs `cnc`) identical across ALL 14 columns? Check `SUPPLIER_PARITY` in `summary.md` and keep distinct `supplier` tags so `ocs_render.py` merges 100%-identical twins cleanly (`DUPLICATE_UNMERGED_SUPPLIER` blocks collisions).
-3. If `COMPANION_ISP_DETECTED` appears (0 I²C register writes across all modes), keep `hdrCategory = "COMPANION_ISP_CHANNEL"` — never label an external ISP virtual CSI bridge as a physical lens, `ISZ`, or `Stagger2/DOL2`!
-4. **Convergence Cap (Avoid Over-Probing Loops)**: Write **at most 2** tiny inspection scripts after reading `summary.md` (1 for lens roles/focal lengths, 1 for cross-mode register diffs). As soon as you have register + `.so` evidence, proceed directly to Step 3 (`review.json` → `finalize`) instead of writing 10+ exploratory scripts!
+2. **Check `GAIN_AUDIT`, `FLAT_GAIN_SUSPECT`, `DCG_RATIO_DETECTED`, and `.so Gain/DCG strings` in `summary.md`**:
+   - **DCG / Split-DXG Gain & ISO**: NEVER report raw global `1×–MaxAG` as full-DCG ISO! Check `0x3172/0x3182`, `.so` `DCGHDRRatio` / `MaxRealGain`, and `OEM_CONFIG_HDR_HITS` (`DCG1_4`, `DCG1_16`), then set `"dcgRatio": 16` or `"dcgRatios": [4, 16]` in `review.json` `modeOverrides` (enforced by `DCG_GAIN_ISO_AUDIT`) so `ocs_render.py` splits `LCG = HCG / R` vs `HCG` automatically!
+   - **Quad / `2× ISZ` / `4× ISZ` Gain Caps**: Verify per-mode `maxAnalogGain` (`Quad` and `2× ISZ` often drop to `64×`, `4× ISZ` often drops to `16×`!). If `FLAT_GAIN_SUSPECT` appears, inspect `.bin` per-mode gain offset + `.so` `UpdateMaxAnalogGain`.
+3. Are dual-supplier modules (e.g., `ofilm` vs `sunny`, `std` vs `cnc`) identical across ALL 14 columns? Check `SUPPLIER_PARITY` in `summary.md` and keep distinct `supplier` tags so `ocs_render.py` merges 100%-identical twins cleanly (`DUPLICATE_UNMERGED_SUPPLIER` blocks collisions).
+4. If `COMPANION_ISP_DETECTED` appears (0 I²C register writes across all modes), keep `hdrCategory = "COMPANION_ISP_CHANNEL"` — never label an external ISP virtual CSI bridge as a physical lens, `ISZ`, or `Stagger2/DOL2`!
+5. **Convergence Cap (Avoid Over-Probing Loops)**: Write **at most 2** tiny inspection scripts after reading `summary.md` (1 for lens roles/focal lengths, 1 for cross-mode register diffs). As soon as you have register + `.so` evidence, proceed directly to Step 3 (`review.json` → `finalize`) instead of writing 10+ exploratory scripts!
 
 ---
 

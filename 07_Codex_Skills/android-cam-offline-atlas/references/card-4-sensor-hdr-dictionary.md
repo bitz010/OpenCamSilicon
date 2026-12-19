@@ -98,6 +98,11 @@ ISZ_Optical_Zoom = FullSensorWidth / (OutputWidth * bin_X)
   - In DCG / Split-DXG mode with ratio `R` (`HCG / LCG = R`, e.g. Sony `0x3172` / `0x3182 = 0x10` → `16×`, or Samsung `.so` `DCGHDRRatio = 4× / 16×`):
     - **LCG (highlight/base exposure channel)** tops out at **`MaxAG / R`** (`256 / 16 = 16× = ISO 800` on `LYT-818`; `128 / 4 = 32× = ISO 1600` or `128 / 16 = 8× = ISO 400` on `S5KHP9`), while **HCG (shadow channel)** runs **`(1×R) ~ MaxAG`** (`16–256× = ISO 800–12800` on `LYT-818`).
   - Always verify per-mode `maxAnalogGain` (Quad / 50MP / `2× ISZ` / `4× ISZ` often have much lower caps like `64×` or `16×` than Binning's `256×`/`128×`!) and pass `dcgRatio` or `dcgRatios` in `review.json` `modeOverrides` so `ocs_render.py` splits `LCG / HCG` gain & ISO cleanly.
+  - **4 Mandatory Places to Inspect for DCG & ISZ Gain/ISO (Where OEMs Hide Real Limits)**:
+    1. **Per-mode `ResolutionData` gain struct in `.bin`** (standard v5 `@0x12C`, shifted OEM v5.2+ like vivo `@0x158` as an 8-byte `float64` counted symbol): catches Quad `64×`, `2× ISZ` `64×`, and `4× ISZ` `16×` caps (if every mode equals `globalMaxAG`, suspect a missed offset -> `FLAT_GAIN_SUSPECT`!).
+    2. **Static DCG ratio registers in `.bin`**: Sony `0x3172` (IMX989/LYT-900) or `0x3182` (LYT-818/IMX06C `+0x10` shift) — value `0x04 / 0x08 / 0x10` = `4× / 8× / 16×` ratio; OmniVision `0x3823/0x5002`; Samsung `0x0B30` (`0x010F` = DCG14, `0x0109` = Split-DXG).
+    3. **Sibling `com.qti.sensor.*.so` ARM64 exposure callbacks**: inspect `UpdateMaxAnalogGain`, `GetMaxRealGain`, `RealToRegisterGain`, `SensorFusion_DCG DCGHDRRatio` (`udiv` `LCG = HCG / DCGHDRRatio`), and `.rodata` per-mode gain tables — catches hidden software/HAL DCG gain ceilings (e.g. `64×` or `96×` caps not visible in `.bin`!).
+    4. **OEM selector JSON/XML (`sensormode-selector/*.json`, `aispsensormodesettings.json`, `camera_config*.xml`)**: secondary cross-check for exact DCG ratio tiers (`DCG1_4`, `DCG1_8`, `DCG1_16`, `DCG_SENSORFUSION`, `Ratio16`), NEVER as a substitute for `.bin`.
 
 Every offline atlas MUST show **both** hardware analog gain (`×`) **and** a clearly labeled **nominal reference ISO range** so users can read it at a glance:
 
