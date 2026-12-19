@@ -55,4 +55,5 @@
 - **联发科天玑全镜头 + IMX989 真 DCG16 14-bit**：[vivo X90 Pro 案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **实时可调 DCG 比率（1×–16×）+ LOFIC 零重启空洞补丁**：[Xiaomi 17 Pro / Pro Max](../09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)
 - **跨厂商 HDR / 低噪术语、片上合成边界与控制地址总表**：[HDR_READOUT_CROSS_VENDOR_ROSETTA.md](HDR_READOUT_CROSS_VENDOR_ROSETTA.md)
+- **厂商私有会话表（新重点方向 · 无 Root 调起 DCG / ISZ / LN2 / 全像素）**：通过逆向各厂 `chi.override.so` + 模式选择 JSON（如 vivo `PD2454.json`）+ `opMode` / `SessionParameters` / Vendor Tag 映射，梳理**无需 Root** 即可经 Camera2 API 触发片上 DCG14、Split DCG、硬 RMSC ISZ、LN2、DOL2、50MP/200MP 的私有会话表（首台完整档案：[vivo X200 Ultra 私有会话与无 Root 调起表](../offline-mode-atlases/vivo-X200-Ultra/PD2454_厂商私有会话与无Root调起表.md)）。
 - **纯离线 19 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)
