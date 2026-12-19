@@ -119,23 +119,27 @@ STRICT SCOPE — DO ONLY THIS STAGE AND STOP:
     stage3 = f"""You are running **STAGE 3 ONLY (Domain Audit, Finalize & Render)** of `android-cam-offline-atlas` for **{device_desc}**.
 Workspace: `{work}` | Python: `{py_exe}` | Tools: `{atlas_py}`, `{render_py}`
 
+HARD ANTI-LOOP RULES (NEVER BREAK):
+- **FORBIDDEN: NEVER read `ocs_atlas.py` or `ocs_render.py` source code!** (Reading 3,000-line scripts floods context and causes compaction amnesia. Just run `finalize` — its stdout tells you every exact FAIL line!)
+- **FORBIDDEN: NEVER write a custom preflight validator script!** Write `{atlas_work}/review.json` within your first 3–4 tool calls, then let `ocs_atlas.py finalize` validate it directly!
+- **Keep stdout <= 60 lines** and edit at most **1** tiny read-only helper script ONLY if a specific register/so value is missing from `summary.md`.
+
 STRICT SCOPE — FINISH ALL FINAL DELIVERABLES AND STOP:
 1. Read ONLY these compact files first:
    - `{state_md}`
    - `{atlas_work}/summary.md`
    - `{skill_dir / "references" / "card-4-sensor-hdr-dictionary.md"}`
    - `BABY_QUICK_INDEX.md` (if a local OpenCamSilicon knowledge base is accessible; NEVER run blind recursive grep across huge folders!).
-2. Perform strict cross-verification (max 2 small helper scripts edited in place, stdout <= 60 lines):
-   - NEVER apply one CMOS vendor's private registers to another CMOS vendor's sensor (Samsung != Sony != OmniVision != SmartSens).
-   - Verify every `bitWidth >= 12` single stream, `IMG >= 2` multi-stream, ISZ (2x/4x), and sibling `.so` per-mode `maxAnalogGain` clamp.
-   - Exclude sibling-device modules if the OTA bundles multiple codenames.
-   - Use Chinese lens labels with 35mm equivalent focal lengths in `lensMetadata` (e.g. `主摄 24mm`, `超广角 12mm`, `5× 潜望长焦 120mm`, `前置自拍`).
-3. Write compact `{atlas_work}/review.json` (~60–120 lines), then run:
+2. Immediately write compact `{atlas_work}/review.json` (~80–150 lines) covering:
+   - `device` + `lensMetadata` (Chinese lens names with 35mm equivalent focal lengths, e.g. `主摄 23mm`, `超广角 12mm`, `3.2× 长焦 75mm`, `5× 潜望长焦 120mm`, `前置自拍`).
+   - `modeOverrides` for EVERY `bitWidth >= 12` single stream and EVERY `IMG >= 2` multi-stream citing concrete hex register proof (NEVER apply one CMOS vendor's registers to another CMOS vendor! For Sony DCG14/12 set `dcgRatio` from `0x3172`/`0x3182`, e.g. `0x04 -> 4`, `0x10 -> 16`; for non-DCG RAW14 single streams cite `0x3170=0x00` linear acquittal; for multi-stream DOL/Stagger cite `0x3180/0x3181` or vendor stagger reg).
+   - `analysisNotes` (all 5 sections >=40 chars citing concrete hex registers + `completedItems` + `uncompletedItems`).
+3. Run:
    `"{py_exe}" "{atlas_py}" finalize "{atlas_work}/draft.json" --patch "{atlas_work}/review.json" --out "{atlas_work}/final.json"`
-   If `sanity` reports `FAIL`, fix ONLY the named items in `review.json` and re-run `finalize` until `VERDICT=PASS` (max 3 retries).
+   If `sanity` prints any `FAIL:` lines, fix ONLY those named fields in `review.json` and re-run `finalize` until `VERDICT=PASS` (max 3 retries).
 4. Once `VERDICT=PASS`, run:
    `"{py_exe}" "{render_py}" "{atlas_work}/final.json" --out-dir "{out_dir}"{v2_flag}`
-5. Update `{state_md}` with `STAGE_DONE: 3 (COMPLETE)` and give the user a concise per-lens summary copying exact IDs, AG caps, and HDR modes from `VERIFIED LENS FACTS TABLE`.
+5. Update `{state_md}` with `STAGE_DONE: 3 (COMPLETE)` and print a concise per-lens summary copying exact IDs, AG caps, and HDR modes from `VERIFIED LENS FACTS TABLE`.
 """
     return {1: stage1, 2: stage2, 3: stage3}
 
@@ -244,7 +248,7 @@ def main() -> int:
     ap.add_argument("--from-stage", type=int, choices=[1, 2, 3], default=1, help="Start or resume from stage 1/2/3")
     ap.add_argument("--stage-timeout", type=int, default=1200, help="Hard timeout in seconds per stage (default 1200s)")
     ap.add_argument("--reasoning", default="high", choices=["low", "medium", "high"], help="Codex reasoning effort")
-    ap.add_argument("--compact-limit", type=int, default=52000, help="Auto-compact threshold for lean headless turns (default 52000 inside 64K hot KV)")
+    ap.add_argument("--compact-limit", type=int, default=60000, help="Auto-compact threshold for lean headless turns (default 60000 inside 64K hot KV)")
     ap.add_argument("--keep-mcp-plugins", action="store_true", help="Do not disable unrelated MCP servers / plugins from ~/.codex/config.toml")
     ap.add_argument("--sandbox", default="danger-full-access", help="Codex sandbox mode")
     ap.add_argument("--model", default="", help="Optional model override (defaults to ~/.codex/config.toml)")
