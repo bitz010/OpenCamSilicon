@@ -107,6 +107,15 @@ All three flagship drivers share the exact same **Stagger** and **LBMF (Line-Bas
 | **`IMX989` / `IMX966`** | `4096×3072` center crop (`custom10` vs `custom11`) | `00/11/0A` | **`0x3205/0x3206`**: `01/01` (HW Bayer) → `00/00` (`RAW_4CELL_R`) |
 | **`IMX758`** | `4096×3072` crop & `8192×6144` full | `00/11/00` | **`0x32D5`**: `01` (`RAW_4CELL_HW_BAYER_B`) → `00` (`RAW_4CELL_B`) |
 
+### 3.4 Low-Noise Dual/Quad Readout (`LN2` / `LN4` — Correlated Multiple Sampling, CMS)
+
+Sony mobile flagships implement hardware **LN2 / LN4** via **on-chip Correlated Multiple Sampling (CMS)**: the single-exposure charge stays on the floating diffusion (FD) node while the column single-slope ADC samples both reset and signal levels **2× (LN2)** or **4× (LN4)** and averages on chip, reducing uncorrelated read noise by $1/\sqrt{N}$ (~`-3 dB` / `+0.5 EV` for LN2, `-6 dB` / `+1.0 EV` for LN4) at the physical cost of **~1.4×–1.65× wider `LLP` (slower row readout)**.
+
+| Generation / Sensor Family | LN2 / LN4 Control Register | Verified OEM Binary Evidence |
+|---|---|---|
+| **Sony LYTIA (`LYT-900`, `LYT-818`, `LYT-808`, `LYT-600/IMX882`)** | **`0x3144`** (`0x00`=OFF, **`0x01`=LN2 ON**) | - **vivo X200 Ultra** (`PD2454.json` `主摄LN2` / `广角LN2` `PHOTOLN2`, `Cap 50`): `LYT-818` Main **`M06`** (`0x3144=01`, `LLP 7557→10754`, `8.3→11.8 ms`, `0x39AC: 01→00`) & UW **`M17`** (`0x3144=01`, `LLP 10640`).<br>- **Xiaomi 15 Ultra** (`LYT-900`, `Cap 34`): **4 active LN2 modes** `M20` (`4096×2560@30`), `M29` (**`4096×2560@60`**), `M38` (`4096×3072@30`), `M40` (`4096×2304@30`) — all write **`0x3144=01`** with `LLP 9664→15872` (`8.5→13.9 ms`).<br>- **OnePlus 13** (ColorOS 16 `C.92`): `LYT-808` (43/43 modes) & `LYT-600` (24/24 modes) both explicitly contain `0x3144` in every mode table, but stock firmware sets **`0x3144=0x00`** across all modes (zero active stock LN2; `LYT-808 M39/M41` is plain 12-bit linear `0x3239=01` with unchanged `LLP=9696`; `LYT-600 M01` `LLP=7500` vs `M13` `4616` is full-density `4096×768` PDAF vs subsampled PDAF, NOT LN2). |
+| **Pre-LYTIA (`IMX989`, `IMX920`)** | **`0x31A4`** (`0x00`=OFF, **`0x01`=LN2**, **`0x02`=LN4**) | - **Xiaomi 13 Ultra** `IMX989` mod package: `0x31A4=01` (LN2, `LLP 0x2BA0→0x4B40`) / `0x31A4=02` (LN4, `LLP →0x8AA0`) + 12-bit output.<br>- **iQOO Neo9 Pro** `IMX920`: `0x31A4` present across all 28 modes, stock value `0x00`. |
+
 ---
 
 ## 4. CSI PHY & Dual/Single PLL Topology (Mobile Flagships)
