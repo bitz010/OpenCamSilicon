@@ -3076,7 +3076,12 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                             f"ANTI_LAZINESS_RAW12_14: {mid} (1x RAW{bits}) cannot be lazily dismissed as SINGLE_STREAM — "
                             f"check RAW12/14 DETECTIVE diff & OEM/SO DCG hits and cite concrete hex register proof in evidenceNote!"
                         )
-                # Anti-laziness gate 3: DCG / Split-DXG modes MUST verify DCG ratio & LCG/HCG effective gain/ISO ceiling!
+                # Anti-laziness gate 4: full-resolution 1x1 >=6000px single-stream modes should be QUAD_REMOSAIC, not SINGLE_STREAM!
+                if img_cnt == 1 and str(m.get("binning", "")) == "1x1" and w >= 6000 and cat == "SINGLE_STREAM":
+                    errors.append(
+                        f"FULLRES_QUAD_MISLABELED_SINGLE: {mid} ({w}x{h} 1x1) is a full-resolution/8K Remosaic mode — "
+                        f"classify as QUAD_REMOSAIC (not SINGLE_STREAM), and keep linear/non-DCG hex proof in evidenceNote!"
+                    )
                 if cat in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "ON_CHIP_DCG16", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B"):
                     wr_d = m.get("watchlistRegs") or {}
                     has_sony_ratio = (wr_d.get("0x3170") == "0x01" and "0x3172" in wr_d) or (wr_d.get("0x3180") == "0x01" and "0x3182" in wr_d)
@@ -3090,6 +3095,15 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                         )
 
     if args.strict_final:
+        # Check that if Chinese lens labels (lensMetadata) are used, NO physical lens was accidentally omitted (e.g. tele5x key typo)
+        phys_mods = [m for m in modules if not m.get("isCompanionIsp") and m.get("lensRole") != "other"]
+        if any(m.get("labelZh") for m in phys_mods):
+            for mod in phys_mods:
+                if not str(mod.get("labelZh") or "").strip():
+                    errors.append(
+                        f"LENS_LABEL_MISSING: {mod.get('moduleFile')} (lensRole='{mod.get('lensRole')}') is missing labelZh in lensMetadata — "
+                        f"add a matching key (e.g. '{mod.get('lensRole')}') with labelZh/labelEn/equivFocalMm in review.json!"
+                    )
         # Check for duplicate unmerged twin suppliers sharing identical (sensorName, lensRole, supplier)
         seen_sup: dict[tuple[str, str, str], str] = {}
         for mod in modules:
