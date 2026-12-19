@@ -9,7 +9,8 @@
 
 | 你的任务场景 | 第一步直接打开的文件（只读这 1 份入口！） | 适用模型 / 硬件 |
 |---|---|---|
-| **场景 1 · 纯离线分析 OTA 固件（只报机型名即可，自动找包 + 只下 `vendor/odm` + 全镜头 14 列模式表 + 2×/4× ISZ & DCG/LOFIC 审计）** | [07_Codex_Skills/android-cam-offline-atlas/SKILL.md](07_Codex_Skills/android-cam-offline-atlas/SKILL.md) | 本地 Qwen4-35B-A3B（64K KV）单会话全自动闭环（支持 `Card 0` `ocs_ota.py` 镜像竞速流式拆分区） |
+| **场景 1A · 本地 35B 小模型纯离线分析 OTA 固件（低上下文 / 0 Token 硬门禁）** | [07_Codex_Skills/android-cam-offline-atlas/SKILL.md](07_Codex_Skills/android-cam-offline-atlas/SKILL.md) | 本地 Qwen4-35B-A3B（64K~256K）单会话全自动闭环（极简 47 行路由 + 自动 `RAW12/14` / `GAIN_AUDIT` / `DCG LCG-HCG` 侦探） |
+| **场景 1B · 1M 商业大模型深度硅片取证（ARM64 `.so` 反汇编 + 全库跨代核对 + 99 分自审）** | [07_Codex_Skills/android-cam-offline-atlas-pro/SKILL.md](07_Codex_Skills/android-cam-offline-atlas-pro/SKILL.md) | DeepSeek V4.1F / Claude / Gemini Pro / GPT 等 1M 商业模型（内置 `ocs_so_audit.py` 自动反汇编 `.so` 曝光/增益/DCG 比率） |
 | **场景 2 · 拿一台已 Root 真机，让本地模型全自动解锁全镜头全分辨率 / 高帧率 / DCG / LOFIC** | [07_Codex_Skills/android-cam-unlock-kb/SKILL.md](07_Codex_Skills/android-cam-unlock-kb/SKILL.md) | 本地 35B / 云端模型 + ADB + KernelSU / Magisk |
 | **场景 3 · 秒查某颗传感器的寄存器 / 判断双流或 14-bit 是不是真 DCG / 避开跨代大坑** | [hardware-database/BABY_QUICK_INDEX.md](hardware-database/BABY_QUICK_INDEX.md) | 1 页涵盖索尼 / 豪威 / 三星 / 思特威 + 6 大陷阱 + SoC 速查 |
 | **场景 4 · 直接看已做好的 14 台机型全镜头 14 列交互模式表与超清长图** | [offline-mode-atlases/README.md](offline-mode-atlases/README.md) | 华为 Mate 90 PM / vivo X200 Ultra / 小米 12S Ultra ~ 18 全系双语 `v2_unified` |

@@ -36,7 +36,7 @@
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）、**2 帧伪 DCG HAL 融合参考源码**（`recovered_source_only`）与进度日志 |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
 | **[09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)** | **高通 SM8850 案例 #4（Xiaomi 17 Pro / Pro Max · 早期进度）** | **当前仅完成**：主摄 STX9500U 实时 DCG 比率（`1×–16×`）与 LOFIC 增益倍率底限（`1×–4×`）零重启代码空洞 + 悬浮窗（`v2.2`，17 Pro Max MotionCam 已实测）；**LOFIC 融合、50MP/ISZ/超频、视频流与 Max 副摄均未开始**（见 [TODO_ROADMAP](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/TODO_ROADMAP.md)） |
-| **[07_Codex_Skills/](07_Codex_Skills/)** | **三套宝宝级自动化逆向 Codex Skills + 回归测试** | `android-cam-offline-atlas`（纯离线 4 卡片 v3/v5/v6 图谱）、`android-cam-unlock-kb`（v8.0 真机 4 卡片宝宝级联动解锁）与 `android-cam-unlock-standalone`（零依赖真机独立版）+ 30 项自动回归测试套件 |
+| **[07_Codex_Skills/](07_Codex_Skills/)** | **四套自动化逆向 Skills（小模型版 + 1M 商业 Pro 版）+ 回归测试** | `android-cam-offline-atlas`（本地 35B 小模型极简版）、`android-cam-offline-atlas-pro`（1M 商业大模型深度 ARM64 `.so` 反汇编 Pro 版）、`android-cam-unlock-kb`（v8.0 真机联动解锁）与 `android-cam-unlock-standalone`（零依赖真机版）+ 30 项自动回归测试 |
 
 ---
 
@@ -46,7 +46,8 @@
 
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
-| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线全自动 OTA 模式表（无真机）** | 5 卡片宝宝级路由（**新增 `Card 0` + `ocs_ota.py`**：全自动查包、镜像竞速、按 Range 只拉 `vendor+odm` / `vendor_dlkm` 分区并自动解 EROFS/EXT4）+ 内置高通 Chromatix **v3.4(SM8475) / v3.5(SM8550/8650) / v5 / v6** 解码器 + **2 亿/5000 万 2×/4× ISZ 光学公式与硬/非 RMSC（片上重排列）自动分级** + 4 重防偷懒 DCG 门禁 + 中英双语 2160px 长图一键渲染 |
+| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线全自动 OTA 模式表（本地 35B 小模型版）** | 47 行极简路由 + 0 Token 代码侦探（`RAW12/14 DETECTIVE` / `GAIN_AUDIT` / `FLAT_GAIN_SUSPECT` / `DCG_GAIN_ISO_AUDIT` / `COMPANION_ISP_CHANNEL`）+ `Card 0` 流式拆 `vendor+odm` + 高通 Chromatix **v3.4/v3.5/v5(含偏移v5.2+)/v6** 解码 + **2×/4× ISZ & DCG LCG/HCG 拆分 ISO** + 中英双语 2160px 长图一键渲染 |
+| **[`android-cam-offline-atlas-pro`](07_Codex_Skills/android-cam-offline-atlas-pro/SKILL.md)** | **纯离线深度硅片取证（1M 商业大模型 Pro 版）** | 专供 **DeepSeek V4.1F / Claude / Gemini Pro / GPT** 等 1M 上下文商业模型：内置 **`ocs_so_audit.py` 自动 ARM64 `.so` 曝光/增益/DCG 反汇编与 `.rodata` 查表** + 全库跨代寄存器对照 + OEM HAL JSON/XML 用例反查 + **99 分对抗自审清单**（零双触发冲突：小模型装基础版，1M 模型装 Pro 版） |
 | **[`android-cam-unlock-kb`](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **真机全镜头全能力解锁（联动本知识库）** | v8.0 宝宝级 4 卡片路由（Card A 侦察 → Card B 全分辨率/高帧率解锁 → Card C DCG/LOFIC 像素验真 → Card D 一键回滚与 3 轮熔断），联动 `BABY_QUICK_INDEX.md` + `audit_gate.py` 5 阶段门禁与 Stage 6 PR 五件套生成 |
 | **[`android-cam-unlock-standalone`](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **零依赖独立真机版（盲测/离线外带）** | 与 `kb` 版共享字节级一致的 4 个核心脚本，不依赖外部知识库目录，内置全套英文手册与双轮对抗审计 |
 
