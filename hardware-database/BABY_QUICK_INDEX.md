@@ -1,6 +1,7 @@
 # 全厂 CMOS 传感器 & SoC 宝宝级一页速查总表（BABY QUICK INDEX）
 
-> **给本地 35B / 中小模型 & 工程师的 1 秒速查卡**：禁止在仓库根目录跑 `Get-ChildItem -Recurse`！95% 的离线图谱判定与真机解锁所需寄存器、跨代陷阱、平台红线都在这一页。需要某颗传感器更深的完整驱动表时，直接点击下方对应直达链接即可。
+> **给本地 35B / 中小模型 & 工程师的 1 秒速查卡**：禁止在仓库根目录跑 `Get-ChildItem -Recurse`！95% 的离线图谱判定与真机解锁所需寄存器、跨代陷阱、平台红线都在这一页。需要某颗传感器更深的完整驱动表时，直接点击下方对应直达链接即可。  
+> **跨厂商术语防绕晕必读**：分不清 `DCG / DOL / LBMF / VS / LN2 / LOFIC` 在索尼/豪威/三星/思特威各家叫什么、能不能片上合成、以及三代 `LBMF` 步长漂移的，直接先看 **[跨厂商 HDR & 低噪读出术语对照圣经](HDR_READOUT_CROSS_VENDOR_ROSETTA.md)**！
 
 ---
 
@@ -30,6 +31,7 @@
 8. **红线 8 · 联发科 `imgsensor.ko` 框架共享符号陷阱 & `mode_struct` 防串表**：联发科天玑 9300/9400 等平台把所有传感器驱动打包进 `vendor_dlkm/lib/modules/imgsensor.ko`（ELF64 `ET_REL`），其中 `g_sensor_dcg_property` / `do_set_dcg_ae_ctrl` 是**全平台共享内核框架符号**，绝不能当作某颗镜头开了 DCG 的证据！必须直接运行 `ocs_atlas.py`（内置 `mtk-imgsensor-ko` 重定位解码器）按 `.symtab + .rela.rodata + .rela.data` 严格绑定每颗传感器的专属 `static_ctx → mode_struct → *_setting / frame_desc_*`，防串表（如把 `S5KJN1` 20 档误当成 `IMX920` 主摄）；且光学 Binning 必须由 `winsize`（`crop / out`）计算，勿信 `mode_struct +0x68`！
 9. **红线 9 · 索尼 `LN2/LN4`（多重相关采样 CMS）硬件判定**：索尼 LYTIA（`LYT-900 / LYT-818 / LYT-808 / LYT-600`）统一用 **`0x3144=0x01`** 开启 LN2（旧代 `IMX989 / IMX920` 用 **`0x31A4=01/02`**），物理上必伴随行长 `LLP` 拉长 ~1.4×~1.65×（实证：15U `LYT-900 M20/29/38/40`、X200U 双 `LYT-818 M06/M17`）。严禁仅凭“12-bit 线性（如一加 13 `LYT-808 M39/41` `0x3239=01` 但 `0x3144=00`、`LLP` 不变）”或“全像素 PDAF 导致的慢行长（如一加 13 `LYT-600 M01` `LLP=7500` 但 `0x3144=00`）”误判成 LN2！一加 13 ColorOS 16 `C.92` 全 43+24 档均写死 `0x3144=0x00`（原厂未开启 LN2）。
 10. **红线 10 · 严禁跨 CMOS 传感器厂商硬套寄存器（允许跨手机品牌、仅限同 CMOS 厂商！）**：**可以跨手机品牌对照**（例如小米 `S5KGN2` 对比 vivo `S5KHP9` / 一加 `S5KJN5`，因为同属三星 ISOCELL），**但绝对禁止跨 CMOS 厂商套用私有寄存器**！例如拿索尼的 `0x3172/0x3182` 去判三星 `S5KGN2` 无 DCG（直接漏判 `S5KGN2` 的 `0x021E=0x0500` / `0x0B30=0x0100/0101` Smart-ISO Pro），或拿豪威的 `0x3823/0x5002` 去判索尼/三星 —— `ocs_atlas.py sanity` 已内置硬拦截（`CROSS_CMOS_VENDOR_CONTAMINATION`），违反直接判 FAIL！
+11. **红线 11 · `VS ≠ LBMF` 且索尼 `LBMF`（少消隐多帧）跨代步长漂移**：正宗 **`VS`（Very Short 极短曝光）**是豪威/思特威术语（`OV50H/OV50X` 独立 `0x3540`/`0x3580` 通道）；索尼 `IMX989` 原厂只有 `DCG + DOL + LBMF`，**没有独立叫 `VS` 的模式**。索尼 **`LBMF` = `Less Blanking Multi Frame`（少消隐多帧 / 表内称 `EAE-Bracketing`，`0x0E00=0x02`）**，合并后依然是满血 30fps（不会腰斩），但两帧隔着约 `8.4 ms` 读出且不能片上合成；其 Bank 步长在三代旗舰里各不相同（`IMX989/966`: `0E10/40/70` 步长 `0x30`；`LYT-808`: `0E20/60` 步长 `0x40`；`LYT-900`: `0E20/80` 步长 `0x60`）——详见 [跨厂商 HDR & 低噪读出术语对照圣经](HDR_READOUT_CROSS_VENDOR_ROSETTA.md)。
 
 ---
 
@@ -52,4 +54,5 @@
 - **全镜头高像素（50MP/200MP）+ ISZ + 4K60/120 超频（高通）**：[Xiaomi 17 Ultra 案例](../01_通用移植教程/11_实机完整案例_Xiaomi_17_Ultra_SM8850_OV50X_LOFIC与全镜头解锁.md) · [OnePlus Pad 3 Pro 案例](../01_通用移植教程/10_实机完整案例_OnePlus_Pad3Pro_高通SM8850与思特威超频.md)
 - **联发科天玑全镜头 + IMX989 真 DCG16 14-bit**：[vivo X90 Pro 案例](../01_通用移植教程/09_实机完整案例_vivo_X90_Pro_全镜头高像素与DCG16.md)
 - **实时可调 DCG 比率（1×–16×）+ LOFIC 零重启空洞补丁**：[Xiaomi 17 Pro / Pro Max](../09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)
-- **纯离线 16 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)
+- **跨厂商 HDR / 低噪术语、片上合成边界与控制地址总表**：[HDR_READOUT_CROSS_VENDOR_ROSETTA.md](HDR_READOUT_CROSS_VENDOR_ROSETTA.md)
+- **纯离线 19 台机型全镜头 14 列图谱**：[offline-mode-atlases/README.md](../offline-mode-atlases/README.md)

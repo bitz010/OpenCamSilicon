@@ -75,9 +75,9 @@ Sony mobile analog gain follows the inverse law $\text{code} = K - \lfloor K \cd
 
 ## 3. Stagger HDR, LBMF, DCG, DAG-HDR & 4-Cell Remosaic (Mobile Flagships)
 
-### 3.1 Multi-Exposure Stagger & LBMF LUT Banks (`IMX989` / `IMX989lite` / `IMX966`)
+### 3.1 Multi-Exposure Stagger & LBMF LUT Banks (`IMX989` / `IMX989lite` / `IMX966` / `LYT-808` / `LYT-900`)
 
-All three flagship drivers share the exact same **Stagger** and **LBMF (Line-Based Multi-Frame, stride `0x30`)** control layout (each address is the high byte of a 16-bit big-endian pair):
+All three `IMX989`/`989lite`/`966` flagship drivers share the exact same **Stagger** and **LBMF (`Less Blanking Multi Frame` — Sony register headers call it `EAE-Bracketing`, stride `0x30`)** control layout (each address is the high byte of a 16-bit big-endian pair). **Warning on LYTIA LBMF stride drift**: newer `LYT-808` (`OP13`) places Bank A/B at **`0x0E20 / 0x0E60` (stride `0x40`)**, and `LYT-900` (`Mi15U`) places Bank A/B at **`0x0E20 / 0x0E80` (stride `0x60`)** — see [Cross-Vendor HDR & Readout Rosetta Stone](../../HDR_READOUT_CROSS_VENDOR_ROSETTA.md)!
 
 | Parameter | Stagger Slots `0 / 1 / 2` (2-exp uses `0, 2`) | LBMF LUT Banks `A / B / C` (stride `0x30`) |
 |---|---|---|
