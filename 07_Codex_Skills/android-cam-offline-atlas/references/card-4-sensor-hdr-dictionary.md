@@ -93,6 +93,12 @@ ISZ_Optical_Zoom = FullSensorWidth / (OutputWidth * bin_X)
 
 ## 3. Gain & Reference ISO Formula (Plain-English Standard)
 
+- **CRITICAL DCG Gain & Effective ISO Rule (`LCG = HCG / DCG_Ratio`)**:
+  - NEVER print raw global `1×–MaxAG` / `ISO 50–12800` as if a DCG mode maintains full DCG across the entire analog gain range!
+  - In DCG / Split-DXG mode with ratio `R` (`HCG / LCG = R`, e.g. Sony `0x3172` / `0x3182 = 0x10` → `16×`, or Samsung `.so` `DCGHDRRatio = 4× / 16×`):
+    - **LCG (highlight/base exposure channel)** tops out at **`MaxAG / R`** (`256 / 16 = 16× = ISO 800` on `LYT-818`; `128 / 4 = 32× = ISO 1600` or `128 / 16 = 8× = ISO 400` on `S5KHP9`), while **HCG (shadow channel)** runs **`(1×R) ~ MaxAG`** (`16–256× = ISO 800–12800` on `LYT-818`).
+  - Always verify per-mode `maxAnalogGain` (Quad / 50MP / `2× ISZ` / `4× ISZ` often have much lower caps like `64×` or `16×` than Binning's `256×`/`128×`!) and pass `dcgRatio` or `dcgRatios` in `review.json` `modeOverrides` so `ocs_render.py` splits `LCG / HCG` gain & ISO cleanly.
+
 Every offline atlas MUST show **both** hardware analog gain (`×`) **and** a clearly labeled **nominal reference ISO range** so users can read it at a glance:
 
 - **Base Formula**: `ISO_ref = Base_ISO_1x × AnalogGain`

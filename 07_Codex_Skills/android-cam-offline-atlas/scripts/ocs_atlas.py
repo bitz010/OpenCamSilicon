@@ -648,9 +648,9 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
             if 1 <= stt <= 200 and cph in (0, 1):
                 settle_off_v5 = soff
                 break
-        caps_off_v5, best_cap_div = 0x100, -1
-        for coff in range(0xF8, min(m_stride - 8, 0x130), 4):
-            seen_c, ok_c = set(), True
+        caps_off_v5, best_cap_score = 0x100, (-1, -1)
+        for coff in range(0xF8, min(m_stride - 8, 0x160), 4):
+            seen_c, ok_c, has_multi_cap = set(), True, False
             for mi in range(min(m_cnt, 32)):
                 mm = m_blob[mi * m_stride : (mi + 1) * m_stride]
                 cc_t, csid_t = struct.unpack_from("<II", mm, coff)
@@ -659,13 +659,35 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
                 if cc_t <= 8 and csid_t in b.symbols and len(b.sym(csid_t)[0]) == 4 * cc_t:
                     vals_c = struct.unpack(f"<{cc_t}I", b.sym(csid_t)[0])
                     if all(0 <= vc_i <= 64 for vc_i in vals_c):
+                        if cc_t >= 2:
+                            has_multi_cap = True
                         seen_c.update(vals_c)
                         continue
                 ok_c = False
                 break
-            if ok_c and len(seen_c) > best_cap_div:
-                best_cap_div, caps_off_v5 = len(seen_c), coff
-        gmax_off_v5 = None
+            if ok_c and seen_c:
+                score = (1 if has_multi_cap else 0, len(seen_c))
+                if score > best_cap_score:
+                    best_cap_score, caps_off_v5 = score, coff
+        gmax_off_v5, best_gmax_hits = None, 0
+        for goff in range(0x118, min(m_stride - 8, 0x188), 4):
+            hits_g, ok_g, vals_g = 0, True, set()
+            for mi in range(min(m_cnt, 32)):
+                mm = m_blob[mi * m_stride : (mi + 1) * m_stride]
+                gc_t, gsid_t = struct.unpack_from("<II", mm, goff)
+                if gc_t == 0:
+                    continue
+                if gc_t == 1 and gsid_t in b.symbols and len(b.sym(gsid_t)[0]) == 8:
+                    gv = f64(b.sym(gsid_t)[0], 0)
+                    # Real sensor maxAnalogGain values are >=4.0 and <=1024.0 (excludes small ADCReadoutTime like 2.0/2.883)
+                    if math.isfinite(gv) and 4.0 <= gv <= 1024.0 and abs(gv - round(gv, 2)) < 1e-3:
+                        hits_g += 1
+                        vals_g.add(gv)
+                        continue
+                ok_g = False
+                break
+            if ok_g and hits_g > best_gmax_hits and any(v >= 8.0 for v in vals_g):
+                best_gmax_hits, gmax_off_v5 = hits_g, goff
 
     modes = []
     for idx in range(m_cnt):
@@ -2629,7 +2651,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
                 if not isinstance(ov, dict):
                     continue
                 if any(_match_pattern(pat, k) for k in keys_to_test):
-                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus"):
+                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus", "dcgRatio", "dcgRatios"):
                         if field in ov:
                             m[field] = ov[field]
                     updated_count += 1

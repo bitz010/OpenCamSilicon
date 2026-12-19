@@ -7,28 +7,28 @@
   "pageErrors": [],
   "outputs": {
     "vivoX200Ultra_全镜头模式表.html": {
-      "bytes": 484250,
-      "sha256": "2dd0fd247f590815234376d9d3d668a0e95c179d0742d43efc0796183598c939"
+      "bytes": 498164,
+      "sha256": "962503c35a8b70e7444f8df23a5de90b4e5d395f6500234146ea42979e15e643"
     },
     "PD2454_传感器模式与增益分析报告.md": {
-      "bytes": 62998,
-      "sha256": "7d0e8fc523a13bc90f8f3234d3690d12c2affec29968a53b00c7d3b3b0210a8c"
+      "bytes": 68410,
+      "sha256": "f1c2aee178805890356b67e63ad1bf53c181fe8a4593822b6f18855c39e16b77"
     },
     "thought-chain.md": {
-      "bytes": 3405,
-      "sha256": "886c47dc9f5e788672f80d215045d8d0e7a0623bb4e777d9a3f2c22d869699c8"
+      "bytes": 3657,
+      "sha256": "cad19f15f41b2e9fc3556cdae7aef8562b7234d8be4f459882e941705e4e0627"
     },
     "progress.md": {
       "bytes": 681,
       "sha256": "f1f7c916defbbb090d42971aa00480f3e9b00873143654aa2c2e85cdf674d691"
     },
     "vivoX200Ultra_传感器模式介绍图.png": {
-      "bytes": 1242899,
-      "sha256": "5ffec61b1e05fa11a13d4c13437ed8f828b72ab6a82df9d5b2f4bf42da82ac40"
+      "bytes": 1290096,
+      "sha256": "e7f6bdd3e480a79ab21f2adf385b643008adbff5fe0ebe1162582889cbb77a23"
     },
     "vivoX200Ultra_Sensor_Mode_Atlas_EN.png": {
-      "bytes": 1194634,
-      "sha256": "d5b03123eb7cdbbed238c537e371138076b98fae8e38d6475b9a161e8272ef0a"
+      "bytes": 1240934,
+      "sha256": "9720a23ba82081b865b65417489d5cc5d6ee20ba08ecd1527bcb7b26d3913a29"
     }
   },
   "html": {
@@ -44,11 +44,11 @@
   "png": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "14999047ba59a67a6e966fea2b97d77c2d3a5d3f21c08bd143bb3821d8fa86df",
-    "secondPixelsSha256": "14999047ba59a67a6e966fea2b97d77c2d3a5d3f21c08bd143bb3821d8fa86df",
+    "pixelsSha256": "9ff23b27335e1f60ccf924aeb4cada3c9ad55b643d1eb08b5dc337b91d5195b8",
+    "secondPixelsSha256": "9ff23b27335e1f60ccf924aeb4cada3c9ad55b643d1eb08b5dc337b91d5195b8",
     "layout": {
       "width": 2160,
-      "height": 5998,
+      "height": 6124,
       "bodyWidth": 2160,
       "hitCount": 0,
       "hits": []
@@ -58,11 +58,11 @@
   "pngEn": {
     "independentBrowserProcesses": 2,
     "exactSecondRender": true,
-    "pixelsSha256": "cfcdda26240a42f39eb0f7808652a608e42675de796d3d971de142c3b86d6106",
-    "secondPixelsSha256": "cfcdda26240a42f39eb0f7808652a608e42675de796d3d971de142c3b86d6106",
+    "pixelsSha256": "a80508ea500b9e5c15cf54af998da412d640fa1d30479c433dec01fe1cb5eef8",
+    "secondPixelsSha256": "a80508ea500b9e5c15cf54af998da412d640fa1d30479c433dec01fe1cb5eef8",
     "layout": {
       "width": 2160,
-      "height": 6073,
+      "height": 6199,
       "bodyWidth": 2160,
       "hitCount": 0,
       "hits": []

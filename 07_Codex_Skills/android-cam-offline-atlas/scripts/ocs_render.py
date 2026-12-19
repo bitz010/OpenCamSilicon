@@ -108,17 +108,81 @@ def _sorted_modules(atlas: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+def _infer_dcg_ratios(mode: dict[str, Any]) -> list[int]:
+    """Return sorted DCG HCG/LCG ratios if explicitly set or deterministically encoded in Sony DCG ratio regs."""
+    if isinstance(mode.get("dcgRatios"), list) and mode["dcgRatios"]:
+        vals = sorted({int(x) for x in mode["dcgRatios"] if int(x) >= 2})
+        if vals:
+            return vals
+    if mode.get("dcgRatio") is not None:
+        try:
+            r = int(mode["dcgRatio"])
+            if r >= 2:
+                return [r]
+        except Exception:
+            pass
+    wr = mode.get("watchlistRegs") or {}
+    for en_k, ratio_k in (("0x3170", "0x3172"), ("0x3180", "0x3182")):
+        if wr.get(en_k) == "0x01" and ratio_k in wr:
+            try:
+                rv = int(str(wr[ratio_k]).split(",")[0], 16)
+                if rv in (2, 4, 6, 8, 10, 12, 16):
+                    return [rv]
+            except Exception:
+                pass
+    return []
+
+
+def _fmt_num(v: float) -> str:
+    return f"{int(round(v))}" if abs(v - round(v)) < 1e-3 else f"{v:.1f}"
+
+
+def _fmt_ag(mode: dict[str, Any], ec: dict[str, Any]) -> str:
+    cat = mode.get("hdrCategory") or mode.get("autoHint") or "SINGLE_STREAM"
+    gmin = float(mode.get("analogGainMin", 1.0) or 1.0)
+    gmax = float(mode.get("analogGainMax", 1.0) or 1.0)
+    if cat in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "ON_CHIP_DCG16", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B"):
+        ratios = _infer_dcg_ratios(mode)
+        if len(ratios) == 1:
+            r = ratios[0]
+            lcg_hi = gmax / r
+            hcg_lo = gmin * r
+            return f"LCG {_fmt_num(gmin)}–{_fmt_num(lcg_hi)}× / HCG {_fmt_num(hcg_lo)}–{_fmt_num(gmax)}× ({r}×)"
+        if len(ratios) >= 2:
+            parts = [f"{r}×:LCG {_fmt_num(gmin)}–{_fmt_num(gmax / r)}×" for r in ratios[:2]]
+            return f"HCG ≤{_fmt_num(gmax)}× | {' / '.join(parts)}"
+        return f"HCG {_fmt_num(gmin)}–{_fmt_num(gmax)}× (LCG≤{_fmt_num(gmax)}/ratio)"
+    ag_cell = f"{gmin}–{gmax}×"
+    if ec.get("globalAnalogGainAddr") and ec["globalAnalogGainAddr"] != "0x0000":
+        ag_cell += f" ({ec['globalAnalogGainAddr']})"
+    return ag_cell
+
+
 def _fmt_iso(mode: dict[str, Any], default_iso1x: float | None) -> str:
     if mode.get("referenceIsoRange"):
         return str(mode["referenceIsoRange"])
     iso1x = mode.get("referenceIso1x") or default_iso1x
     if not iso1x:
         return "— (1× 待实测)"
-    gmin = mode.get("analogGainMin", 1.0) or 1.0
-    gmax = mode.get("analogGainMax", 1.0) or 1.0
+    cat = mode.get("hdrCategory") or mode.get("autoHint") or "SINGLE_STREAM"
+    gmin = float(mode.get("analogGainMin", 1.0) or 1.0)
+    gmax = float(mode.get("analogGainMax", 1.0) or 1.0)
+    b = int(iso1x) if float(iso1x).is_integer() else iso1x
+    if cat in ("ON_CHIP_DCG14", "ON_CHIP_DCG12", "ON_CHIP_DCG16", "SPLIT_DXG_2X10B", "SPLIT_DXG_2X12B"):
+        ratios = _infer_dcg_ratios(mode)
+        hcg_hi = int(round(iso1x * gmax))
+        if len(ratios) == 1:
+            r = ratios[0]
+            lcg_lo = int(round(iso1x * gmin))
+            lcg_hi = int(round(iso1x * (gmax / r)))
+            hcg_lo = int(round(iso1x * (gmin * r)))
+            return f"LCG ISO {lcg_lo}–{lcg_hi} / HCG {hcg_lo}–{hcg_hi} (1×={b})"
+        if len(ratios) >= 2:
+            parts = [f"{r}×:LCG {int(round(iso1x * gmin))}–{int(round(iso1x * (gmax / r)))}" for r in ratios[:2]]
+            return f"{' / '.join(parts)} (HCG≤{hcg_hi}, 1×={b})"
+        return f"HCG ≤ISO {hcg_hi} (LCG=HCG/ratio, 1×={b})"
     lo = int(round(iso1x * gmin))
     hi = int(round(iso1x * gmax))
-    b = int(iso1x) if float(iso1x).is_integer() else iso1x
     return f"ISO {lo}–{hi} (1×={b})"
 
 
@@ -237,9 +301,7 @@ def _build_rows_and_lenses(atlas: dict[str, Any]) -> tuple[list[dict[str, Any]],
             pdaf_s = m.get("pdafStreamStr") or ("PDAF" if m.get("hasPdafStream") else "—")
             meta_s = m.get("metaStreamStr") or "—"
 
-            ag_cell = f"{m.get('analogGainMin', 1.0)}–{m.get('analogGainMax', 1.0)}×"
-            if ec.get("globalAnalogGainAddr") and ec["globalAnalogGainAddr"] != "0x0000":
-                ag_cell += f" ({ec['globalAnalogGainAddr']})"
+            ag_cell = _fmt_ag(m, ec)
             dg_cell = f"≤{ec.get('maxDigitalGain', 1.0)}×"
             iso_str = _fmt_iso(m, default_iso1x)
             caps_str = ", ".join(m.get("capabilitiesNamed", [])) or "Normal"

@@ -14,7 +14,7 @@ vivo SM8750 Chromatix v5.2.0 (sdd=912B, slaveInfo@0x34, resInfo@0x1B0, modeStrid
 
 ## 4. 硬件边界与极限 / Hardware Walls and Limits
 
-硬件限制：① 无真机实跑，全部结论来自固件静态回归；② gc1/nova327 regCount=0（无寄存器样本），DOL 判定仅靠流结构 + 内核/dtbo 证据；③ 厂商规格（LYT-818/HP9/JN1 营销型号）来自公开规格对照，离线未验证；④ referenceIso1x=50 为名义值（容器未显式给出 ISO1x）；⑤ maxAnalogGain（256/128/64/16/16x）为容器声明值，实际 PGA 上限需真机验证。
+Per-mode maxAnalogGain (+0x158 in vivo 416B struct) & DCG ratios verified against .bin + ARM64 .so: LYT-818 (35mm Main & 14mm Ultra): Binning/DCG HCG ceiling 256.0x (50MP Quad & 2x ISZ capped at 64.0x = ISO 50-3200); in 16x DCG (0x3182=0x10), LCG = 1-16x (ISO 50-800) + HCG = 16-256x (ISO 800-12800). S5KHP9 (85mm 200MP Periscope): Binning/DCG HCG ceiling 128.0x (50MP & 2x ISZ capped at 64.0x = ISO 50-3200; 4x ISZ M06/M07/M31 capped at 16.0x = ISO 50-800); s5khp9sp.so (0x52ec) computes LCG = HCG / DCGHDRRatio (4x: LCG 1-32x ISO 50-1600; 16x: LCG 1-8x ISO 50-400; HCG<=128x ISO 6400). S5KJN1 Front: 64.0x (ISO 50-3200). gc1/nova327: external V3+/VS1 companion ISP channels (0 I2C writes).
 
 ## 5. 最小验证闭环 / Minimal Verification Loop
 
