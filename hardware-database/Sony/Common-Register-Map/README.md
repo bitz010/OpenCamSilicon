@@ -109,7 +109,30 @@ All three flagship drivers share the exact same **Stagger** and **LBMF (Line-Bas
 
 ### 3.4 Low-Noise Dual/Quad Readout (`LN2` / `LN4` — Correlated Multiple Sampling, CMS)
 
-Sony mobile flagships implement hardware **LN2 / LN4** via **on-chip Correlated Multiple Sampling (CMS)**: the single-exposure charge stays on the floating diffusion (FD) node while the column single-slope ADC samples both reset and signal levels **2× (LN2)** or **4× (LN4)** and averages on chip, reducing uncorrelated read noise by $1/\sqrt{N}$ (~`-3 dB` / `+0.5 EV` for LN2, `-6 dB` / `+1.0 EV` for LN4) at the physical cost of **~1.4×–1.65× wider `LLP` (slower row readout)**.
+#### 3.4.1 Silicon Circuit Principle (How LN2 / LN4 Works Under the Hood)
+
+Unlike multi-frame stacking, **LN2 / LN4 is a single-exposure, on-chip Correlated Multiple Sampling (CMS) readout mode** executed inside the pixel's floating diffusion (FD) node and the column single-slope ADC:
+
+1. **Single exposure, zero motion ghosting**: The photodiode integrates light **once**; no multi-frame alignment is needed.
+2. **Multiple Reset samples ($R_1, R_2, \dots, R_N$)**: Before transferring charge from the photodiode, the FD node is reset and the column single-slope ADC runs **2 consecutive ramp conversions** (LN2) or **4 conversions** (LN4) on the same reset voltage.
+3. **Charge transfer + multiple Signal samples ($S_1, S_2, \dots, S_N$)**: The transfer gate (TX) transfers the photoelectrons onto FD and closes; keeping that exact charge packet undisturbed on FD, the column ADC runs **2 (or 4) consecutive conversions** on the signal voltage.
+4. **On-chip differential averaging**:
+   $$V_{\text{out}} = \frac{1}{N} \sum_{k=1}^{N} \left(S_k - R_k\right)$$
+   *(Ordinary CDS corresponds to $N=1$; LN2 uses $N=2$; LN4 uses $N=4$.)*
+
+- **Why read noise drops by $1/\sqrt{N}$**: The signal charge on FD is identical across all $N$ samples (amplitude stays $1\times$), whereas pixel source-follower (SF) thermal/$1/f$ noise, column amplifier noise, and ADC comparator noise are uncorrelated across samples. Averaging $N$ independent readings reduces random read-noise standard deviation by $1/\sqrt{N}$:
+  - **LN2 ($N=2$)**: read noise drops to $1/\sqrt{2} \approx 70.7\%$ (**$-3\text{ dB}$**, roughly **$+0.5\text{ EV}$** shadow DR gain).
+  - **LN4 ($N=4$)**: read noise drops to $1/\sqrt{4} = 50\%$ (**$-6\text{ dB}$**, roughly **$+1.0\text{ EV}$** shadow DR gain).
+- **Why benefit peaks at high ISO / low light**: Photon shot noise is baked into the single exposure and does **not** decrease with CMS; LN2/LN4 therefore delivers its biggest gain in dark / high-ISO shadow regions where read noise dominates.
+- **Why `LLP` always widens by ~1.4×–1.65× (not exact 2.0×)**: Each row must accommodate extra ADC ramp cycles for the repeated reset and signal conversions. Because fixed per-row overheads (reset pulse, charge transfer, horizontal blanking, MIPI packetization) do not double, total line length `LLP` increases by ~1.4×–1.65× rather than strictly 2.0× — trading slightly slower rolling-shutter readout and slightly higher power for cleaner shadows.
+
+| Mechanism | Silicon Action | Primary Benefit | Trade-Off |
+|---|---|---|---|
+| **LN2 / LN4 (CMS)** | Single exposure + 2×/4× column ADC reads at the same conversion gain, averaged on chip | Cuts dark read noise (`-3 dB` / `-6 dB`, `+0.5` / `+1.0 EV`), zero ghosting | ~1.4×–1.65× longer `LLP`, slightly slower readout & higher power |
+| **DCG (Dual Conversion Gain)** | Single exposure + switches FD capacitance to read both HCG & LCG paths | Expands full-scene dynamic range (`+2–3 EV`, highlights + shadows), zero ghosting | Needs dual-stream or 12/14-bit composed readout; bounded by HCG/LCG ratio cap |
+| **MFNR (Multi-Frame Stacking)** | Multiple sequential exposures aligned & merged in ISP/AP | Reduces both read noise and photon shot noise | Motion blur / alignment ghosting on moving subjects; high compute cost |
+
+#### 3.4.2 Verified Cross-Generation LN2 / LN4 Registers
 
 | Generation / Sensor Family | LN2 / LN4 Control Register | Verified OEM Binary Evidence |
 |---|---|---|
