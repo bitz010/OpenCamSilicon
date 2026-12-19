@@ -8,7 +8,7 @@
 > - STARVIS 2 V4L2 drivers [`will127534/imx585-v4l2-driver`](https://github.com/will127534/imx585-v4l2-driver) & [`will127534/imx678-v4l2-driver`](https://github.com/will127534/imx678-v4l2-driver)
 > - Motorola MediaTek GPL camera modules [`MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam`](https://github.com/MotorolaMobilityLLC/vendor-mediatek-kernel_modules-mtkcam) (Android 14 / 16 / 17 branches: `imx214`, `imx258`, `imx334`/`sub`, `imx350`, `imx398`, `imx481`, `imx499`, `imx519`, `imx576`, `imx586`, `imx598`/`lite`, `imx709`, `imx758`/`lite`, `imx766`/`dual`, `imx866`, `imx882` [LYT-600], `imx896` [LYT-700C], `imx917`, `imx966`, `imx989`/`lite`, including official Sony register setting workbooks for `IMX882` & `IMX917`)
 >
-> Machine-readable JSON summary: [sony_register_summary.json](sony_register_summary.json) · Flagship 1-inch reference: [IMX989](../IMX989/README.md)
+> Machine-readable JSON summary: [sony_register_summary.json](sony_register_summary.json) · Flagship 1-inch reference: [IMX989](../IMX989/README.md) · LYTIA UHCG reference: [LYT-818 (IMX06C)](../LYT-818/README.md)
 
 ---
 
@@ -68,6 +68,7 @@ Sony mobile analog gain follows the inverse law $\text{code} = K - \lfloor K \cd
 | `IMX896` (LYT-700C) | 1×–64× | **`16384`** | **`(code + 2) / 4 * 4`** | **`0x3160`** |
 | `IMX882` (LYT-600) | 1.4287×–64× | **`16384`** | **`(code + 2) / 4 * 4`** | **`0x3160`** |
 | `IMX917` | 1×–64× | **`16384`** | **`(code + 2) / 4 * 4`** | **`0x3160`** |
+| `LYT-818` (`IMX06C`, vivo X200U) | **1.4287×–256×** (Binning) / 1×–64× (1×1) | **`16384`** ($\lfloor 16384 - 16384/g \rfloor$, max `0x3FC0`) | 1 LSB (no 4-step rounding in `.so`) | **`0x3160`** (`CIT`) / **`0x3161`** (`FLL`) |
 
 > **Audit Note on `0x7FFF` & `0xFFFF`**: On `IMX258`, `0x7FFF` is BOTH `.max_frame_length = 0x7fff` AND a genuine register write (`0x7FFF = 0x03`, independently verified in both Linux mainline `imx258.c` and MTK `imx258mipiraw_Sensor.c`). By contrast, `0xFFFF` in `IMX208`/`IMX290`/`IMX355`/`IMX586` is a software limit constant (`VTS_MAX`/`HMAX_MAX`/EEPROM offset cap), NOT a register address.
 
