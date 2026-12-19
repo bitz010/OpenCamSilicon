@@ -1,0 +1,72 @@
+{
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "synthetic": false,
+  "provisional": false,
+  "externalRequests": 0,
+  "pageErrors": [],
+  "outputs": {
+    "iQOONeo9Pro_全镜头模式表.html": {
+      "bytes": 175271,
+      "sha256": "3b208d099fdb328200f35197b17b961855b95d6b1b62b726c5b549e2105014c0"
+    },
+    "PD2339_传感器模式与增益分析报告.md": {
+      "bytes": 20444,
+      "sha256": "642a4585f9258fcd9c0c1870744f25cb4d00d8d562e3b26e4c737114595cb0c2"
+    },
+    "thought-chain.md": {
+      "bytes": 4008,
+      "sha256": "798be0e0d6eefe19ed7653f799200c384028fd84df72f5306ad11d9a547b848f"
+    },
+    "progress.md": {
+      "bytes": 434,
+      "sha256": "9b9c4eb4fa7bf79e2797f0f9c052d6f5b4c96b62751929b0a96d29e8b78b59f3"
+    },
+    "iQOONeo9Pro_传感器模式介绍图.png": {
+      "bytes": 678921,
+      "sha256": "9e93c92ff332255206c5dda2218b6bc6ede5e22ba377f1c6f128de87a189bd6e"
+    },
+    "iQOONeo9Pro_Sensor_Mode_Atlas_EN.png": {
+      "bytes": 659601,
+      "sha256": "29902432b76030b26563dc7a23da33923e89a3c4f507146717807d2bc630d519"
+    }
+  },
+  "html": {
+    "rows": 60,
+    "cells": 840,
+    "traceChecks": 120,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "hits": []
+  },
+  "png": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "96cac4ac04053c86aaa5024ba93810ff5a52ff278a51069b7d59f3be4f17ba43",
+    "secondPixelsSha256": "96cac4ac04053c86aaa5024ba93810ff5a52ff278a51069b7d59f3be4f17ba43",
+    "layout": {
+      "width": 2160,
+      "height": 3105,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  },
+  "pngEn": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "92dbe8a5549ff06393d7ede470e0e1dac2717c60184b2f838f00c1b0e3ce69f8",
+    "secondPixelsSha256": "92dbe8a5549ff06393d7ede470e0e1dac2717c60184b2f838f00c1b0e3ce69f8",
+    "layout": {
+      "width": 2160,
+      "height": 3150,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  }
+}

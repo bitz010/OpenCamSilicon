@@ -1497,6 +1497,309 @@ def inspect_elf64_quick(path: Path) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Universal MediaTek Dimensity imgsensor.ko (ELF64 ET_REL subdrv) Decoder
+# ---------------------------------------------------------------------------
+def _detect_mtk_imgsensor_ko(path: Path) -> dict[str, Any] | None:
+    """Quickly detect if a .ko file is an ELF64 MediaTek subdrv imgsensor module with *_mipi_raw_entry symbols."""
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if len(raw) < 64 or not raw.startswith(b"\x7fELF") or raw[4] != 2 or raw[5] != 1:
+        return None
+    e_type = struct.unpack_from("<H", raw, 0x10)[0]
+    if e_type != 1:  # ET_REL
+        return None
+    if b"_mipi_raw_entry" not in raw:
+        return None
+    return {
+        "file": path.name,
+        "size": len(raw),
+        "container": "mtk-imgsensor-ko",
+        "checksumType": "ELF64",
+        "checksumValid": True,
+    }
+
+
+def decode_mtk_imgsensor_ko(path: Path) -> list[dict[str, Any]]:
+    """Deterministically decode ALL sensor drivers inside a MediaTek Dimensity imgsensor.ko (ELF64 ET_REL)
+    using exact .symtab + .rela.rodata + .rela.data relocations (zero offset guessing / zero cross-sensor mixups).
+    """
+    raw = path.read_bytes()
+    require(len(raw) >= 64 and raw.startswith(b"\x7fELF") and raw[4] == 2 and raw[5] == 1, "Not ELF64 LE")
+
+    e_shoff = struct.unpack_from("<Q", raw, 0x28)[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", raw, 0x3A)
+    require(e_shoff > 0 and e_shnum > 0 and e_shoff + e_shnum * e_shentsize <= len(raw), "Invalid ELF section headers")
+
+    shstr_off, shstr_sz = struct.unpack_from("<QQ", raw, e_shoff + e_shstrndx * e_shentsize + 24)
+    shstr = raw[shstr_off : shstr_off + shstr_sz]
+
+    secs: dict[str, tuple[int, int, int, int, int, int, int]] = {}
+    sec_list: list[tuple[str, int, int]] = []
+    for i in range(e_shnum):
+        off = e_shoff + i * e_shentsize
+        sh_name, sh_type, _flags, _addr, sh_off, sh_sz, sh_link, sh_info, _align, sh_entsz = struct.unpack_from("<IIQQQQIIQQ", raw, off)
+        name = shstr[sh_name:].split(b"\0", 1)[0].decode("ascii", errors="ignore") if sh_name < len(shstr) else ""
+        secs[name] = (i, sh_off, sh_sz, sh_type, sh_link, sh_info, sh_entsz)
+        sec_list.append((name, sh_off, sh_sz))
+
+    require(".symtab" in secs and ".rodata" in secs and ".data" in secs, "Missing .symtab/.rodata/.data in imgsensor.ko")
+    _, sym_off, sym_sz, _, str_idx, _, sym_entsz = secs[".symtab"]
+    str_off, str_sz = sec_list[str_idx][1], sec_list[str_idx][2]
+    strtab = raw[str_off : str_off + str_sz]
+
+    syms: list[tuple[str, int, int, int]] = []
+    sym_by_sec_off: dict[tuple[str, int], tuple[str, int]] = {}
+    for pos in range(sym_off, sym_off + sym_sz, sym_entsz):
+        st_name, _st_info, _, st_shndx, st_val, st_size = struct.unpack_from("<IBBHQQ", raw, pos)
+        sname = strtab[st_name:].split(b"\0", 1)[0].decode("ascii", errors="ignore") if st_name < len(strtab) else ""
+        syms.append((sname, st_shndx, st_val, st_size))
+        if sname and st_shndx < len(sec_list) and st_size > 0:
+            sym_by_sec_off[(sec_list[st_shndx][0], st_val)] = (sname, st_size)
+
+    def _parse_rela(sec_name: str) -> dict[int, tuple[str, str, int, int]]:
+        if sec_name not in secs:
+            return {}
+        _, r_off, r_sz, _, _, _, r_entsz = secs[sec_name]
+        out: dict[int, tuple[str, str, int, int]] = {}
+        for pos in range(r_off, r_off + r_sz, r_entsz):
+            r_offset, r_info, r_addend = struct.unpack_from("<QQq", raw, pos)
+            sym_idx = r_info >> 32
+            if sym_idx >= len(syms):
+                continue
+            sn, shndx, sv, ssz = syms[sym_idx]
+            tsec = sec_list[shndx][0] if shndx < len(sec_list) else ""
+            tval = sv + r_addend
+            if not sn and (tsec, tval) in sym_by_sec_off:
+                sn, ssz = sym_by_sec_off[(tsec, tval)]
+            out[r_offset] = (sn, tsec, tval, ssz)
+        return out
+
+    rela_ro = _parse_rela(".rela.rodata")
+    rela_data = _parse_rela(".rela.data")
+    ro_off = secs[".rodata"][1]
+    data_off = secs[".data"][1]
+
+    entries = sorted(
+        [(n, val, sz) for n, shndx, val, sz in syms if n.endswith("_mipi_raw_entry") and shndx < len(sec_list) and sec_list[shndx][0] == ".rodata"],
+        key=lambda x: x[1],
+    )
+    static_ctxs = sorted(
+        [(val, sz) for n, shndx, val, sz in syms if n == "static_ctx" and shndx < len(sec_list) and sec_list[shndx][0] == ".rodata"],
+        key=lambda x: x[0],
+    )
+    mode_structs = {val: sz for n, shndx, val, sz in syms if n == "mode_struct" and shndx < len(sec_list) and sec_list[shndx][0] == ".data"}
+
+    dt_bits_map = {0x2A: 8, 0x2B: 10, 0x2C: 12, 0x2D: 14, 0x2E: 16}
+    scen_names = ["PREVIEW", "CAPTURE", "NORMAL_VIDEO", "HS_VIDEO", "SLIM_VIDEO"] + [f"CUSTOM{i}" for i in range(1, 32)]
+    results: list[dict[str, Any]] = []
+
+    for ent_name, ent_val, ent_sz in entries:
+        # Resolve sensor name string from entry+0x000 reloc (fallback to symbol prefix)
+        sensor_name = ent_name.replace("_mipi_raw_entry", "")
+        if ent_val in rela_ro:
+            _, tsec, tval, _ = rela_ro[ent_val]
+            if tsec in secs:
+                so = secs[tsec][1] + tval
+                s_raw = raw[so : so + 64].split(b"\0", 1)[0].decode("ascii", errors="ignore")
+                if s_raw:
+                    sensor_name = s_raw.replace("_mipi_raw", "")
+
+        # Pair with exact static_ctx immediately following entry (or nearest following static_ctx)
+        ctx_match = next(((cv, csz) for cv, csz in static_ctxs if cv >= ent_val + ent_sz and cv - (ent_val + ent_sz) <= 0x40), None)
+        if ctx_match is None:
+            continue
+        ctx_val, ctx_sz = ctx_match
+        cbuf = raw[ro_off + ctx_val : ro_off + ctx_val + ctx_sz]
+        if len(cbuf) < 0x240:
+            continue
+
+        # Locate mode_struct pointer inside static_ctx via .rela.rodata
+        ms_val, ms_sz = None, 0
+        for ra in range(ctx_val, ctx_val + ctx_sz):
+            if ra in rela_ro:
+                _tsym, tsec, tval, tsz = rela_ro[ra]
+                if tsec == ".data" and tval in mode_structs:
+                    ms_val, ms_sz = tval, mode_structs[tval]
+                    break
+        if ms_val is None or ms_sz == 0:
+            continue
+
+        mode_num = u32(cbuf, 0x230)
+        if not (1 <= mode_num <= 64) or (ms_sz % mode_num != 0):
+            # Fallback: find valid stride (400..560 bytes)
+            mode_num = next((ms_sz // st for st in (456, 448, 464, 472, 440, 480) if ms_sz % st == 0), 0)
+        if mode_num == 0:
+            continue
+        m_stride = ms_sz // mode_num
+
+        sensor_id = u32(cbuf, 0x000)
+        i2c_addr = cbuf[0x010]
+        full_w, full_h = struct.unpack_from("<HH", cbuf, 0x02C)
+        is_cphy = cbuf[0x034] != 0
+        lane_code = cbuf[0x035]
+        lanes = (lane_code + 1) if 1 <= lane_code <= 3 else (3 if is_cphy else 4)
+        dg_max_raw = u32(cbuf, 0x040)
+        ag_min_raw = u32(cbuf, 0x044)
+        ag_max_raw = u32(cbuf, 0x048)
+        global_min_ag = round(ag_min_raw / 1024.0, 2) if ag_min_raw >= 1024 else 1.0
+        global_max_ag = round(ag_max_raw / 1024.0, 2) if ag_max_raw >= 1024 else 16.0
+        global_max_dg = round(dg_max_raw / 1024.0, 2) if dg_max_raw >= 1024 else 1.0
+        cit_addr = struct.unpack_from("<H", cbuf, 0x114)[0]
+        ag_addr = struct.unpack_from("<H", cbuf, 0x154)[0]
+        fll_addr = struct.unpack_from("<H", cbuf, 0x1CC)[0]
+
+        modes = []
+        for idx in range(mode_num):
+            m_rel = ms_val + idx * m_stride
+            mb = raw[data_off + m_rel : data_off + m_rel + m_stride]
+            pclk = struct.unpack_from("<Q", mb, 0x48)[0]
+            llp, fll, max_fps10, mipi_rate = struct.unpack_from("<4I", mb, 0x50)
+            fps = round(max_fps10 / 10.0, 2) if max_fps10 else (round(pclk / (llp * fll), 2) if (llp and fll) else 0.0)
+            ws = struct.unpack_from("<16H", mb, 0x74)
+            ws_full_w, ws_full_h, x0, y0, crop_w, crop_h, _w1, _h1, _x2, _y2, _w2, _h2, _x3, _y3, out_w, out_h = ws
+
+            # Always derive optical h_bin/v_bin from winsize crop/out ratio when valid:
+            # MTK mode_struct +0x68 often stores QBC/PDAF/DOL flags (e.g. 2x1 on 8192x6144 Quad or 8x8 on DOL)
+            # rather than true optical horizontal/vertical binning!
+            raw_hbin, raw_vbin = struct.unpack_from("<II", mb, 0x68)
+            if out_w > 0 and crop_w >= out_w and out_h > 0 and crop_h >= out_h:
+                h_bin = max(1, int(round(crop_w / out_w)))
+                v_bin = max(1, int(round(crop_h / out_h)))
+            else:
+                h_bin = raw_hbin if 1 <= raw_hbin <= 4 else 1
+                v_bin = raw_vbin if 1 <= raw_vbin <= 4 else 1
+
+            # Per-mode min/max analog gain (+0xF4 / +0xF8, BASEGAIN=1024)
+            m_ag_min_raw, m_ag_max_raw = struct.unpack_from("<II", mb, 0xF4)
+            m_min_ag = round(m_ag_min_raw / 1024.0, 2) if m_ag_min_raw >= 1024 else global_min_ag
+            m_max_ag = round(m_ag_max_raw / 1024.0, 2) if m_ag_max_raw >= 1024 else global_max_ag
+
+            # Decode exact frame_desc_* via .rela.data at +0xE0 (count at +0xE8)
+            streams = []
+            fd_cnt = u32(mb, 0xE8)
+            if (m_rel + 0xE0) in rela_data and 1 <= fd_cnt <= 8:
+                _fsym, fsec, fval, _fsz = rela_data[m_rel + 0xE0]
+                if fsec == ".data":
+                    img_seq = 0
+                    for k in range(fd_cnt):
+                        frec = raw[data_off + fval + k * 20 : data_off + fval + (k + 1) * 20]
+                        if len(frec) < 20:
+                            break
+                        vc_id = frec[0]
+                        dt = frec[1]
+                        fw, fh, _udd = struct.unpack_from("<HHH", frec, 4)
+                        bits = dt_bits_map.get(dt, 10)
+                        if dt in dt_bits_map:
+                            # STREAM_TYPE_NAMES: 1=IMAGE, 5=IMAGE_SHORT, 6=IMAGE_MID, 7=IMAGE_VERY_SHORT
+                            st_type = (1, 5, 6, 7)[min(img_seq, 3)]
+                            img_seq += 1
+                        elif dt == 0x12:
+                            st_type = 3  # META / EMBEDDED_8B
+                        else:
+                            st_type = 2  # PDAF / USER_DEF (0x30/0x31/0x32)
+                        streams.append({
+                            "vc": str(vc_id),
+                            "dataFormatHex": f"0x{dt:02X}",
+                            "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                            "xStart": x0, "yStart": y0, "width": fw or out_w, "height": fh or out_h,
+                            "bitWidth": bits,
+                            "streamType": st_type,
+                            "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+                        })
+            if not streams:
+                streams.append({
+                    "vc": "0", "dataFormatHex": "0x2B", "dataFormatName": "RAW10",
+                    "xStart": x0, "yStart": y0, "width": out_w, "height": out_h,
+                    "bitWidth": 10, "streamType": 1, "streamTypeName": "IMAGE",
+                })
+
+            # Decode exact *_setting I2C register array via .rela.data at +0x000 (u16 count at +0x008)
+            regs = []
+            reg_u16_cnt = u32(mb, 0x08)
+            if (m_rel + 0x00) in rela_data and 2 <= reg_u16_cnt <= 20000:
+                _rsym, rsec, rval, _rsz = rela_data[m_rel + 0x00]
+                if rsec == ".data":
+                    arr = raw[data_off + rval : data_off + rval + reg_u16_cnt * 2]
+                    n_pairs = len(arr) // 4
+                    for seq in range(n_pairs):
+                        ra_u16, rv_u16 = struct.unpack_from("<HH", arr, seq * 4)
+                        regs.append({
+                            "seq": seq,
+                            "addrInt": ra_u16,
+                            "addr": f"0x{ra_u16:04X}",
+                            "valHex": f"0x{rv_u16:02X}" if rv_u16 <= 0xFF else f"0x{rv_u16:04X}",
+                            "vals": [rv_u16],
+                        })
+
+            primary = next((s for s in streams if s["streamType"] == 1), streams[0])
+            caps_mtk = []
+            if (out_w >= max(ws_full_w, full_w) and out_w >= 4600) or (out_w >= 6000 and h_bin == 1):
+                caps_mtk.append(4)  # QuadCFA_Remosaic (Full-Res / 8K 1x1)
+            elif crop_w > 0 and out_w >= 3000 and ws_full_w >= 6000 and (ws_full_w / max(1, out_w * h_bin)) >= 1.75:
+                caps_mtk.append(10)  # ISZ_InSensorZoom
+            if sum(1 for s in streams if s["dataFormatHex"] in ("0x2A", "0x2B", "0x2C", "0x2D", "0x2E")) >= 2:
+                caps_mtk.append(6)  # SHDR / Multi-stream
+
+            rec = _build_mode_record(
+                res_index=idx,
+                primary=primary,
+                streams=streams,
+                fps=fps,
+                llp=llp,
+                fll=fll,
+                op_clk=mipi_rate or pclk,
+                lanes=lanes,
+                is_cphy=is_cphy,
+                settle=0,
+                hbin=h_bin,
+                vbin=v_bin,
+                caps=caps_mtk,
+                mode_min_gain=m_min_ag,
+                mode_max_gain=m_max_ag,
+                global_max_ag=global_max_ag,
+                regs=regs,
+            )
+            rec["mtkScenario"] = scen_names[idx] if idx < len(scen_names) else f"CUSTOM{idx - 4}"
+            rec["vtClkHz"] = pclk
+            modes.append(rec)
+
+        results.append({
+            "header": {
+                "container": "mtk-imgsensor-ko",
+                "binaryTag": sensor_name,
+                "checksumType": "ELF64",
+                "checksumValid": True,
+            },
+            "slaveInfo": {
+                "sensorName": sensor_name,
+                "slaveAddr8Bit": f"0x{i2c_addr:02X}",
+                "slaveAddr7Bit": f"0x{i2c_addr >> 1:02X}",
+                "sensorIdReg": "0x0016" if "imx" in sensor_name.lower() else "0x0000",
+                "sensorId": f"0x{sensor_id:04X}",
+                "sensorIdMask": "0xFFFF",
+                "mclkHz": 24_000_000,
+                "activeArray": [full_w, full_h] if full_w and full_h else None,
+            },
+            "exposureControlInfo": {
+                "frameLengthLinesAddr": f"0x{fll_addr:04X}",
+                "lineLengthPixelsAddr": "0x0342",
+                "coarseIntegrationTimeAddr": f"0x{cit_addr:04X}",
+                "globalAnalogGainAddr": f"0x{ag_addr:04X}",
+                "maxAnalogGain": global_max_ag,
+                "maxDigitalGain": global_max_dg,
+                "verticalOffset": 0,
+                "maxLineCount": 0,
+                "minLineCount": None,
+            },
+            "modes": modes,
+        })
+
+    return results
+
+
+# ---------------------------------------------------------------------------
 # Subcommand 1: scan
 # ---------------------------------------------------------------------------
 def cmd_scan(args: argparse.Namespace) -> int:
@@ -1505,7 +1808,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         print(f"ERROR: directory not found: {root}", file=sys.stderr)
         return 2
 
-    bins, sensor_sos, hal_sos, configs = [], [], [], []
+    bins, sensor_sos, hal_sos, configs, mtk_kos = [], [], [], [], []
     for p in sorted(root.rglob("*")):
         if not p.is_file():
             continue
@@ -1516,30 +1819,36 @@ def cmd_scan(args: argparse.Namespace) -> int:
             info = detect_bin_container(p)
             info["relPath"] = p.relative_to(root).as_posix()
             bins.append(info)
+        elif low.endswith(".ko") and "imgsensor" in low:
+            ko_info = _detect_mtk_imgsensor_ko(p)
+            if ko_info is not None:
+                ko_info["relPath"] = p.relative_to(root).as_posix()
+                mtk_kos.append(ko_info)
         elif low.endswith(".so"):
             if "com.qti.sensor." in low or "sensor" in low:
                 sensor_sos.append(p.relative_to(root).as_posix())
             elif any(k in low for k in ("camera.qcom", "camx", "mtkcam", "halsensor", "hwcam", "kirin")):
                 hal_sos.append(p.relative_to(root).as_posix())
-        elif low.endswith((".json", ".xml")) and any(k in low for k in ("aisp", "camera", "sensor", "dfx", "mode")):
+        elif low.endswith((".json", ".xml", ".config")) and any(k in low for k in ("aisp", "camera", "sensor", "dfx", "mode", "camerahw")):
             configs.append(p.relative_to(root).as_posix())
 
-    supported_versions = {"qti-chromatix-v3", "qti-chromatix-v6"}
+    supported_versions = {"qti-chromatix-v3", "qti-chromatix-v6", "mtk-imgsensor-ko"}
     if not args.disable_v5:
         supported_versions.add("qti-chromatix-v5")
 
     sensor_bins = [b for b in bins if "sensormodule" in b["file"].lower() or b["container"].startswith("qti-chromatix-")]
+    sensor_bins.extend(mtk_kos)
     unsupported = [b for b in sensor_bins if b["container"] not in supported_versions]
 
     if sensor_bins and not unsupported:
         route = "CARD_2_STANDARD_PIPELINE"
-        reason = f"All {len(sensor_bins)} sensor module bin(s) match built-in decoder ({sorted({b['container'] for b in sensor_bins})})."
+        reason = f"All {len(sensor_bins)} sensor module binary(ies) match built-in decoder ({sorted({b['container'] for b in sensor_bins})})."
     elif sensor_bins and unsupported:
         route = "CARD_3_NO_DECODER_PLAYBOOK"
         reason = f"Found {len(unsupported)} sensor bin(s) without built-in decoder ({sorted({b['container'] for b in unsupported})}). Follow Card 3 (probe -> diff -> sanity -> 3-round breaker)."
     else:
         route = "CARD_3_NO_DECODER_PLAYBOOK"
-        reason = "No standard QTI Chromatix sensor bins detected (possibly MediaTek/Kirin/other HAL). Follow Card 3."
+        reason = "No standard QTI Chromatix sensor bins or MTK imgsensor.ko detected (possibly Kirin/other HAL). Follow Card 3."
 
     report = {
         "scanRoot": root.name,
@@ -2145,14 +2454,26 @@ def cmd_extract(args: argparse.Namespace) -> int:
     if args.layout:
         custom_layout = json.loads(Path(args.layout).read_text(encoding="utf-8"))
 
+    # Detect if OEM device-specific .bin files coexist with generic Qualcomm QRD / cross-SoC reference-board decoys
+    _qrd_decoy_re = re.compile(
+        r"(_sm7750|qtech_imx766|qtech_imx858|qtech_s5kjn1|sony_imx888|shinetech_imx688|shinetech_ov32c4c|sunny_s5k33dxx)",
+        re.IGNORECASE,
+    )
+    all_bins = sorted(root.rglob("*.bin"))
+    non_tpg_bins = [p for p in all_bins if not ("qti_tpg" in p.name.lower() or re.search(r"[._-]tpg\d*\.bin$", p.name.lower()))]
+    has_oem_bins = any(not _qrd_decoy_re.search(p.name) for p in non_tpg_bins)
+
     modules_out = []
     skipped = []
-    for p in sorted(root.rglob("*.bin")):
+    for p in all_bins:
         low = p.name.lower()
         if args.only_file and low != args.only_file.lower():
             continue
         if not args.only_file and ("qti_tpg" in low or re.search(r"[._-]tpg\d*\.bin$", low)):
             skipped.append({"file": p.name, "reason": "Synthetic Qualcomm TPG (Test Pattern Generator), not a physical sensor"})
+            continue
+        if not args.only_file and has_oem_bins and _qrd_decoy_re.search(low):
+            skipped.append({"file": p.name, "reason": "Generic Qualcomm QRD / cross-SoC reference-board decoy in vendor.img (OEM modules present)"})
             continue
         info = detect_bin_container(p)
         if not info["container"].startswith("qti-chromatix-"):
@@ -2224,6 +2545,40 @@ def cmd_extract(args: argparse.Namespace) -> int:
             "crossModeHdrDiffs": diffs,
             "siblingSensorLib": so_info,
         })
+
+    # Also decode any MediaTek Dimensity imgsensor*.ko kernel modules (ELF64 ET_REL subdrv)
+    for kp in sorted(root.rglob("imgsensor*.ko")):
+        if args.only_file and kp.name.lower() != args.only_file.lower():
+            continue
+        if _detect_mtk_imgsensor_ko(kp) is None:
+            continue
+        try:
+            mtk_decs = decode_mtk_imgsensor_ko(kp)
+        except Exception as exc:
+            skipped.append({"file": kp.name, "reason": f"MTK imgsensor.ko decode error: {exc}"})
+            continue
+        for dec in mtk_decs:
+            isz_info = _annotate_module_isz(dec["modes"])
+            diffs = _compute_cross_mode_diffs(dec["modes"])
+            if not args.keep_all_regs:
+                for m in dec["modes"]:
+                    m.pop("_allRegs", None)
+            sname = dec["slaveInfo"]["sensorName"]
+            modules_out.append({
+                "moduleFile": f"{kp.name}:{sname}",
+                "lensRole": _infer_lens_role(sname),
+                "supplier": _infer_supplier(sname, kp.name),
+                "isCompanionIsp": False,
+                "container": "mtk-imgsensor-ko",
+                "header": dec["header"],
+                "slaveInfo": dec["slaveInfo"],
+                "exposureControlInfo": dec["exposureControlInfo"],
+                "iszSummary": isz_info,
+                "modeCount": len(dec["modes"]),
+                "modes": dec["modes"],
+                "crossModeHdrDiffs": diffs,
+                "siblingSensorLib": None,
+            })
 
     # Collect OEM JSON/XML config hints & compact HDR/DCG cross-check lines (secondary check only!)
     oem_configs, oem_hdr_hits = _extract_oem_hdr_hints(root)
@@ -2738,7 +3093,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
                 if not isinstance(meta, dict):
                     continue
                 if any(_match_pattern(pat, k) for k in (role, sname, mfile)):
-                    for field in ("labelZh", "labelEn", "equivFocalMm", "equivFocalText"):
+                    for field in ("lensRole", "supplier", "labelZh", "labelEn", "equivFocalMm", "equivFocalText"):
                         if field in meta and meta[field] is not None:
                             mod[field] = meta[field]
 

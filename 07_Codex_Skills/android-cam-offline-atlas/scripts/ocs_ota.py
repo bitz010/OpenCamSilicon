@@ -730,7 +730,7 @@ def cmd_unpack(args: argparse.Namespace) -> int:
             'find "$TMP" -type f -name "com.qti.sensormodule.*.bin" -exec cp -f {} "$OUT/module_bins/" \\;',
             'find "$TMP" -type f -name "com.qti.sensor.*.so" -exec cp -f {} "$OUT/sensor_libs/" \\;',
             'find "$TMP" -type f \\( -name "camera.qcom*.so" -o -name "com.qti.chi.override.so" -o -name "libmtkcam_metastore.so" -o -name "libcam.halsensor*.so" \\) -exec cp -f {} "$OUT/hal/" \\;',
-            'find "$TMP" -type f \\( -name "aispsensormodesettings.json" -o -name "cameradfx_config.json" -o -path "*/sensormode-selector/*.json" -o -name "camera_config*.xml" \\) -exec cp -f {} "$OUT/config/" \\;',
+            'find "$TMP" -type f \\( -name "aispsensormodesettings.json" -o -name "cameradfx_config.json" -o -path "*/sensormode-selector/*.json" -o -name "camera_config*.xml" -o -name "CameraHWConfiguration.config" -o -name "camera_engmode.xml" \\) -exec cp -f {} "$OUT/config/" \\;',
             'find "$TMP" -type f -name "imgsensor*.ko" -exec cp -f {} "$OUT/mtk_ko/" \\;',
             'if [ "$MOUNTED" = "1" ]; then umount "$TMP" 2>/dev/null || true; rmdir "$TMP" 2>/dev/null || true; else rm -rf "$TMP"; fi',
         ])

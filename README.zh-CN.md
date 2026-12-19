@@ -40,13 +40,13 @@
 
 ---
 
-## 二、三套 Codex / AI Agent Skills 快速使用（v8.0 宝宝级 4 卡片架构）
+## 二、四套 Codex / AI Agent Skills 快速使用（v8.0 宝宝级 4 卡片架构）
 
-`07_Codex_Skills/` 提供面向**本地 35B 量化模型（如 Qwen4-35B-A3B）与云端模型**的三大自动化技能，统一采用 **短路由卡 + 确定性二进制解码/验收 CLI + 3 轮熔断防死循环** 设计：
+`07_Codex_Skills/` 提供面向**本地 35B 量化模型（如 Qwen4-35B-A3B）与 1M 商业大模型**的四大自动化技能，统一采用 **短路由卡 + 确定性二进制解码/验收 CLI + 3 轮熔断防死循环** 设计：
 
 | Skill 名称 | 适用场景 | 特点 |
 |---|---|---|
-| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线全自动 OTA 模式表（本地 35B 小模型版）** | 47 行极简路由 + 0 Token 代码侦探（`RAW12/14 DETECTIVE` / `GAIN_AUDIT` / `FLAT_GAIN_SUSPECT` / `DCG_GAIN_ISO_AUDIT` / `COMPANION_ISP_CHANNEL`）+ `Card 0` 流式拆 `vendor+odm` + 高通 Chromatix **v3.4/v3.5/v5(含偏移v5.2+)/v6** 解码 + **2×/4× ISZ & DCG LCG/HCG 拆分 ISO** + 中英双语 2160px 长图一键渲染 |
+| **[`android-cam-offline-atlas`](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **纯离线全自动 OTA 模式表（本地 35B 小模型版）** | 47 行极简路由 + 0 Token 代码侦探（`RAW12/14 DETECTIVE` / `GAIN_AUDIT` / `FLAT_GAIN_SUSPECT` / `DCG_GAIN_ISO_AUDIT` / `COMPANION_ISP_CHANNEL`）+ `Card 0` 流式拆 `vendor+odm+vendor_dlkm` + **高通 Chromatix v3.4/v3.5/v5(含小米/vivo/欧加偏移)/v6 + 联发科天玑 `imgsensor.ko`（ELF64 重定位）双平台原生解码** + OPlus/QRD 诱饵过滤 + **2×/4× ISZ & DCG LCG/HCG 拆分 ISO** + 中英双语 2160px 长图一键渲染 |
 | **[`android-cam-offline-atlas-pro`](07_Codex_Skills/android-cam-offline-atlas-pro/SKILL.md)** | **纯离线深度硅片取证（1M 商业大模型 Pro 版）** | 专供 **DeepSeek V4.1F / Claude / Gemini Pro / GPT** 等 1M 上下文商业模型：内置 **`ocs_so_audit.py` 自动 ARM64 `.so` 曝光/增益/DCG 反汇编与 `.rodata` 查表** + 全库跨代寄存器对照 + OEM HAL JSON/XML 用例反查 + **99 分对抗自审清单**（零双触发冲突：小模型装基础版，1M 模型装 Pro 版） |
 | **[`android-cam-unlock-kb`](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **真机全镜头全能力解锁（联动本知识库）** | v8.0 宝宝级 4 卡片路由（Card A 侦察 → Card B 全分辨率/高帧率解锁 → Card C DCG/LOFIC 像素验真 → Card D 一键回滚与 3 轮熔断），联动 `BABY_QUICK_INDEX.md` + `audit_gate.py` 5 阶段门禁与 Stage 6 PR 五件套生成 |
 | **[`android-cam-unlock-standalone`](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **零依赖独立真机版（盲测/离线外带）** | 与 `kb` 版共享字节级一致的 4 个核心脚本，不依赖外部知识库目录，内置全套英文手册与双轮对抗审计 |

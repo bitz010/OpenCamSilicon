@@ -39,13 +39,13 @@
 
 ---
 
-## 2. Three Fail-Closed Codex / AI Agent Skills (`v8.0` Baby-Proof 4-Card Architecture)
+## 2. Four Fail-Closed Codex / AI Agent Skills (`v8.0` Baby-Proof 4-Card Architecture)
 
-Located under [07_Codex_Skills/](07_Codex_Skills/), these skills are engineered for both **local quantized 35B models (e.g., Qwen4-35B-A3B)** and frontier models using compact 4-card routers, deterministic binary tools, anti-laziness sanity gates, and 3-round circuit breakers:
+Located under [07_Codex_Skills/](07_Codex_Skills/), these skills are engineered for both **local quantized 35B models (e.g., Qwen4-35B-A3B)** and 1M frontier models using compact 4-card routers, deterministic binary tools, anti-laziness sanity gates, and 3-round circuit breakers:
 
 | Skill | Use Case | Key Capabilities |
 |---|---|---|
-| **[android-cam-offline-atlas](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **Offline OTA Atlas (Local 35B Small-Model Edition)** | Lean 47-line router + zero-token Python detectives (`RAW12/14 DETECTIVE`, `GAIN_AUDIT`, `FLAT_GAIN_SUSPECT`, `DCG_GAIN_ISO_AUDIT`, `COMPANION_ISP_CHANNEL`) + `Card 0` selective `vendor+odm` unpack + Qualcomm Chromatix **v3.4/v3.5/v5/v6** decoders + **2×/4× ISZ & DCG LCG/HCG split ISO** + bilingual HTML/PNG/MD renderer |
+| **[android-cam-offline-atlas](07_Codex_Skills/android-cam-offline-atlas/SKILL.md)** | **Offline OTA Atlas (Local 35B Small-Model Edition)** | Lean 47-line router + zero-token Python detectives (`RAW12/14 DETECTIVE`, `GAIN_AUDIT`, `FLAT_GAIN_SUSPECT`, `DCG_GAIN_ISO_AUDIT`, `COMPANION_ISP_CHANNEL`) + `Card 0` selective `vendor+odm+vendor_dlkm` unpack + **Qualcomm Chromatix v3.4/v3.5/v5(Xiaomi/vivo/OPlus shifted)/v6 + MediaTek Dimensity `imgsensor.ko` (ELF64 relocation) dual-platform built-in decoders** + OPlus/QRD decoy filter + **2×/4× ISZ & DCG LCG/HCG split ISO** + bilingual HTML/PNG/MD renderer |
 | **[android-cam-offline-atlas-pro](07_Codex_Skills/android-cam-offline-atlas-pro/SKILL.md)** | **Deep Silicon Forensics Atlas (1M Commercial Pro Edition)** | Built for 1M-context frontier models (**DeepSeek V4.1F / Claude / Gemini Pro / GPT**): adds **`ocs_so_audit.py` automatic ARM64 `.so` exposure/gain/DCG disassembly & `.rodata` LUT extraction**, full cross-generation vendor register-map cross-checks, OEM HAL usecase mapping, and a **99-point adversarial self-audit checklist** |
 | **[android-cam-unlock-kb](07_Codex_Skills/android-cam-unlock-kb/SKILL.md)** | **Live All-Lens Unlock (Connected to KB)** | v8.0 4-card router (Card A Recon → Card B All-Lens Full-Res/HFR → Card C DCG/LOFIC & Pixel Purity → Card D Rollback & 3-Round Breaker) linked to `BABY_QUICK_INDEX.md` + 5-stage `audit_gate.py` |
 | **[android-cam-unlock-standalone](07_Codex_Skills/android-cam-unlock-standalone/SKILL.md)** | **Zero-Dependency Standalone Live Unlock** | Shares byte-identical core scripts with `kb` edition; self-contained for blind benchmarks or standalone deployment |
