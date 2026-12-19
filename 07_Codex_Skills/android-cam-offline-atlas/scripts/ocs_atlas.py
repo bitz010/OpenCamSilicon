@@ -533,7 +533,12 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
 
     name_refs = b.refs(obj, "sensorName")
     sname = cstr(b.payload(name_refs[0][2])) if name_refs else b.header["binaryTag"]
-    slave_off = 0x1C if (b.ver_tuple < (3, 1, 0) or len(obj) <= 528) else 0x2C
+    if b.ver_tuple < (3, 1, 0) or len(obj) <= 528:
+        slave_off = 0x1C
+    elif b.ver_tuple >= (3, 6, 0) or len(obj) >= 720:
+        slave_off = 0x3C
+    else:
+        slave_off = 0x2C
     slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", obj, slave_off)
 
     mclk = None
@@ -543,9 +548,9 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         if len(pb) == pwr_refs[0][1] * 12:
             mclk = next((val for kind, val, _ in struct.iter_unpack("<III", pb) if kind == 0 and val > 1_000_000), None)
 
-    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0xD4 SM8350 v3.0.1, 0xF4 SM8475 v3.4, 0x118/0x11C SM8550/SM8650)
+    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0xD4 SM8350 v3.0.1, 0xF4 SM8475 v3.4, 0x118/0x11C SM8550/SM8650 v3.5, 0x12C HyperOS 4 v3.6)
     gains_off = 0x118
-    for cand_off in (0xD4, 0xF4, 0x11C, 0x118, 0x120, 0x114):
+    for cand_off in (0xD4, 0xF4, 0x12C, 0x11C, 0x118, 0x120, 0x114, 0x128, 0x130):
         if cand_off + 16 <= len(obj):
             g1, g2 = struct.unpack_from("<dd", obj, cand_off)
             if math.isfinite(g1) and math.isfinite(g2) and 1.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
@@ -615,9 +620,9 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
             settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x40)
         else:
             llp, fll = struct.unpack_from("<II", mb, st_off + 0x10)
-            # Auto-detect SM8650 v3 (shift=0) vs SM8550 v3 (shift=-8) layout after llp/fll
-            v3_shift = 0
-            for cand_shift in (0, -8, -4, 4, 8):
+            # Auto-detect SM8650 v3.5 (shift=0), SM8650 HyperOS 4 v3.6 (shift=+32), vs SM8550 v3 (shift=-8) layout after llp/fll
+            v3_shift = None
+            for cand_shift in (0, 32, -8, 16, 24, 40, -4, 4, 8):
                 base_off = st_off + cand_shift
                 if base_off + 0x58 <= len(mb) and base_off + 0x20 >= 0:
                     c_op = u32(mb, base_off + 0x28)
@@ -626,7 +631,9 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
                     if 10_000_000 <= c_op <= 10_000_000_000 and math.isfinite(c_fps) and 1.0 <= c_fps <= 1000.0 and 1 <= c_lanes <= 8:
                         v3_shift = cand_shift
                         break
-            min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20 + v3_shift)
+            require(v3_shift is not None, f"v3 Mode {idx} timing/FPS offset not matched (ver={b.ver_tuple}, stride={m_stride})")
+            min_hbi, min_vbi = struct.unpack_from("<2I", mb, st_off + 0x20)
+            op_clk, hbin, vbin = struct.unpack_from("<3I", mb, st_off + 0x28 + v3_shift)
             fps = f64(mb, st_off + 0x34 + v3_shift)
             lanes = u32(mb, st_off + 0x44 + v3_shift)
             settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50 + v3_shift)
