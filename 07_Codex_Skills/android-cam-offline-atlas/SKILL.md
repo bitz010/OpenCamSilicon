@@ -1,8 +1,8 @@
 ---
 name: android-cam-offline-atlas
-description: Baby-proof, low-context workflow for extracting verified Android/HarmonyOS offline camera sensor mode atlases (HTML, Markdown, JSON, thought-chain, progress) from unpacked firmware folders. Works reliably even for small local models and knowledge-light coding models by separating deterministic binary decoding, anti-dead-end probing, domain cheat sheets, and deterministic rendering.
+description: 当用户要求提取、解析或离线逆向手机「传感器模式表 / 相机模式表 / 固件模式表」、下载或解包手机 OTA 固件（小米 / vivo / OPPO / 一加 / 华为 / 荣耀 / 红米 / 三星）查全镜头分辨率/帧率/模拟增益/ISO/2x和4x ISZ/DCG/LOFIC 时**必须第一时间触发本技能**。Baby-proof, low-context workflow for extracting verified Android/HarmonyOS offline camera sensor mode atlases (HTML, Markdown, JSON, thought-chain, progress) from OTA URLs, local OTA .zip files, or unpacked firmware folders (`com.qti.sensormodule.*.bin` / `com.qti.sensor.*.so` / MTK `imgsensor*.ko`).
 metadata:
-  short-description: Baby-proof offline sensor mode atlas workflow (4-card router)
+  short-description: 离线固件全镜头传感器模式表与 DCG/ISZ/LOFIC 逆向（支持查包/本地zip/解包/渲染）
 ---
 
 # Card 1: Offline Sensor Mode Atlas — Router Card (Read This First)
@@ -15,10 +15,11 @@ You are generating an **offline camera sensor mode atlas** from an unpacked firm
 2. **NEVER hand-write throwaway `probe1.py .. probe20.py` scripts** or regex-search raw numbers like `8192` or `0x5002` across `.bin` files. Always run `scripts/ocs_atlas.py` first.
 3. **NEVER hand-edit giant 300 KB JSON files or hand-write multi-thousand-line HTML tables.** Write ONLY a compact `review.json` (~50–100 lines), then let `ocs_atlas.py finalize` and `ocs_render.py` build the final JSON, HTML, and Markdown deterministically.
 4. **NEVER guess or overclaim DCG / LOFIC.** Every `ON_CHIP_DCG14` or `LOFIC` label MUST pass `ocs_atlas.py sanity --strict-final` and match `references/card-4-sensor-hdr-dictionary.md`.
+5. **NEVER mistake OEM high-level HAL/usecase selector configs for the hardware sensor mode table!** High-level JSON/XML routing configs (such as OEM `sensormode-selector/*.json` or `aispsensormodesettings.json`) only describe logical app/usecase names — they lack real LLP/FLL, line rate, OP clock, CSI VC/DT, analog gain, and sensor I²C registers. The real silicon mode tables ALWAYS live inside compiled sensor binaries (`com.qti.sensormodule.*.bin` + `com.qti.sensor.*.so` on Qualcomm, or `imgsensor*.ko` + `libmtkcam_metastore.so` on MediaTek). Read OEM selector JSONs ONLY as a secondary cross-check after decoding the sensor binaries!
 
-## Step -1 — Need to Download & Unpack Firmware First? (No `<INPUT_DIR>` Yet)
+## Step -1 — Need to Download or Unpack Firmware First? (OTA URL, Device Name, or Local `.zip`)
 
-If the user gave you a **device model/codename or OTA URL** instead of an already-unpacked firmware folder, open and follow **[Card 0: Autonomous OTA Fetch & Unpack](references/card-0-ota-fetch-unpack.md)** first (`scripts/ocs_ota.py lookup -> fetch -> unpack`, pulling ONLY `vendor + odm` on Qualcomm or `vendor + odm + vendor_dlkm` on MediaTek via HTTP Range — never download full 6–8 GB zips!), then come right back to Step 0 below with `<INPUT_DIR> = <WORK_ROOT>/extracted`.
+If the user gave you a **device model/codename, OTA URL, or a local OTA `.zip`** instead of an already-unpacked camera folder, open and follow **[Card 0: Autonomous OTA Fetch & Unpack](references/card-0-ota-fetch-unpack.md)** first (`scripts/ocs_ota.py lookup -> fetch (--url or --zip) -> unpack`, extracting **ONLY** `vendor + odm` on Qualcomm or `vendor + odm + vendor_dlkm` on MediaTek — **NEVER** extract all 35 partitions / 8 GB `system.img`!), then come right back to Step 0 below with `<INPUT_DIR> = <WORK_ROOT>/extracted`.
 
 ## Step 0 — Run `scan` Immediately
 

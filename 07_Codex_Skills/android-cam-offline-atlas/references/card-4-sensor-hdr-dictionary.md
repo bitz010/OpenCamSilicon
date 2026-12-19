@@ -45,6 +45,12 @@ Before labeling ANY `bitWidth >= 12` or `imageStreamCount >= 2` mode as `ON_CHIP
 | **SmartSens · STX9500U** (Xiaomi 17 Pro/PM) | `1×RAW14` + LOFIC | HCG (`3E08`) + LCG (`3E10`) + LOFIC (`3E26`) 3-path gain control | **`DCG_LOFIC`** (3 independent gain slots proved in `.so`) |
 | **Sony · IMX989 / IMX966** (vivo X90 Pro) | `1×RAW14` / `2×RAW10` | `0x0112/13=0E/0E`, **`0x321C=02`**, **`0x3170/71/72=01/00/10`** (DCG16) vs `0x3180/81=01/00` or `01/01` (DOL2/3) | **`ON_CHIP_DCG14`** vs **`STAGGER2/3`** (requires `0x3172` + `0x321C`) |
 | **Sony · IMX800 / IMX866** (Xiaomi 13 M08–M11) | `2×/3× RAW10` (`0x2B`) | **`0x3170/71=01/00`** (M08/09) & **`01/01`** (M10/11), **NO `0x3172`**, `0x321C=00`, FLL halved, distinct CIT `0x0202/0x0224/0x3162` | **`STAGGER2_DOL2` / `STAGGER3_DOL3`** (**NOT DCG! Sony `0x3170` cross-gen trap!**) |
+| **Sony · LYT-818 (`IMX06C`, `0xA18C`)** (vivo X200 Ultra) | `1×RAW14` / `2×RAW10` | **Sony `+0x10` shift!** Composed DCG14 (`M05/M12`, `M05/M10`): `0x0112=0E`, **`0x3180/81/82=01/00/10`** (16×), `0x320B/0D=01/01`, `0x0204=3D`; Split-DXG (`M09/M11`, `M07/M09`): `0x0112=0A`, **`0x3180/81/82=01/01/10`**, `0x320B=00`; DOL2 (`M02/M03`): **`0x3190=01`** | **`ON_CHIP_DCG14`** (4K60/30) · **`SPLIT_DXG_2X10B`** · **`STAGGER2_DOL2`** (`maxAG=256×`!) |
+| **Samsung · S5KHP9 (`0x1B73`)** (vivo X200 Ultra vs Mi 15U) | `1×RAW14` / `2×RAW10` | On-chip DCG14 (`M12` 4K60, `M23` 4K30): `1×RAW14`, **`0x0B30=0x010F`** + `.so` `SensorFusion_DCG DCGHDRRatio`; Split-DXG (`M21/22/37/38` vivo, `M10/21/25/32` Mi 15U): `2×RAW10`, `0x0B30=0x0109`; DOL2: `0x0B30=0x0102` | **`ON_CHIP_DCG14`** (vivo) · **`SPLIT_DXG_2X10B`** · **`STAGGER2_DOL2`** |
+
+> **Cross-Brand Lens Role & Companion-Chip Anti-Confusion Rules (Universal)**:
+> 1. **NEVER assume `200MP = Main` or `*_wide = Main`**: A 200MP CMOS (`S5KHP9`/`S5KHPE`/`S5KHP3`) can be EITHER a Main camera OR a Periscope Telephoto; some OEMs name the Ultra-Wide `*_wide` while naming the Main sensor with no suffix! Always verify physical lens roles & focal lengths using the firmware's own `camera_config*.xml` / HAL selector JSON / Camera ID mapping / module metadata instead of guessing from filenames.
+> 2. **Distinguish Physical Camera Sensors from Virtual/Companion ISP Channels**: Tiny `<25 KB` modules with 0 I²C register writes, non-camera aspect ratios (e.g. `12288×4096 16-bit`), or `tpg` / companion-ISP names are external ISP bridges or test-pattern generators — NEVER misclassify them as physical camera lenses!
 
 ### 2.3 Exact `hdrCategory` Decision Table
 

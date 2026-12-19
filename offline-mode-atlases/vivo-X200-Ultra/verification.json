@@ -1,0 +1,72 @@
+{
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "synthetic": false,
+  "provisional": false,
+  "externalRequests": 0,
+  "pageErrors": [],
+  "outputs": {
+    "vivoX200Ultra_全镜头模式表.html": {
+      "bytes": 484250,
+      "sha256": "2dd0fd247f590815234376d9d3d668a0e95c179d0742d43efc0796183598c939"
+    },
+    "PD2454_传感器模式与增益分析报告.md": {
+      "bytes": 62998,
+      "sha256": "7d0e8fc523a13bc90f8f3234d3690d12c2affec29968a53b00c7d3b3b0210a8c"
+    },
+    "thought-chain.md": {
+      "bytes": 3405,
+      "sha256": "886c47dc9f5e788672f80d215045d8d0e7a0623bb4e777d9a3f2c22d869699c8"
+    },
+    "progress.md": {
+      "bytes": 681,
+      "sha256": "f1f7c916defbbb090d42971aa00480f3e9b00873143654aa2c2e85cdf674d691"
+    },
+    "vivoX200Ultra_传感器模式介绍图.png": {
+      "bytes": 1242899,
+      "sha256": "5ffec61b1e05fa11a13d4c13437ed8f828b72ab6a82df9d5b2f4bf42da82ac40"
+    },
+    "vivoX200Ultra_Sensor_Mode_Atlas_EN.png": {
+      "bytes": 1194634,
+      "sha256": "d5b03123eb7cdbbed238c537e371138076b98fae8e38d6475b9a161e8272ef0a"
+    }
+  },
+  "html": {
+    "rows": 180,
+    "cells": 2520,
+    "traceChecks": 360,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "hits": []
+  },
+  "png": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "14999047ba59a67a6e966fea2b97d77c2d3a5d3f21c08bd143bb3821d8fa86df",
+    "secondPixelsSha256": "14999047ba59a67a6e966fea2b97d77c2d3a5d3f21c08bd143bb3821d8fa86df",
+    "layout": {
+      "width": 2160,
+      "height": 5998,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  },
+  "pngEn": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "cfcdda26240a42f39eb0f7808652a608e42675de796d3d971de142c3b86d6106",
+    "secondPixelsSha256": "cfcdda26240a42f39eb0f7808652a608e42675de796d3d971de142c3b86d6106",
+    "layout": {
+      "width": 2160,
+      "height": 6073,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  }
+}

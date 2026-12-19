@@ -53,6 +53,7 @@ HDR_LABELS = {
     "QUAD_REMOSAIC": ("全像素 / Quad", "Full-Res / Quad", "badge-hi"),
     "ISZ_CROP": ("ISZ 传感器变焦", "ISZ Crop", "badge-hi"),
     "HFR_VIDEO": ("高帧率 HFR", "HFR Video", "badge-hfr"),
+    "COMPANION_ISP_CHANNEL": ("外挂影像芯片通道", "Companion ISP Ch", "badge-plain"),
     "UNKNOWN_NEEDS_LIVE_TEST": ("待实测确认", "Needs Live Test", "badge-warn"),
 }
 

@@ -458,14 +458,129 @@ def _extract_one_partition(
     return out_path
 
 
+def _extract_from_local_zip(zip_path: Path, out_dir: Path, want: list[str]) -> int:
+    """Extract ONLY requested partitions from payload.bin inside a local OTA .zip (zero wasted disk!)."""
+    import zipfile
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        if "payload.bin" not in zf.namelist():
+            raise RuntimeError(f"payload.bin not found in local ZIP: {zip_path.name}")
+        with zf.open("payload.bin", "r") as pf:
+            hdr = pf.read(24)
+            magic, _ver, manifest_len, meta_sig_len = struct.unpack(">4sQQI", hdr)
+            if magic != b"CrAU":
+                raise RuntimeError(f"Invalid CrAU magic in local payload.bin: {magic!r}")
+            manifest = pf.read(manifest_len)
+            _sig = pf.read(meta_sig_len)
+
+        block_size = 4096
+        all_names: list[str] = []
+        parts: dict[str, list[tuple[int, int, int, list[tuple[int, int]]]]] = {}
+        for fn, wt, val in _pb_fields(manifest):
+            if fn == 3 and wt == 0:
+                block_size = val
+            elif fn == 13 and wt == 2:
+                pname = ""
+                ops = []
+                for pfn, pwt, pval in _pb_fields(val):
+                    if pfn == 1 and pwt == 2:
+                        pname = pval.decode()
+                    elif pfn == 8 and pwt == 2:
+                        otype = doff = dlen = 0
+                        exts = []
+                        for ofn, owt, oval in _pb_fields(pval):
+                            if ofn == 1:
+                                otype = oval
+                            elif ofn == 2:
+                                doff = oval
+                            elif ofn == 3:
+                                dlen = oval
+                            elif ofn == 6 and owt == 2:
+                                sb = nb = 0
+                                for efn, _ewt, eval_ in _pb_fields(oval):
+                                    if efn == 1:
+                                        sb = eval_
+                                    elif efn == 2:
+                                        nb = eval_
+                                exts.append((sb, nb))
+                        ops.append((otype, doff, dlen, exts))
+                all_names.append(pname)
+                if pname in want:
+                    parts[pname] = ops
+
+        print(f"Local ZIP payload.bin | Available partitions ({len(all_names)}): {', '.join(all_names)}", flush=True)
+        print(f"Selected partitions: {list(parts.keys())} (requested={want})", flush=True)
+        if not parts:
+            print(f"ERROR: None of requested partitions {want} found in local payload.bin!", file=sys.stderr)
+            return 1
+
+        # Compute file offset of stored payload.bin inside the ZIP for O(1) seeking (fallback to streaming if compressed)
+        zinfo = zf.getinfo("payload.bin")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if zinfo.compress_type == zipfile.ZIP_STORED:
+            with open(zip_path, "rb") as rawf:
+                rawf.seek(zinfo.header_offset)
+                lh = rawf.read(30)
+                nlen, xlen = struct.unpack_from("<HH", lh, 26)
+                blob_base = zinfo.header_offset + 30 + nlen + xlen + 24 + manifest_len + meta_sig_len
+                for pname in want:
+                    if pname not in parts:
+                        continue
+                    ops = parts[pname]
+                    out_path = out_dir / f"{pname}.img"
+                    max_blk = max((sb + nb for _, _, _, exts in ops for sb, nb in exts), default=0)
+                    out_size = max_blk * block_size
+                    print(f"[{pname}] local-extract ops={len(ops)} -> raw={out_size/1048576:.1f} MB -> {out_path.name}", flush=True)
+                    with open(out_path, "wb") as outf:
+                        outf.truncate(out_size)
+                        for otype, doff, dlen, exts in ops:
+                            if otype == 6:
+                                continue
+                            rawf.seek(blob_base + doff)
+                            comp = rawf.read(dlen)
+                            if otype == 0:
+                                dec = comp
+                            elif otype == 1:
+                                dec = bz2.decompress(comp)
+                            elif otype == 8:
+                                dec = lzma.decompress(comp)
+                            elif otype == 14:
+                                dec = _decompress_zstd(comp)
+                            else:
+                                raise RuntimeError(f"Unsupported payload op type {otype} in {pname}")
+                            cursor = 0
+                            for sb, nb in exts:
+                                seg_len = nb * block_size
+                                outf.seek(sb * block_size)
+                                outf.write(dec[cursor : cursor + seg_len])
+                                cursor += seg_len
+                    print(f"[{pname}] DONE: {out_path} ({out_path.stat().st_size} bytes)", flush=True)
+        else:
+            raise RuntimeError("Compressed payload.bin inside ZIP is uncommon; unzip payload.bin first.")
+    print(f"FETCH_COMPLETE: {out_dir}")
+    return 0
+
+
 def cmd_fetch(args: argparse.Namespace) -> int:
-    proxy = _detect_proxy(args.proxy)
-    url = args.url.strip()
     out_dir = Path(args.out).resolve()
     if args.partitions:
         want = [p.strip() for p in args.partitions.split(",") if p.strip()]
     else:
         want = list(PLATFORM_PARTITIONS.get(args.platform, ("vendor", "odm")))
+
+    if args.zip:
+        zp = Path(args.zip).resolve()
+        if not zp.is_file():
+            print(f"ERROR: local OTA zip not found: {zp}", file=sys.stderr)
+            return 2
+        return _extract_from_local_zip(zp, out_dir, want)
+
+    if not args.url:
+        print("ERROR: specify either --url or --zip", file=sys.stderr)
+        return 2
+
+    proxy = _detect_proxy(args.proxy)
+    url = args.url.strip()
 
     # Auto-race official Xiaomi mirrors + proxy/direct so throttled CDN edges never stall!
     url, used_proxy = _pick_fastest_mirror(url, proxy)
@@ -590,26 +705,34 @@ def cmd_unpack(args: argparse.Namespace) -> int:
             'rm -rf "$TMP" && mkdir -p "$TMP"',
         ])
         if fstype == "erofs":
-            script_lines.append(f'fsck.erofs --extract="$TMP" "{img_posix}" >/dev/null 2>&1 || true')
+            # Fast path: read-only kernel EROFS loop mount (~1s for 5GB image!); fallback to fsck.erofs if mount unavailable
+            script_lines.extend([
+                f'MOUNTED=0',
+                f'if mount -t erofs -o ro,loop "{img_posix}" "$TMP" 2>/dev/null; then MOUNTED=1; else fsck.erofs --extract="$TMP" "{img_posix}" >/dev/null 2>&1 || true; fi',
+            ])
         elif fstype == "ext4":
             # Use debugfs rdump on key camera directories without needing root/loop mount!
             script_lines.extend([
+                f'MOUNTED=0',
                 f'for sub in lib64/camera lib/camera lib64/hw lib/hw etc/camera firmware lib/modules; do',
                 f'  mkdir -p "$TMP/$sub"',
                 f'  debugfs -R "rdump $sub $TMP/$sub" "{img_posix}" >/dev/null 2>&1 || true',
                 'done',
             ])
         else:
-            script_lines.append(f'echo "WARN: unknown fs magic in {pname}.img; attempting fsck.erofs"')
-            script_lines.append(f'fsck.erofs --extract="$TMP" "{img_posix}" >/dev/null 2>&1 || true')
+            script_lines.extend([
+                f'MOUNTED=0',
+                f'echo "WARN: unknown fs magic in {pname}.img; attempting fsck.erofs"',
+                f'fsck.erofs --extract="$TMP" "{img_posix}" >/dev/null 2>&1 || true',
+            ])
 
         script_lines.extend([
             'find "$TMP" -type f -name "com.qti.sensormodule.*.bin" -exec cp -f {} "$OUT/module_bins/" \\;',
             'find "$TMP" -type f -name "com.qti.sensor.*.so" -exec cp -f {} "$OUT/sensor_libs/" \\;',
             'find "$TMP" -type f \\( -name "camera.qcom*.so" -o -name "com.qti.chi.override.so" -o -name "libmtkcam_metastore.so" -o -name "libcam.halsensor*.so" \\) -exec cp -f {} "$OUT/hal/" \\;',
-            'find "$TMP" -type f \\( -name "aispsensormodesettings.json" -o -name "cameradfx_config.json" \\) -exec cp -f {} "$OUT/config/" \\;',
+            'find "$TMP" -type f \\( -name "aispsensormodesettings.json" -o -name "cameradfx_config.json" -o -path "*/sensormode-selector/*.json" -o -name "camera_config*.xml" \\) -exec cp -f {} "$OUT/config/" \\;',
             'find "$TMP" -type f -name "imgsensor*.ko" -exec cp -f {} "$OUT/mtk_ko/" \\;',
-            'rm -rf "$TMP"',
+            'if [ "$MOUNTED" = "1" ]; then umount "$TMP" 2>/dev/null || true; rmdir "$TMP" 2>/dev/null || true; else rm -rf "$TMP"; fi',
         ])
 
     bash_script = "\n".join(script_lines) + "\n"
@@ -646,8 +769,9 @@ def main() -> int:
     p_lk.add_argument("--out-json", help="Optional JSON output path")
     p_lk.set_defaults(func=cmd_lookup)
 
-    p_ft = sub.add_parser("fetch", help="HTTP-Range stream-extract ONLY camera partitions from OTA payload.bin")
-    p_ft.add_argument("--url", required=True, help="Direct HTTP(S) URL to OTA Recovery ZIP")
+    p_ft = sub.add_parser("fetch", help="Extract ONLY camera partitions from remote OTA URL (Range) or local OTA .zip")
+    p_ft.add_argument("--url", help="Direct HTTP(S) URL to OTA Recovery ZIP")
+    p_ft.add_argument("--zip", help="Path to an already-downloaded local OTA Recovery ZIP")
     p_ft.add_argument("--out", required=True, help="Output folder for *.img partition files")
     p_ft.add_argument("--platform", default="qcom", choices=["qcom", "mtk", "huawei"], help="Default partition preset (qcom=vendor+odm, mtk=vendor+odm+vendor_dlkm)")
     p_ft.add_argument("--partitions", help="Comma-separated partition override (e.g. vendor,odm)")

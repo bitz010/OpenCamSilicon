@@ -98,11 +98,11 @@ WATCHLIST_REGS = {
     0x3580, 0x3586, 0x3588, 0x358A,
     0x3808, 0x380A, 0x380C, 0x380E, 0x3820, 0x3821, 0x3823,
     0x5000, 0x5002, 0x5006, 0x501A, 0x501B, 0x501D, 0x501E, 0x6A03,
-    # Common Sony IMX / LYT (includes IMX989 DCG 0x3170/71/72/321C AND IMX800/866 DOL 0x3170/71 + 0x0224/3162 CIT slots)
+    # Common Sony IMX / LYT (IMX989/LYT-900 DCG 0x3170-72 / DOL 0x3180-81; LYT-818 +0x10 shift: DCG 0x3180-82 / DOL 0x3190-91)
     0x0112, 0x0113, 0x0202, 0x0204, 0x020E, 0x0216, 0x0224, 0x0225, 0x0226,
-    0x0340, 0x0342, 0x3010, 0x3162, 0x3163, 0x3164, 0x3170, 0x3171, 0x3172, 0x3180, 0x3181, 0x321C,
-    # Common Samsung S5K (includes iDCG/DSG 0x021E/0x0262/0x0722)
-    0x0000, 0x0202, 0x0204, 0x021E, 0x0262, 0x0340, 0x0342, 0x0700, 0x0702, 0x0722, 0x6028, 0x6F12, 0xFCFC,
+    0x0340, 0x0342, 0x3010, 0x3162, 0x3163, 0x3164, 0x3170, 0x3171, 0x3172, 0x3180, 0x3181, 0x3182, 0x3190, 0x3191, 0x320B, 0x320D, 0x321C,
+    # Common Samsung S5K (includes iDCG/DSG 0x021E/0x0262/0x0722 and HP9/HPE preset 0x0B30)
+    0x0000, 0x0202, 0x0204, 0x021E, 0x0262, 0x0340, 0x0342, 0x0700, 0x0702, 0x0722, 0x0B30, 0x6028, 0x6F12, 0xFCFC,
     # Common SmartSens SC / STX
     0x320C, 0x320E, 0x3E00, 0x3E01, 0x3E02, 0x3E06, 0x3E08, 0x3E09, 0x3E10, 0x3E12, 0x3E16, 0x3E26,
 }
@@ -121,6 +121,7 @@ VALID_HDR_CATEGORIES = {
     "QUAD_REMOSAIC",
     "ISZ_CROP",
     "HFR_VIDEO",
+    "COMPANION_ISP_CHANNEL",
     "UNKNOWN_NEEDS_LIVE_TEST",
 }
 
@@ -553,7 +554,54 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
 
     nlen, nsid = struct.unpack_from("<II", sdd, 0x0C)
     sname = cstr(b.sym(nsid)[0][:nlen]) if nlen and nsid in b.symbols else b.header["binaryTag"]
-    slave_addr, addr_t, data_t, id_reg, chip_id, id_mask = struct.unpack_from("<6I", sdd, 0x40)
+
+    # Generic structural auto-detection for any OEM's Chromatix v5 sensorDriverData layout
+    # (handles standard 0x144 as well as shifted OEM v5.2+ structs dynamically without hardcoding a single brand!)
+    def _is_valid_v5_res_ptr(off: int) -> bool:
+        if off + 8 > len(sdd):
+            return False
+        rc, rsid = struct.unpack_from("<II", sdd, off)
+        if not (1 <= rc <= 4 and rsid in b.symbols):
+            return False
+        rb, _ = b.sym(rsid)
+        if len(rb) < 16:
+            return False
+        mc, msid = struct.unpack_from("<II", rb, 0x08)
+        if not (1 <= mc <= 128 and msid in b.symbols):
+            return False
+        mb_all, _ = b.sym(msid)
+        return len(mb_all) % mc == 0 and (300 <= len(mb_all) // mc <= 600)
+
+    is_std_v5 = _is_valid_v5_res_ptr(0x144)
+    res_off = 0x144 if is_std_v5 else next((o for o in range(0x120, min(len(sdd) - 8, 0x220), 4) if _is_valid_v5_res_ptr(o)), 0x144)
+
+    if is_std_v5:
+        slave_off, gain_off = 0x40, 0x14C
+        fll_addr, llp_addr, cit_addr, gain_addr = u32(sdd, 0x94), u32(sdd, 0xB0), u32(sdd, 0xB4), u32(sdd, 0xC8)
+        v_off, max_lc = u32(sdd, 0x164), u32(sdd, 0x170)
+        min_lc = None
+        mlc_cnt, mlc_sid = struct.unpack_from("<II", sdd, 0x174)
+        if mlc_cnt and mlc_sid in b.symbols:
+            mb, _ = b.sym(mlc_sid)
+            if len(mb) >= 4:
+                min_lc = u32(mb, 0)
+    else:
+        slave_off = 0x40
+        for off in range(0x28, 0x70, 4):
+            sa, at, dt, _idr, cid, msk = struct.unpack_from("<6I", sdd, off)
+            if 0x10 <= sa <= 0xFE and sa % 2 == 0 and at in (1, 2) and dt in (1, 2) and msk in (0xFF, 0xFFFF, 0xFFFFFFFF) and cid > 0:
+                slave_off = off
+                break
+        gain_off = res_off + 8
+        for off in range(max(0x100, res_off - 0x20), min(len(sdd) - 16, res_off + 0x40), 4):
+            g1, g2 = struct.unpack_from("<dd", sdd, off)
+            if math.isfinite(g1) and math.isfinite(g2) and 4.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
+                gain_off = off
+                break
+        fll_addr, llp_addr, cit_addr, gain_addr = 0, 0, 0, 0
+        v_off, max_lc, min_lc = 0, 0, None
+
+    slave_addr, addr_t, data_t, id_reg, chip_id, id_mask = struct.unpack_from("<6I", sdd, slave_off)
 
     # Power-up MCLK
     mclk_hz = None
@@ -566,33 +614,58 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
     except Exception:
         pass
 
-    fll_addr = u32(sdd, 0x94)
-    llp_addr = u32(sdd, 0xB0)
-    cit_addr = u32(sdd, 0xB4)
-    gain_addr = u32(sdd, 0xC8)
-    max_ag, max_dg = struct.unpack_from("<dd", sdd, 0x14C)
-    v_off = u32(sdd, 0x164)
-    max_lc = u32(sdd, 0x170)
-    min_lc = None
-    mlc_cnt, mlc_sid = struct.unpack_from("<II", sdd, 0x174)
-    if mlc_cnt and mlc_sid in b.symbols:
-        mb, _ = b.sym(mlc_sid)
-        if len(mb) >= 4:
-            min_lc = u32(mb, 0)
+    max_ag, max_dg = struct.unpack_from("<dd", sdd, gain_off)
 
     active_w, active_h = (0, 0)
-    if len(sdd) >= 0x270:
+    if is_std_v5 and len(sdd) >= 0x270:
         aw, ah = struct.unpack_from("<II", sdd, 0x268)
         if 640 <= aw <= 32768 and 480 <= ah <= 32768:
             active_w, active_h = aw, ah
 
-    res_cnt, res_sid = struct.unpack_from("<II", sdd, 0x144)
+    res_cnt, res_sid = struct.unpack_from("<II", sdd, res_off)
     require(res_cnt >= 1 and res_sid in b.symbols, "Invalid v5 resolutionInfo pointer")
     res_info, _ = b.sym(res_sid)
     m_cnt, m_sid = struct.unpack_from("<II", res_info, 0x08)
     m_blob, m_foff = b.sym(m_sid)
     require(m_cnt > 0 and len(m_blob) % m_cnt == 0, f"Invalid v5 modes table {len(m_blob)}/{m_cnt}")
     m_stride = len(m_blob) // m_cnt
+
+    # Auto-locate per-mode offsets dynamically for shifted OEM v5 structs
+    m0 = m_blob[:m_stride]
+    if is_std_v5:
+        lanes_off_v5, settle_off_v5, regs_off_v5, caps_off_v5, gmax_off_v5 = 0x60, 0x7C, 0x8C, 0x114, 0x12C
+    else:
+        lanes_off_v5 = 0x60 if m0[0x60] in (1, 2, 3, 4) else 0x58
+        regs_off_v5 = 0x8C
+        for roff in range(0x78, min(m_stride - 8, 0xD0), 4):
+            rc_t, rsid_t = struct.unpack_from("<II", m0, roff)
+            if 5 <= rc_t <= 5000 and rsid_t in b.symbols and len(b.sym(rsid_t)[0]) == rc_t * 56:
+                regs_off_v5 = roff
+                break
+        settle_off_v5 = regs_off_v5 - 0x18
+        for soff in range(max(0x64, regs_off_v5 - 0x20), regs_off_v5 - 4, 4):
+            stt, cph = struct.unpack_from("<II", m0, soff)
+            if 1 <= stt <= 200 and cph in (0, 1):
+                settle_off_v5 = soff
+                break
+        caps_off_v5, best_cap_div = 0x100, -1
+        for coff in range(0xF8, min(m_stride - 8, 0x130), 4):
+            seen_c, ok_c = set(), True
+            for mi in range(min(m_cnt, 32)):
+                mm = m_blob[mi * m_stride : (mi + 1) * m_stride]
+                cc_t, csid_t = struct.unpack_from("<II", mm, coff)
+                if cc_t == 0:
+                    continue
+                if cc_t <= 8 and csid_t in b.symbols and len(b.sym(csid_t)[0]) == 4 * cc_t:
+                    vals_c = struct.unpack(f"<{cc_t}I", b.sym(csid_t)[0])
+                    if all(0 <= vc_i <= 64 for vc_i in vals_c):
+                        seen_c.update(vals_c)
+                        continue
+                ok_c = False
+                break
+            if ok_c and len(seen_c) > best_cap_div:
+                best_cap_div, caps_off_v5 = len(seen_c), coff
+        gmax_off_v5 = None
 
     modes = []
     for idx in range(m_cnt):
@@ -618,12 +691,12 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
 
         llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, 0x2C)
         fps = f64(mb, 0x48)
-        lanes = u32(mb, 0x60)
-        settle, cphy_flag = struct.unpack_from("<II", mb, 0x7C)
-        regs = b.reg_table(mb, 0x8C)
+        lanes = u32(mb, lanes_off_v5)
+        settle, cphy_flag = struct.unpack_from("<II", mb, settle_off_v5)
+        regs = b.reg_table(mb, regs_off_v5)
 
         caps = []
-        cc, csid = struct.unpack_from("<II", mb, 0x114)
+        cc, csid = struct.unpack_from("<II", mb, caps_off_v5)
         if cc and csid in b.symbols:
             cb, _ = b.sym(csid)
             if len(cb) == 4 * cc:
@@ -632,13 +705,14 @@ def decode_v5_sensor(b: CamXv5Binary) -> dict[str, Any]:
         # v5@0x11C is ADCReadoutTime (matching v3@0x0EC), NOT minAnalogGain!
         mode_min_gain = 1.0
         mode_max_gain = None
-        gmax_c, gmax_sid = struct.unpack_from("<II", mb, 0x12C)
-        if gmax_c == 1 and gmax_sid in b.symbols:
-            gb, _ = b.sym(gmax_sid)
-            if len(gb) == 8:
-                val = f64(gb, 0)
-                if 0.0 < val <= 4096.0:
-                    mode_max_gain = val
+        if gmax_off_v5 is not None and gmax_off_v5 + 8 <= len(mb):
+            gmax_c, gmax_sid = struct.unpack_from("<II", mb, gmax_off_v5)
+            if gmax_c == 1 and gmax_sid in b.symbols:
+                gb, _ = b.sym(gmax_sid)
+                if len(gb) == 8:
+                    val = f64(gb, 0)
+                    if 0.0 < val <= 4096.0:
+                        mode_max_gain = val
 
         primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
         modes.append(_build_mode_record(
@@ -876,8 +950,17 @@ def _build_mode_record(
     h = primary["height"] if primary else 0
     bits = primary["bitWidth"] if primary else 10
     dt_hex = primary["dataFormatHex"] if primary else "0x00"
-    img_streams = [s for s in streams if s["streamType"] in (1, 4, 5, 6, 7)]
-    has_pdaf = any(s["streamType"] in (2, 8, 9) for s in streams)
+    raw_image_dts = {"0x2A", "0x2B", "0x2C", "0x2D", "0x2E"}
+    # Only actual CSI RAW8/10/12/14/16 streams count as image streams!
+    # Non-RAW USER_DEF (0x30/0x31/0x32) streams (e.g. vivo HP9 QPD sub-stream with streamType=4) are PDAF/aux, NOT image streams!
+    img_streams = [
+        s for s in streams
+        if s["streamType"] in (1, 4, 5, 6, 7) and s.get("dataFormatHex") in raw_image_dts
+    ]
+    has_pdaf = any(
+        s["streamType"] in (2, 8, 9) or (s["streamType"] in (4, 5, 6, 7) and s.get("dataFormatHex") not in raw_image_dts)
+        for s in streams
+    )
 
     watch_hits = {}
     for r in regs:
@@ -930,9 +1013,12 @@ def _build_mode_record(
             for s in st_list
         )
 
-    primary_list = [s for s in streams if s["streamType"] in (1, 4)]
-    short_list = [s for s in streams if s["streamType"] in (5, 6, 7)]
-    pdaf_list = [s for s in streams if s["streamType"] in (2, 8, 9)]
+    primary_list = [s for s in streams if s["streamType"] in (1, 4) and s.get("dataFormatHex") in raw_image_dts]
+    short_list = [s for s in streams if s["streamType"] in (5, 6, 7) and s.get("dataFormatHex") in raw_image_dts]
+    pdaf_list = [
+        s for s in streams
+        if s["streamType"] in (2, 8, 9) or (s["streamType"] in (4, 5, 6, 7) and s.get("dataFormatHex") not in raw_image_dts)
+    ]
     meta_list = [s for s in streams if s["streamType"] == 3]
 
     return {
@@ -1014,6 +1100,21 @@ def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
 
         cat = m.get("hdrCategory") or m.get("autoHint") or ""
         caps_raw = set(m.get("capabilitiesRaw") or [])
+        # Auto-detect optical ISZ even when OEM leaves capabilitiesRaw=[] (e.g. vivo SM8750 HP9 2x/4x ISZ & LYT-818 2x ISZ)
+        implicit_isz = (
+            cat in ("SINGLE_STREAM", "HFR_VIDEO")
+            and int(m.get("imageStreamCount", 1)) == 1
+            and int(m.get("bitWidth", 10)) <= 12
+            and w >= 3000
+            and full_w >= 6000
+            and w < full_w
+            and zoom >= 1.75
+        )
+        if implicit_isz:
+            cat = "ISZ_CROP"
+            m["autoHint"] = "ISZ_CROP"
+            if m.get("hdrCategory") in ("SINGLE_STREAM", "HFR_VIDEO", None):
+                m["hdrCategory"] = "ISZ_CROP"
         is_isz = (cat == "ISZ_CROP") or (10 in caps_raw)
         if not is_isz:
             continue
@@ -1635,7 +1736,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
                     slave_off = None
                     for off in range(0x28, 0x70, 4):
                         sa, at, dt, idr, cid, mask = struct.unpack_from("<6I", sdd, off)
-                        if 0x10 <= sa <= 0xFE and sa % 2 == 0 and at in (1, 2) and dt in (1, 2) and mask in (0xFF, 0xFFFF) and cid > 0:
+                        if 0x10 <= sa <= 0xFE and sa % 2 == 0 and at in (1, 2) and dt in (1, 2) and mask in (0xFF, 0xFFFF, 0xFFFFFFFF) and cid > 0:
                             slave_off = off
                             break
 
@@ -2065,6 +2166,16 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                         f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Sony DCG triplet 0x3170=0x01 0x3171=0x00 0x3172={wr.get('0x3172')} "
                         f"but labeled SINGLE_STREAM — check if identical to DCGCombine mode (e.g. LYT-900 M04/M12/M24)!"
                     )
+                if wr.get("0x0112") in ("0x0E", "0x0E0E") and wr.get("0x3180") == "0x01" and wr.get("0x3181") == "0x00" and "0x3182" in wr:
+                    warnings.append(
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Sony +0x10 shifted DCG triplet 0x3180=0x01 0x3181=0x00 0x3182={wr.get('0x3182')} "
+                        f"but labeled SINGLE_STREAM — check LYT-818/IMX06C on-chip DCG14!"
+                    )
+                if wr.get("0x0B30") in ("0x010F", "0x10F"):
+                    warnings.append(
+                        f"POTENTIAL_MISSED_ON_CHIP_DCG: {mid} is 1x RAW{bits} with Samsung 0x0B30=0x010F "
+                        f"but labeled SINGLE_STREAM — check Samsung S5KHP9/HPx on-chip DCG14!"
+                    )
 
             if args.strict_final:
                 if m.get("reviewStatus") != "REVIEWED":
@@ -2072,8 +2183,8 @@ def cmd_sanity(args: argparse.Namespace) -> int:
                 note_raw = str(m.get("evidenceNote", "")).strip()
                 if not note_raw:
                     errors.append(f"MISSING_EVIDENCE: {mid} empty evidenceNote")
-                # Anti-laziness gate: multi-stream modes MUST cite concrete register hex (not default auto-hint boilerplate!)
-                if img_cnt >= 2:
+                # Anti-laziness gate: multi-stream physical sensor modes MUST cite concrete register hex (not default auto-hint boilerplate!)
+                if img_cnt >= 2 and not (cat == "COMPANION_ISP_CHANNEL" and int(m.get("regCount", 0)) == 0):
                     is_boilerplate = note_raw.startswith("Multi-stream (") or "candidate SHDR/Stagger/DOL" in note_raw
                     has_hex_reg = bool(re.search(r"0x[0-9a-fA-F]{3,4}", note_raw))
                     if is_boilerplate or not has_hex_reg:
@@ -2236,7 +2347,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
             )
             if not is_interesting:
                 continue
-            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x3170", "0x3171", "0x3172", "0x3180", "0x321C", "0x0702", "0x3E08"]
+            wkeys = ["0x3823", "0x3506", "0x350D", "0x5000", "0x5002", "0x6A03", "0x0112", "0x3170", "0x3171", "0x3172", "0x3180", "0x3181", "0x3182", "0x3190", "0x320B", "0x321C", "0x0B30", "0x0702", "0x3E08"]
             wstr = " ".join(f"{k[2:]}={m['watchlistRegs'][k][2:]}" for k in wkeys if k in m["watchlistRegs"]) or "—"
             caps = ",".join(m["capabilitiesNamed"][:3]) or "—"
             hint_disp = m.get("iszLabelEn") if m["autoHint"] == "ISZ_CROP" and m.get("iszLabelEn") else m["autoHint"]

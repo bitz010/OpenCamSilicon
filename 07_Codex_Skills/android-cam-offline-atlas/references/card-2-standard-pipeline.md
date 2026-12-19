@@ -38,7 +38,8 @@ Check every lens and every non-trivial mode (especially **`bitWidth >= 12`** sin
    - Cross-check sibling `.so` ARM64 callbacks & HDR strings;
    - Cross-check official CMOS vendor spec / product page description (or honestly note `vendor spec unverified offline` when offline).
 2. Are dual-supplier modules (e.g., `ofilm` vs `sunny`) identical across ALL 14 columns (including VC, registers, mode count)? Note any difference.
-3. If an `aispsensormodesettings.json` file exists in `<INPUT_DIR>`, inspect it quickly to cross-check mode IDs (e.g. `dxg`, `dol2`, `quad`).
+3. If an `aispsensormodesettings.json` / `camera_config*.xml` / `sensormode-selector/*.json` file exists in `<INPUT_DIR>`, inspect it quickly to cross-check lens roles & mode IDs (e.g. `dxg`, `dol2`, `quad`, `DCG_SENSORFUSION`).
+4. **Convergence Cap (Avoid Over-Probing Loops)**: Write **at most 2** tiny inspection scripts after reading `summary.md` (1 for lens roles/focal lengths, 1 for cross-mode register diffs). As soon as you have register + `.so` evidence, proceed directly to Step 3 (`review.json` → `finalize`) instead of writing 10+ exploratory scripts!
 
 ---
 
