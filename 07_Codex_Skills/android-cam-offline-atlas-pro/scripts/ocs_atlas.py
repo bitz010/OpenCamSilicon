@@ -92,12 +92,12 @@ CAMX_CAP_NAMES = {
 }
 
 WATCHLIST_REGS = {
-    # Common OmniVision / OVX / OV50 / OV32
-    0x300A, 0x300B, 0x3500, 0x3501, 0x3502, 0x3506, 0x3508, 0x3509, 0x350A, 0x350D,
+    # Common OmniVision / OVX / OV50 / OV48 / OV32
+    0x0360, 0x300A, 0x300B, 0x3500, 0x3501, 0x3502, 0x3506, 0x3508, 0x3509, 0x350A, 0x350D,
     0x3540, 0x3541, 0x3542, 0x3546, 0x3548, 0x3549, 0x354A,
     0x3580, 0x3586, 0x3588, 0x358A,
-    0x3808, 0x380A, 0x380C, 0x380E, 0x3820, 0x3821, 0x3823,
-    0x5000, 0x5002, 0x5006, 0x501A, 0x501B, 0x501D, 0x501E, 0x6A03,
+    0x376C, 0x3808, 0x380A, 0x380C, 0x380E, 0x3820, 0x3821, 0x3823, 0x3C00,
+    0x5000, 0x5002, 0x5004, 0x5006, 0x501A, 0x501B, 0x501D, 0x501E, 0x6A03,
     # Common Sony IMX / LYT (DCG 0x3170-72 / +0x10 0x3180-82; DOL 0x3180-81 / 0x3190-91; LN2/LN4 0x3144 / 0x31A4)
     0x0112, 0x0113, 0x0202, 0x0204, 0x020E, 0x0216, 0x0224, 0x0225, 0x0226,
     0x0340, 0x0342, 0x3010, 0x3144, 0x3162, 0x3163, 0x3164, 0x3170, 0x3171, 0x3172, 0x3180, 0x3181, 0x3182, 0x3190, 0x3191, 0x31A4, 0x320B, 0x320D, 0x321C,
@@ -207,9 +207,209 @@ def detect_bin_container(path: Path) -> dict[str, Any]:
             calc = camx_crc64(raw[:declared])
             info["checksumType"] = "CRC64"
             info["checksumValid"] = stored == calc
+        elif declared == len(raw):
+            # Older Qualcomm Chromatix v2.0.0 (SM8250) and v3.0.1 (SM8350) omit trailing CRC
+            info["checksumType"] = "NONE"
+            info["checksumValid"] = True
     elif raw.startswith(b"\x7fELF"):
         info["container"] = "elf"
     return info
+
+
+# ---------------------------------------------------------------------------
+# Qualcomm Chromatix v2 Decoder (SM8250 / Parameter Parser V2.0.0 / 64-bit Sym)
+# ---------------------------------------------------------------------------
+class CamXv2Binary:
+    def __init__(self, blob: bytes, strict_crc: bool = True):
+        require(len(blob) >= 0xE8 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
+        declared = u32(blob, 0x1C)
+        require(declared == len(blob) or declared == len(blob) - 4, f"v2 body size {declared} != len ({len(blob)})")
+        ver = struct.unpack_from("<HHI", blob, 0x20)
+        require(ver[0] == 2, f"Expected v2 container, got {ver}")
+        dir_off, sec_cnt = struct.unpack_from("<II", blob, 0x98)
+        require(dir_off >= 0xA0 and sec_cnt >= 2 and dir_off + sec_cnt * 24 <= declared, "Invalid v2 directory")
+
+        secs: dict[int, tuple[int, int]] = {}
+        for kind, start, length in struct.iter_unpack("<QQQ", blob[dir_off : dir_off + sec_cnt * 24]):
+            secs[kind] = (start, length)
+        require(0 in secs and 1 in secs, "Missing v2 symbol or data section")
+        self.data_start, self.data_size = secs[1]
+        self.data = blob[self.data_start : self.data_start + self.data_size]
+
+        sym_s, sym_l = secs[0]
+        require(sym_l > 0 and sym_l % 72 == 0, f"Invalid v2 symbol table size {sym_l}")
+        self.module_list: list[dict[str, Any]] = []
+        self.symbols: dict[int, dict[str, Any]] = {}
+        for eid, nb, flags_q, parent_q, off, sz in struct.iter_unpack("<Q32s4Q", blob[sym_s : sym_s + sym_l]):
+            require(off + sz <= self.data_size, f"v2 symbol {eid} out of bounds")
+            entry = {
+                "symbolID": eid, "name": cstr(nb), "offset": off, "size": sz,
+                "fileOffset": self.data_start + off, "gid": 0,
+            }
+            self.symbols[eid] = entry
+            self.module_list.append(entry)
+
+        self.header = {
+            "container": "qti-chromatix-v2",
+            "version": ".".join(map(str, ver)),
+            "parser": cstr(blob[0x28:0x58]),
+            "binaryTag": cstr(blob[0x58:0x98]),
+            "fileSize": len(blob),
+            "symbolCount": len(self.symbols),
+            "checksum": {"algorithm": "NONE", "valid": True, "stored": "NONE"},
+            "sha256": sha256(blob).hexdigest(),
+        }
+
+    def payload(self, entry: dict[str, Any]) -> bytes:
+        return self.data[entry["offset"] : entry["offset"] + entry["size"]]
+
+    def refs(self, obj: bytes, name: str) -> list[tuple[int, int, dict[str, Any]]]:
+        hits = []
+        for off in range(0, len(obj) - 15, 8):
+            cnt, eid = struct.unpack_from("<QQ", obj, off)
+            ent = self.symbols.get(eid)
+            if cnt and ent is not None and ent["name"] == name:
+                hits.append((off, cnt, ent))
+        return hits
+
+    def reg_table(self, count: int, entry: dict[str, Any]) -> list[dict[str, Any]]:
+        pb = self.payload(entry)
+        require(len(pb) == count * 80, f"v2 regSetting len {len(pb)} != {count}*80")
+        writes = []
+        for seq, rec in enumerate(struct.iter_unpack("<10Q", pb)):
+            _, _, addr, vcnt, vsid, addr_t, data_t, op, dcnt, dsid = rec
+            vals = []
+            if vcnt and vsid in self.symbols:
+                vb = self.payload(self.symbols[vsid])
+                if len(vb) == 8 * vcnt:
+                    vals = [v for (v,) in struct.iter_unpack("<Q", vb)]
+            delay = 0
+            if dcnt and dsid in self.symbols and self.symbols[dsid]["size"] >= 8:
+                delay = struct.unpack_from("<Q", self.payload(self.symbols[dsid]), 0)[0]
+            writes.append({
+                "seq": seq, "addr": f"0x{addr:04X}", "addrInt": addr,
+                "values": vals,
+                "valHex": ",".join(f"0x{v:02X}" if v <= 0xFF else f"0x{v:04X}" for v in vals),
+                "addrType": addr_t, "dataType": data_t, "delayMs": delay, "op": op,
+            })
+        return writes
+
+
+def decode_v2_sensor(b: CamXv2Binary) -> dict[str, Any]:
+    sdd_ent = next((e for e in b.module_list if e["name"] == "sensorDriverData"), None)
+    require(sdd_ent is not None and sdd_ent["size"] >= 0x200, "Missing v2 sensorDriverData")
+    obj = b.payload(sdd_ent)
+
+    name_refs = b.refs(obj, "sensorName")
+    sname = cstr(b.payload(name_refs[0][2])) if name_refs else b.header["binaryTag"]
+    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6Q", obj, 0x28)
+    id_mask &= 0xFFFFFFFF
+
+    mclk = None
+    pwr_refs = b.refs(obj, "powerSetting")
+    if pwr_refs:
+        pb = b.payload(pwr_refs[0][2])
+        if len(pb) == pwr_refs[0][1] * 24:
+            mclk = next((val for kind, val, _ in struct.iter_unpack("<QQQ", pb) if kind == 0 and val > 1_000_000), None)
+
+    gains_off = 0x150
+    for cand_off in (0x150, 0x148, 0x158, 0x140):
+        if cand_off + 16 <= len(obj):
+            g1, g2 = struct.unpack_from("<dd", obj, cand_off)
+            if math.isfinite(g1) and math.isfinite(g2) and 1.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
+                gains_off = cand_off
+                break
+    max_ag = f64(obj, gains_off)
+    max_dg = f64(obj, gains_off + 8)
+    v_off = struct.unpack_from("<Q", obj, gains_off + 0x20)[0] if gains_off + 0x28 <= len(obj) else 0
+    max_lc = struct.unpack_from("<Q", obj, gains_off + 0x38)[0] if gains_off + 0x40 <= len(obj) else 0
+    min_refs = b.refs(obj, "minLineCount")
+    min_lc = struct.unpack_from("<Q", b.payload(min_refs[0][2]), 0)[0] if (min_refs and min_refs[0][2]["size"] >= 8) else None
+
+    res_refs = b.refs(obj, "resolutionInfo")
+    require(bool(res_refs), "Missing v2 resolutionInfo")
+    rd_refs = b.refs(b.payload(res_refs[0][2]), "resolutionData")
+    require(bool(rd_refs), "Missing v2 resolutionData")
+    _, m_cnt, rd_ent = rd_refs[0]
+    m_blob = b.payload(rd_ent)
+    require(m_cnt > 0 and len(m_blob) % m_cnt == 0, f"Invalid v2 resolutionData {len(m_blob)}/{m_cnt}")
+    m_stride = len(m_blob) // m_cnt
+
+    modes = []
+    for idx in range(m_cnt):
+        mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
+        st_ref = next(
+            (r for r in b.refs(mb, "streamConfiguration") if r[1] <= 16 and r[2]["size"] % r[1] == 0 and r[2]["size"] // r[1] >= 64),
+            None,
+        )
+        require(st_ref is not None, f"v2 Mode {idx} missing streamConfiguration")
+        st_off, st_cnt, st_ent = st_ref
+        st_pb = b.payload(st_ent)
+        st_stride = st_ent["size"] // st_cnt
+
+        streams = []
+        for pos in range(0, len(st_pb), st_stride):
+            vc_val, dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<8Q", st_pb, pos)
+            streams.append({
+                "vc": str(vc_val),
+                "dataFormatHex": f"0x{dt:02X}",
+                "dataFormatName": CSI_DT_NAMES.get(dt, f"DT_0x{dt:02X}"),
+                "xStart": x0, "yStart": y0, "width": w, "height": h,
+                "bitWidth": bits, "streamType": st_type,
+                "streamTypeName": STREAM_TYPE_NAMES.get(st_type, f"TYPE_{st_type}"),
+            })
+
+        reg_ref = next((r for r in b.refs(mb, "regSetting") if r[2]["size"] == r[1] * 80), None)
+        regs = b.reg_table(reg_ref[1], reg_ref[2]) if reg_ref else []
+
+        llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7Q", mb, st_off + 0x10)
+        fps = f64(mb, st_off + 0x48)
+        lanes = struct.unpack_from("<Q", mb, st_off + 0x50)[0]
+        settle, cphy_flag = struct.unpack_from("<2Q", mb, st_off + 0x68)
+
+        caps = []
+        cap_refs = b.refs(mb, "capability")
+        if cap_refs and cap_refs[0][2]["size"] == 8 * cap_refs[0][1]:
+            caps = list(struct.unpack(f"<{cap_refs[0][1]}Q", b.payload(cap_refs[0][2])))
+
+        mode_max_gain = None
+        mg_refs = b.refs(mb, "maxAnalogGain")
+        if mg_refs and mg_refs[0][2]["size"] == 8:
+            val = f64(b.payload(mg_refs[0][2]), 0)
+            if 0.0 < val <= 4096.0:
+                mode_max_gain = val
+
+        primary = next((s for s in streams if s["streamType"] == 1), streams[0] if streams else None)
+        modes.append(_build_mode_record(
+            res_index=idx, primary=primary, streams=streams, fps=fps, llp=llp, fll=fll,
+            op_clk=op_clk, lanes=lanes, is_cphy=bool(cphy_flag), settle=settle,
+            hbin=hbin, vbin=vbin, caps=caps, mode_min_gain=None, mode_max_gain=mode_max_gain,
+            global_max_ag=max_ag, regs=regs,
+        ))
+
+    return {
+        "header": b.header,
+        "slaveInfo": {
+            "sensorName": sname,
+            "sensorId": f"0x{chip_id:04X}",
+            "sensorIdReg": f"0x{id_reg:04X}",
+            "sensorIdMask": f"0x{id_mask:04X}",
+            "slaveAddr8Bit": f"0x{slave_addr:02X}",
+            "slaveAddr7Bit": f"0x{slave_addr >> 1:02X}",
+            "mclkHz": mclk,
+        },
+        "exposureControlInfo": {
+            "frameLengthLinesAddr": "0x0000",
+            "coarseIntegrationTimeAddr": "0x0000",
+            "globalAnalogGainAddr": "0x0000",
+            "maxAnalogGain": round(max_ag, 4),
+            "maxDigitalGain": round(max_dg, 4),
+            "verticalOffset": v_off,
+            "maxLineCount": max_lc,
+            "minLineCount": min_lc,
+        },
+        "modes": modes,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -219,12 +419,19 @@ class CamXv3Binary:
     def __init__(self, blob: bytes, strict_crc: bool = True):
         require(len(blob) >= 0xA8 + 4 and blob.startswith(QTI_MAGIC), "Not a QTI Chromatix binary")
         declared = u32(blob, 0x1C)
-        require(declared == len(blob) - 4, f"v3 body size {declared} != len-4 ({len(blob)-4})")
         ver = struct.unpack_from("<HHI", blob, 0x20)
         require(ver[0] == 3, f"Expected v3 container, got {ver}")
-        stored = u32(blob, declared)
-        calc = zlib.crc32(blob[:declared]) & 0xFFFFFFFF
-        require(not strict_crc or stored == calc, f"v3 CRC32 mismatch: 0x{stored:08X} != 0x{calc:08X}")
+        self.ver_tuple = ver
+        has_crc32 = declared == len(blob) - 4
+        no_crc_v30 = declared == len(blob) and ver < (3, 1, 0)
+        require(has_crc32 or no_crc_v30, f"v3 body size {declared} != len-4 ({len(blob)-4}) or len ({len(blob)})")
+        if has_crc32:
+            stored = u32(blob, declared)
+            calc = zlib.crc32(blob[:declared]) & 0xFFFFFFFF
+            require(not strict_crc or stored == calc, f"v3 CRC32 mismatch: 0x{stored:08X} != 0x{calc:08X}")
+            crc_info = {"algorithm": "CRC32", "valid": stored == calc, "stored": f"0x{stored:08X}"}
+        else:
+            crc_info = {"algorithm": "NONE", "valid": True, "stored": "NONE"}
         _, dir_off, sec_cnt = struct.unpack_from("<QII", blob, 0x98)
         require(dir_off >= 0xA8 and sec_cnt >= 2 and dir_off + sec_cnt * 12 <= declared, "Invalid v3 directory")
 
@@ -280,7 +487,7 @@ class CamXv3Binary:
             "binaryTag": cstr(blob[0x58:0x98]),
             "fileSize": len(blob),
             "symbolCount": len(self.symbols),
-            "checksum": {"algorithm": "CRC32", "valid": stored == calc, "stored": f"0x{stored:08X}"},
+            "checksum": crc_info,
             "sha256": sha256(blob).hexdigest(),
         }
 
@@ -326,7 +533,8 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
 
     name_refs = b.refs(obj, "sensorName")
     sname = cstr(b.payload(name_refs[0][2])) if name_refs else b.header["binaryTag"]
-    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", obj, 0x2C)
+    slave_off = 0x1C if (b.ver_tuple < (3, 1, 0) or len(obj) <= 528) else 0x2C
+    slave_addr, _, _, id_reg, chip_id, id_mask = struct.unpack_from("<6I", obj, slave_off)
 
     mclk = None
     pwr_refs = b.refs(obj, "powerSetting")
@@ -335,9 +543,9 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         if len(pb) == pwr_refs[0][1] * 12:
             mclk = next((val for kind, val, _ in struct.iter_unpack("<III", pb) if kind == 0 and val > 1_000_000), None)
 
-    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0xF4 on SM8475 v3.4, 0x118 older v3, 0x11C SM8650 v3)
+    # Auto-detect v3 maxAnalogGain / maxDigitalGain float64 pair (0xD4 SM8350 v3.0.1, 0xF4 SM8475 v3.4, 0x118/0x11C SM8550/SM8650)
     gains_off = 0x118
-    for cand_off in (0xF4, 0x11C, 0x118, 0x120, 0x114):
+    for cand_off in (0xD4, 0xF4, 0x11C, 0x118, 0x120, 0x114):
         if cand_off + 16 <= len(obj):
             g1, g2 = struct.unpack_from("<dd", obj, cand_off)
             if math.isfinite(g1) and math.isfinite(g2) and 1.0 <= g1 <= 512.0 and 1.0 <= g2 <= 64.0:
@@ -363,7 +571,7 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
     for idx in range(m_cnt):
         mb = m_blob[idx * m_stride : (idx + 1) * m_stride]
         st_ref = next(
-            (r for r in b.refs(mb, "streamConfiguration") if r[1] <= 16 and r[2]["size"] % r[1] == 0 and r[2]["size"] // r[1] >= 36),
+            (r for r in b.refs(mb, "streamConfiguration") if r[1] <= 16 and r[2]["size"] % r[1] == 0 and r[2]["size"] // r[1] >= 32),
             None,
         )
         require(st_ref is not None, f"v3 Mode {idx} missing streamConfiguration")
@@ -374,14 +582,19 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         streams = []
         for pos in range(0, len(st_pb), st_stride):
             srec = st_pb[pos : pos + st_stride]
-            vc_refs = b.refs(srec, "vc")
-            vc_str = "0"
-            if vc_refs:
-                vc_cnt, vc_ent = vc_refs[0][1], vc_refs[0][2]
-                if vc_ent["size"] == 4 * vc_cnt:
-                    vc_vals = struct.unpack(f"<{vc_cnt}I", b.payload(vc_ent))
-                    vc_str = "/".join(str(v) for v in vc_vals)
-            dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<7I", srec, 8)
+            if st_stride == 32:
+                # SM8350 Chromatix v3.0.1 stores VC directly as scalar u32 (<8I>)
+                vc_val, dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<8I", srec, 0)
+                vc_str = str(vc_val)
+            else:
+                vc_refs = b.refs(srec, "vc")
+                vc_str = "0"
+                if vc_refs:
+                    vc_cnt, vc_ent = vc_refs[0][1], vc_refs[0][2]
+                    if vc_ent["size"] == 4 * vc_cnt:
+                        vc_vals = struct.unpack(f"<{vc_cnt}I", b.payload(vc_ent))
+                        vc_str = "/".join(str(v) for v in vc_vals)
+                dt, x0, y0, w, h, bits, st_type = struct.unpack_from("<7I", srec, 8)
             streams.append({
                 "vc": vc_str,
                 "dataFormatHex": f"0x{dt:02X}",
@@ -394,22 +607,29 @@ def decode_v3_sensor(b: CamXv3Binary) -> dict[str, Any]:
         reg_ref = next((r for r in b.refs(mb, "regSetting") if r[2]["size"] == r[1] * 40), None)
         regs = b.reg_table(reg_ref[1], reg_ref[2]) if reg_ref else []
 
-        llp, fll = struct.unpack_from("<II", mb, st_off + 0x10)
-        # Auto-detect SM8650 v3 (shift=0) vs SM8550 v3 (shift=-8) layout after llp/fll
-        v3_shift = 0
-        for cand_shift in (0, -8, -4, 4, 8):
-            base_off = st_off + cand_shift
-            if base_off + 0x58 <= len(mb) and base_off + 0x20 >= 0:
-                c_op = u32(mb, base_off + 0x28)
-                c_fps = f64(mb, base_off + 0x34)
-                c_lanes = u32(mb, base_off + 0x44)
-                if 10_000_000 <= c_op <= 10_000_000_000 and math.isfinite(c_fps) and 1.0 <= c_fps <= 1000.0 and 1 <= c_lanes <= 8:
-                    v3_shift = cand_shift
-                    break
-        min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20 + v3_shift)
-        fps = f64(mb, st_off + 0x34 + v3_shift)
-        lanes = u32(mb, st_off + 0x44 + v3_shift)
-        settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50 + v3_shift)
+        if b.ver_tuple < (3, 1, 0) or st_stride == 32:
+            # SM8350 Chromatix v3.0.1 layout: llp/fll at st_off+0x08, opClk at +0x18, fps at +0x24, lanes at +0x34, settle/cphy at +0x40
+            llp, fll, min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<7I", mb, st_off + 0x08)
+            fps = f64(mb, st_off + 0x24)
+            lanes = u32(mb, st_off + 0x34)
+            settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x40)
+        else:
+            llp, fll = struct.unpack_from("<II", mb, st_off + 0x10)
+            # Auto-detect SM8650 v3 (shift=0) vs SM8550 v3 (shift=-8) layout after llp/fll
+            v3_shift = 0
+            for cand_shift in (0, -8, -4, 4, 8):
+                base_off = st_off + cand_shift
+                if base_off + 0x58 <= len(mb) and base_off + 0x20 >= 0:
+                    c_op = u32(mb, base_off + 0x28)
+                    c_fps = f64(mb, base_off + 0x34)
+                    c_lanes = u32(mb, base_off + 0x44)
+                    if 10_000_000 <= c_op <= 10_000_000_000 and math.isfinite(c_fps) and 1.0 <= c_fps <= 1000.0 and 1 <= c_lanes <= 8:
+                        v3_shift = cand_shift
+                        break
+            min_hbi, min_vbi, op_clk, hbin, vbin = struct.unpack_from("<5I", mb, st_off + 0x20 + v3_shift)
+            fps = f64(mb, st_off + 0x34 + v3_shift)
+            lanes = u32(mb, st_off + 0x44 + v3_shift)
+            settle, cphy_flag = struct.unpack_from("<II", mb, st_off + 0x50 + v3_shift)
 
         caps = []
         cap_refs = b.refs(mb, "capability")
@@ -506,7 +726,7 @@ class CamXv5Binary:
             "binaryTag": cstr(blob[0x58:0x98]),
             "fileSize": len(blob),
             "symbolCount": len(self.symbols),
-            "checksum": {"algorithm": "CRC32", "valid": stored == calc, "stored": f"0x{stored:08X}"},
+            "checksum": crc_info,
             "sha256": sha256(blob).hexdigest(),
         }
 
@@ -1364,27 +1584,42 @@ def inspect_elf64_quick(path: Path) -> dict[str, Any]:
         "sensorParts": [],
         "hdrStrings": [],
     }
-    if len(raw) < 64 or not raw.startswith(b"\x7fELF") or raw[4] != 2 or raw[5] != 1:
+    if len(raw) < 52 or not raw.startswith(b"\x7fELF") or raw[4] not in (1, 2) or raw[5] != 1:
         return out
-    out["isElf64"] = True
+    is64 = raw[4] == 2
+    out["isElf64"] = is64
+    out["elfClass"] = "ELF64" if is64 else "ELF32"
 
-    e_shoff = struct.unpack_from("<Q", raw, 0x28)[0]
-    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", raw, 0x3A)
     sections = []
-    if e_shoff and e_shnum and e_shoff + e_shnum * e_shentsize <= len(raw):
-        for i in range(e_shnum):
-            off = e_shoff + i * e_shentsize
-            sh_name, sh_type, _, _, sh_offset, sh_size, sh_link, _, _, sh_entsize = struct.unpack_from("<IIQQQQIIQQ", raw, off)
-            sections.append((sh_name, sh_type, sh_offset, sh_size, sh_link, sh_entsize))
+    if is64 and len(raw) >= 64:
+        e_shoff = struct.unpack_from("<Q", raw, 0x28)[0]
+        e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", raw, 0x3A)
+        if e_shoff and e_shnum and e_shoff + e_shnum * e_shentsize <= len(raw):
+            for i in range(e_shnum):
+                off = e_shoff + i * e_shentsize
+                sh_name, sh_type, _, _, sh_offset, sh_size, sh_link, _, _, sh_entsize = struct.unpack_from("<IIQQQQIIQQ", raw, off)
+                sections.append((sh_name, sh_type, sh_offset, sh_size, sh_link, sh_entsize))
+    elif not is64:
+        e_shoff = struct.unpack_from("<I", raw, 0x20)[0]
+        e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", raw, 0x2E)
+        if e_shoff and e_shnum and e_shoff + e_shnum * e_shentsize <= len(raw):
+            for i in range(e_shnum):
+                off = e_shoff + i * e_shentsize
+                sh_name, sh_type, _, _, sh_offset, sh_size, sh_link, _, _, sh_entsize = struct.unpack_from("<10I", raw, off)
+                sections.append((sh_name, sh_type, sh_offset, sh_size, sh_link, sh_entsize))
 
     # Extract dynsym/symtab camera-related symbols
     sym_hits = []
+    sym_stride = 24 if is64 else 16
     for _, sh_type, sh_off, sh_sz, sh_link, sh_entsz in sections:
-        if sh_type in (2, 11) and sh_entsz == 24 and sh_link < len(sections):
+        if sh_type in (2, 11) and sh_entsz == sym_stride and sh_link < len(sections):
             _, _, str_off, str_sz, _, _ = sections[sh_link]
             strtab = raw[str_off : str_off + str_sz]
-            for pos in range(sh_off, sh_off + sh_sz, 24):
-                st_name, st_info, _, st_shndx, st_val, st_size = struct.unpack_from("<IBBHQQ", raw, pos)
+            for pos in range(sh_off, sh_off + sh_sz, sym_stride):
+                if is64:
+                    st_name, st_info, _, st_shndx, st_val, st_size = struct.unpack_from("<IBBHQQ", raw, pos)
+                else:
+                    st_name, st_val, st_size, st_info, _, st_shndx = struct.unpack_from("<IIIBBH", raw, pos)
                 if st_name < len(strtab) and st_shndx != 0:
                     name = strtab[st_name:].split(b"\0", 1)[0].decode("ascii", errors="ignore")
                     if any(k in name for k in ("GetSensorLibraryAPIs", "CalculateExposure", "FillExposure", "SensorDriver", "Exposure", "Gain", "DCG", "DXG", "LOFIC", "HDR")):
@@ -1832,7 +2067,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         elif low.endswith((".json", ".xml", ".config")) and any(k in low for k in ("aisp", "camera", "sensor", "dfx", "mode", "camerahw")):
             configs.append(p.relative_to(root).as_posix())
 
-    supported_versions = {"qti-chromatix-v3", "qti-chromatix-v6", "mtk-imgsensor-ko"}
+    supported_versions = {"qti-chromatix-v2", "qti-chromatix-v3", "qti-chromatix-v6", "mtk-imgsensor-ko"}
     if not args.disable_v5:
         supported_versions.add("qti-chromatix-v5")
 
@@ -2482,6 +2717,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
         try:
             if custom_layout is not None:
                 dec = decode_generic_chromatix(raw, custom_layout, strict_crc=True)
+            elif info["container"] == "qti-chromatix-v2":
+                dec = decode_v2_sensor(CamXv2Binary(raw, strict_crc=True))
             elif info["container"] == "qti-chromatix-v3":
                 dec = decode_v3_sensor(CamXv3Binary(raw, strict_crc=True))
             elif info["container"] == "qti-chromatix-v5" and not args.disable_v5:
@@ -2532,7 +2769,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
 
         modules_out.append({
             "moduleFile": p.name,
-            "lensRole": "other" if is_companion_isp else _infer_lens_role(sname),
+            "lensRole": "other" if is_companion_isp else _infer_lens_role(f"{sname} {p.name}"),
             "supplier": _infer_supplier(sname, p.name),
             "isCompanionIsp": is_companion_isp,
             "container": dec["header"]["container"],
@@ -3150,7 +3387,7 @@ def cmd_finalize(args: argparse.Namespace) -> int:
                 if not isinstance(ov, dict):
                     continue
                 if any(_match_pattern(pat, k) for k in keys_to_test):
-                    for field in ("hdrCategory", "evidenceNote", "referenceIso1x", "referenceIsoRange", "reviewStatus", "dcgRatio", "dcgRatios", "dcgGainBase"):
+                    for field in ("hdrCategory", "evidenceNote", "analogGainMin", "analogGainMax", "referenceIso1x", "referenceIsoRange", "reviewStatus", "dcgRatio", "dcgRatios", "dcgGainBase"):
                         if field in ov:
                             m[field] = ov[field]
                     updated_count += 1
