@@ -140,6 +140,30 @@ STRICT SCOPE — FINISH ALL FINAL DELIVERABLES AND STOP:
     return {1: stage1, 2: stage2, 3: stage3}
 
 
+def discover_codex_bloat_overrides() -> list[str]:
+    """Read ~/.codex/config.toml and return -c overrides disabling unused MCPs/plugins for lean headless runs.
+    Cuts Turn-1 prompt bloat from ~53K down to ~9K tokens without touching the user's interactive Codex config."""
+    cfg = Path.home() / ".codex" / "config.toml"
+    if not cfg.is_file():
+        return []
+    txt = cfg.read_text(encoding="utf-8", errors="ignore")
+    flags: list[str] = []
+    seen: set[str] = set()
+    for m in re.finditer(r"^\s*\[mcp_servers\.([A-Za-z0-9_-]+)\]\s*$", txt, re.M):
+        name = m.group(1)
+        key = f"mcp_servers.{name}.enabled=false"
+        if key not in seen:
+            seen.add(key)
+            flags.extend(["-c", key])
+    for m in re.finditer(r'^\s*\[plugins\."([^"]+)"\]\s*$', txt, re.M):
+        pname = m.group(1)
+        key = f'plugins."{pname}".enabled=false'
+        if key not in seen:
+            seen.add(key)
+            flags.extend(["-c", key])
+    return flags
+
+
 def run_stage(
     stage_num: int,
     prompt: str,
@@ -164,7 +188,11 @@ def run_stage(
         str(work),
         "-c",
         f'model_reasoning_effort="{args.reasoning}"',
+        "-c",
+        f"model_auto_compact_token_limit={args.compact_limit}",
     ]
+    if not args.keep_mcp_plugins:
+        cmd.extend(discover_codex_bloat_overrides())
     if args.model:
         cmd.extend(["-m", args.model])
     cmd.append("-")
@@ -216,6 +244,8 @@ def main() -> int:
     ap.add_argument("--from-stage", type=int, choices=[1, 2, 3], default=1, help="Start or resume from stage 1/2/3")
     ap.add_argument("--stage-timeout", type=int, default=1200, help="Hard timeout in seconds per stage (default 1200s)")
     ap.add_argument("--reasoning", default="high", choices=["low", "medium", "high"], help="Codex reasoning effort")
+    ap.add_argument("--compact-limit", type=int, default=52000, help="Auto-compact threshold for lean headless turns (default 52000 inside 64K hot KV)")
+    ap.add_argument("--keep-mcp-plugins", action="store_true", help="Do not disable unrelated MCP servers / plugins from ~/.codex/config.toml")
     ap.add_argument("--sandbox", default="danger-full-access", help="Codex sandbox mode")
     ap.add_argument("--model", default="", help="Optional model override (defaults to ~/.codex/config.toml)")
     ap.add_argument("--codex", default="", help="Optional explicit path to codex executable")
