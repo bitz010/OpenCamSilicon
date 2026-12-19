@@ -101,6 +101,8 @@
 | **`0x320D`** | `0x00` | `0x00`（`M11` 未写） | **`0x01`** | **RAW14 合成强关联开关**（仅 4/4 RAW14 DCG 档置 `01`，详见 §四） |
 | **`0x32D8..32DB`** | `00 00 FF FF` | `00 00 FF FF`（`M11` 未写） | **`0F 00 FF C0`** | **RAW14 合成专有 4 字节参数组**（`0x0F00=3840` / `0xFFC0=65472`） |
 
+> **补充静态锚点**：全模式均在 `0x3174..3177` 写入 `[00, 00, 01, 00]`（即相对 `IMX989/LYT-900` `0x3164/3166` 同样 `+0x10` 平移后的中曝光槽 `AG/DG` 占位），以及 `0x3188 = 0x00`（56 档无差异）。
+
 ### 3.2 `DOL2` 与 `LN2` 开关摘要（主摄 & 超广角完全一致）
 
 - **`DOL2`（主摄 `M02/M03`，超广 `M02/M03`）**：`0x3190 = 0x01`、`0x319A/9B = 0x0A/0x0A`、`FLL` 精确减半（`0x3010 → 0x1808`）、`0x3180 = 0x00`、`0x0216/17 = 0x1334`（Binning 档）。
@@ -131,3 +133,58 @@
 2. **模拟增益切换点测绘**：
    - 在 `M01`（2×2 线性）固定暗场扫 `0x0204/05` 从 `0x1334 (1.43×)` 到 `0x3FC0 (256×)`，测 `读出噪声(e⁻) vs AG` 曲线，直接定位片内 UHCG 体系里 `LCG → HCG`（及更高增益段）的真实物理切换码值；
 3. **初始化微码对照**：`0x318B=0x40`, `0x318C=0x08`, `0x3228..2F=02 01 00...` 及 `0xF800/F884` 在主摄/广角初始化表完全一致且无模式差分，需冷启动回读对照。
+
+---
+
+## 五、vivo X200 Ultra 原相机私有会话与模式调用链全解析（`PD2454.json` + `com.qti.chi.override.so`）
+
+> 通过完整解析 `camera_config.xml`、`PD2454.json`（2,964 行）、`pd2454_imx06c*.bin` 与未剥离符号的 `com.qti.chi.override.so`，已把 vivo 原相机调起 `LYT-818`（35mm 主摄 `Camera ID = 0`、14mm 超广角 `Camera ID = 2`）**单曝光 RAW14、双流 Split DCG、LN2 与 DOL2** 的私有 Session Parameters、Vendor Tags 及物理模式号 100% 闭环打通。
+
+### 5.1 `.bin` 静态声明：`dcgMode` 与 `16:1` 双增益槽窗（`imx06c` & `imx06c_wide` 完全镜像）
+
+| 镜头（`Camera ID`） | 物理模式号 | 分辨率 / 帧率 / 输出 | `.bin` Cap 标记 | `.bin +0x100` `dcgMode` | `hdr_cnt=2` 高增益槽（Slot 0） | `hdr_cnt=2` 低增益槽（Slot 1） | 寄存器形态 |
+|---|---|---|---|---|---|---|---|
+| **35mm 主摄 (`0`)** | **`M05`** | `4096×2304@60` `1×RAW14` | `Cap_19` (`DCG`) | **`1`**（片上单流） | `22.88× – 256.0×`（片上融合，无独立槽地址） | `1.43× – 16.0×`（精确 `16:1`） | `3180=01, 3181=00, 3182=10, 320B=01, 320D=01` |
+| **35mm 主摄 (`0`)** | **`M12`** | `4096×2632@30` `1×RAW14` | `Cap_19` (`DCG`) | **`1`**（片上单流） | `22.88× – 256.0×`（片上融合，无独立槽地址） | `1.43× – 16.0×`（精确 `16:1`） | `3180=01, 3181=00, 3182=10, 320B=01, 320D=01` |
+| **35mm 主摄 (`0`)** | **`M09`** | `4096×2632@30` `2×RAW10` | `Cap_19` (`DCG`) | **`2`**（双流分路） | `22.88× – 256.0×` (`CIT=0202, AG=0204`) | `1.43× – 16.0×` (`CIT=0224, AG=0216`) | `3180=01, 3181=01, 3182=10` |
+| **35mm 主摄 (`0`)** | **`M11`** | `4096×2632@60` `2×RAW10` | `Cap_19` (`DCG`) | **`2`**（双流分路） | `22.88× – 256.0×` (`CIT=0202, AG=0204`) | `1.43× – 16.0×` (`CIT=0224, AG=0216`) | `3180=01, 3181=01, 3182=10` |
+| **14mm 超广 (`2`)** | **`M05 / M10`** | `4096×2304@60` / `4096×2632@30` `1×RAW14` | `Cap_19` (`DCG`) | **`1`**（片上单流） | `22.88× – 256.0×` | `1.43× – 16.0×` | 同主摄 `M05 / M12` |
+| **14mm 超广 (`2`)** | **`M07 / M09`** | `4096×2632@30` / `@60` `2×RAW10` | `Cap_19` (`DCG`) | **`2`**（双流分路） | `22.88× – 256.0×` | `1.43× – 16.0×` | 同主摄 `M09 / M11` |
+
+> **关键发现**：主摄与超广的 **全部 8 个 DCG 模式均为 `16:10 / 16:9` 视频画幅（`4096×2632` / `4096×2304`）**，**`4:3` 拍照画幅（`4096×3072`）下完全没有配置 DCG14 或 Split DCG 档位**。
+
+### 5.2 `com.qti.chi.override.so` 私有调度链反汇编实锤
+
+1. **51 项属性枚举解码（`VChxSensorModeSelectHelper::GetSensorModeProperties` @ `0x490260`）**：
+   - `bit 13` (`0x2000`, `.bin Cap_19`) → `DCG` (`enum 38`)
+   - **`DCG_SENSORFUSION` (`enum 41`, `0x490348`)**：要求 `(caps & 0x2000) && (numHDRExposure == 0)`（单流片上融合），再配合 `RAW14` (`enum 44`, `bitWidth == 14`) 唯一锁定 **`M05 / M12`**（超广 `M05 / M10`）。
+   - **重要防坑发现 — `DCG1_4` (`enum 39`, `0x4905FC`) 与 `DCG1_16` (`enum 40`, `0x490360`) 二进制逻辑完全等价**：两者均只检查 `(caps & 0x2000) && (numHDRExposure == 1)`（即双流 Split DCG）！因此虽然 `PD2454.json` 中视频 Auto-HDR 的规则名写着 `DCGHDR1_4` / `DCG1_4`，但实际命中的 `imx06c M09/M11` 跑的是 **`.bin` 与寄存器 `0x3182 = 0x10` 锁定的 `16:1` 增益比（`256×/16×`）**，切勿被规则名误导为 `4:1`！
+   - `LN2` (`enum 46`, `0x49038C`) → `bit 62` (`.bin Cap_50`)，唯一锁定主摄 **`M06`**、超广 **`M17`**。
+   - `TDHDR` (`enum 21`, `0x4903B4`) → `bit 42`，`imx06c` 与 `imx06c_wide` 全 56 档均为 `0`（不走 3DHDR）。
+2. **Session Parameter 层（`ExtensionModule::PopulateHDRSessionParameters` + `SetDeviceHDRDCGMode` @ `0x401240` + `UpdateSensorDCGModeCapsAccordingNumberExp` @ `0x404FD0`）**：
+   - 会话键 `org.codeaurora.qcamera3.sessionParameters.EnableHDRDCGMode`：`1`→12-bit、**`2`→14-bit (`0xE`)**、**`3`→10-bit (`0xA`)**；
+   - 内部 `CHIHDRDCGMODE`：`1/2/3` 为片上融合单流 DCG（配合 `numHDRExposure == 0`，当 `bits == 14` 时 CHI 强行清零 `numHDRExposure` 并置 `sensorModeCaps = 0x2000`）；**`4` 为双流 Split DCG**（要求 `numHDRExposure == 1`）。
+3. **运行时 Per-Frame 私有切换层（`UsecaseSelector::SetHDRExposureCount` @ `0x59B8E0`）**：
+   - 先读私有 Vendor Tag **`vivo.control.EnableDCGHDR`**（`0x59BD84`），当且仅当 **`EnableDCGHDR == 1`** 时，进入 `getDCGHDRInfoFromSeamlessMode` 解析 **`vcf.parameter.seamlessMode`**；
+   - 在 `SetVivoLogicalCameraHDRDCGMode` (`0x59D164`) 与 `SetVivoPhysicalCameraHDRDCGMode` (`0x59D350`) 中，逻辑直接编译为：`HDRDCGMode = (seamlessMode == 4) ? 4 : 0`——即原相机在视频流中通过动态翻转 `seamlessMode`（`1` ↔ `4`）实现**线性单流 (`M08/M10`) ↔ 双流 Split DCG (`M09/M11`) 的帧级无缝切换**。
+
+### 5.3 原相机场景 → 私有会话 / Vendor Tag → `LYT-818` 物理模式完整路由表
+
+| 原相机场景 | `UIMode` | 触发 Session Parameter / Vendor Tag | `PD2454.json` 命中规则 | 主摄 (`ID=0`) / 超广 (`ID=2`) 物理模式 | 底层硬件模式 |
+|---|---|---|---|---|---|
+| **普通录像 / 专业录像 · LOG 30fps** | `3, 78` / `51` | `EnableAutoHDR = 0/NULL` + **`org.codeaurora.qcamera3.sessionParameters.EnableSHDR = 1`**（`EnableHDRDCGMode = 2`） | **`DCGHDR30_LOG`** (`DCG_SENSORFUSION + RAW14 + 30fps`) | **`M12`** / **`M10`** (`4096×2632@30`) | **片上融合 RAW14 单曝光 HDR** (`320B=01, 320D=01, 32D8..DB=0F 00 FF C0`, `16:1`) |
+| **普通录像 / 专业录像 · LOG 60fps** | `3, 51, 64, 69, 78` | **`org.codeaurora.qcamera3.sessionParameters.EnableSHDR = 1`**（`60/50fps`） | **`DCGHDR60_LOG`** (`DCG_SENSORFUSION + RAW14 + 60fps`) | **`M05`** / **`M05`** (`4096×2304@60`) | **片上融合 RAW14 单曝光 HDR**（同上） |
+| **录像 Auto-HDR 无缝 30fps** | `3, 51, 64, 69, 78` | **`EnableAutoHDR = 1`** + `SCENARIO = 4/9` + 运行时 **`vivo.control.EnableDCGHDR = 1`** & **`vcf.parameter.seamlessMode = 4`** | **`DCGHDR1_4`** (`DCG1_4 + RAW10 + 30fps`) | **`M09`** / **`M07`** (`4096×2632@30`) | **双流 2×RAW10 Split DCG** (`3180=01, 3181=01, 3182=10`, 实际 `16:1`，ISP 融合) |
+| **录像 Auto-HDR 无缝 60fps** | `3, 51, 64, 69, 78` | 同上（`60/50fps`） | **`DCGHDR60_1_4`** (`DCG1_4 + RAW10 + 60fps`) | **`M11`** / **`M09`** (`4096×2632@60`) | **双流 2×RAW10 Split DCG**（实际 `16:1`，ISP 融合） |
+| **第三方社交/相机 App 视频 ≤30fps** | `AppType` 白名单（含 `WEIXIN/DOUYIN/PROTAKE/DEFAULT` 等） | **`vcf.parameter.seamlessMode = 4`** | **`DCGHDR1_4`** (`L2766`) | **`M09`** / **`M07`** | **双流 2×RAW10 Split DCG** |
+| **HDR10+ / 杜比视界录像** | `3, 51, 64, 69, 78` | `vivo.control.hdr10_plus_enable = 1` / `sessionParameters.HDRVideoMode = 1` | **`HDR10+` / `DolbyVision`** (`SHDR2EXP + 16:9`) | 走 `SHDR2`（**非 DCG**） | 双曝光交错 `DOL2` (`0x3190=01`) |
+| **普通拍照 / 夜景 / 舞台 / 风光 · 暗光低噪** | `1, 7, 13, 70, 74, 77` 及人像 `31, 71` | 主摄 `seamlessMode[4]=3` / 超广 `seamlessMode[4]=4` + **`seamlessMode[0] = 13`** | **`PHOTOLN2`** (`Ratio4_3 + 30fps + LN2`) | **`M06`** / **`M17`** (`4096×3072@30`) | **`LN2` 低噪模式** (`0x3144=01`, `maxAG=256×`) |
+| **普通拍照 / 运动 / 人像 · 动态 HDR** | `1, 7, 13, 31, 35, 70, 71, 74, 77` | `SCENARIO = 4/13` 或 `seamlessMode = 4/6`（无 `EnableDCGHDR=1`） | **`SHDR2` / `ROISHDR2` / `SPORT`** | **`M02`** / **`M03`** (`4096×3072@30`) | **双曝光 `DOL2`** (`0x3190=01`) / `1×1` ISZ+DOL2 |
+| **普通拍照默认单帧 & 专业拍照 (`UIMode=16`)** | `1, 7, 13, 16, 70, 74, 77` | 默认（无 SHDR/LN2 触发）；专业 DNG 用 `seamlessMode = 2/259` | **`PHOTO`** / **`DNGHWREMOSAIC`** | **`M01`** (`4096×3072`) / **`M13`** (`8192×6144`) | `M01` 线性 Binning（**片内 UHCG 连续增益直冲 `256×`**） |
+
+### 5.4 一句话总结：原相机到底怎么用 `LYT-818` 的 UHCG 与单曝光 HDR？
+
+- **拍照全场景（普通/夜景/人像/专业）**：**全靠 `LYT-818` 像素底座的 UHCG 连续模拟增益（`M01` 与 `M06 LN2` 均可直冲 `256×`）+ 多帧合成 + `DOL2`（`M02/M03`）**；原相机在 `4:3` 拍照画幅下**并不切入 DCG14 或 Split DCG**。
+- **视频全场景才是 `LYT-818` 双增益单曝光 HDR 的真正主战场**：
+  1. 开 **LOG 视频（30/60fps）** → 走 **`EnableSHDR = 1` → `DCGHDR30/60_LOG` → `M12 / M05` 片上融合 RAW14**（`0x320D=01, 0x32D8..DB=0F 00 FF C0`，高/低增益 `16:1` 单流片上直出 14-bit）；
+  2. 开 **常规高动态/Auto-HDR 视频（30/60fps）** → 走 **`EnableAutoHDR = 1` + `vivo.control.EnableDCGHDR = 1` + `vcf.parameter.seamlessMode = 4` → `M09 / M11` 双流 2×RAW10 Split DCG**（同样 `16:1`，由 HAL/ISP 在线无缝融合）。
