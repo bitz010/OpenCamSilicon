@@ -63,7 +63,7 @@ Re-run Step 2 (`extract --layout ... --breaker-state ...` + `sanity`).
 
 If `BREAKER_FAILED_ROUNDS=3/3` / `CIRCUIT_BREAKER_TRIPPED` is printed, OR `sanity` still fails after Round 3, OR the binary is non-Chromatix:
 
-1. **STOP IMMEDIATELY.** Do not try Round 4.
+1. **STOP IMMEDIATELY.** Do not try Round 4, and do NOT write custom `v2_probe*.py` / parser scripts after tripping the breaker.
 2. Write a short 10-line `<WORK_DIR>/attempts.md` noting which step failed and what `probe_bin.json` showed.
 3. Run:
 
@@ -73,4 +73,4 @@ If `BREAKER_FAILED_ROUNDS=3/3` / `CIRCUIT_BREAKER_TRIPPED` is printed, OR `sanit
   --attempts "<WORK_DIR>/attempts.md"
 ```
 
-4. Report cleanly to the user that the 3-round breaker triggered and point to `<WORK_DIR>/handoff_bundle/HANDOFF_REPORT.md` for a senior model to add a permanent decoder plugin.
+4. **CIRCUIT-BREAKER COMPLETION RULE (Overrides generic "keep trying" instincts):** Generating `<WORK_DIR>/handoff_bundle/HANDOFF_REPORT.md` **IS the user's explicit completion condition** for an unsupported binary container. Update `<WORK_DIR>/WORK_STATE.md` with `STATUS=HANDOFF_READY`, report cleanly to the user with the path to `<WORK_DIR>/handoff_bundle/HANDOFF_REPORT.md`, and **END YOUR TURN IMMEDIATELY** (ZERO further tool calls!).
