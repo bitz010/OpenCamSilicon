@@ -285,22 +285,32 @@
 
 ---
 
-## 七、无 Root 第三方 App 调起实战速查与避坑指南
+## 七、无 Root 第三方 App 调起实战速查与避坑指南（含 MotionCam RAW16 实证）
 
-普通第三方 Camera2 App 在不 Root、不改系统分区的前提下，共有 **3 条经二进制证实的调起通道**：
+普通第三方 Camera2 App 在不 Root、不改系统分区的前提下，共有 **3 条经二进制证实的调起通道**；**务必区分「RAW16 直出 App（如 MotionCam）」与「YUV/ISP 视频 App」，两者的管线参数截然相反！**
 
-1. **通道 1（最强 · 覆盖全部 102 档）：`vivo.control.forceSensorMode = <ModeID>`（`INT32`）**
-   - `VChxSensorModeSelectHelper::FindBestSensorMode @ 0x4919E8` **零 `AppType` / 零 Root / 零工程校验**，传入第三章表格中的任意 `M00..M38` 即可绕过 `PD2454.json` 直接锁定底层模式。
-   - **必配管线防崩规则**：
-     - **单流 RAW10（LN2 `M06/M17`、2× ISZ `M07/M21/M05/M10/M17`、4× ISZ `M06/M07`、50M/200M、8K30 `M20`、4K120 `M16/M14/M11`、4:3 60fps Open-Gate `M20/M19/M08`、低功耗 `M17`）**：**无需额外 HDR 管线覆盖**，直接配匹配分辨率/FPS 的流即可！
-     - **片上融合 RAW14 DCG（主 `M12/M05`、超广 `M10/M05`、潜望 `M23/M12`）**：必须同步传 `org.codeaurora.qcamera3.sessionParameters.EnableHDRDCGMode = 2` + `EnableSHDR = 1`！
-     - **双流 2×RAW10 Split DCG（主 `M09/M11`、超广 `M07/M09`、潜望 `M21/M22/M37/M38`）**：必须同步传 `EnableHDRDCGMode = 3` + `EnableAutoHDR = 1` + `vivo.control.EnableDCGHDR = 1` + `vcf.parameter.seamlessMode = 4`（因普通 `DEFAULT` App 不在微信/快手/抖音自动注入掩码 `0x8_0000_0300` 内）！
-     - **双曝光 DOL2（主 `M02/M03`、超广 `M02/M03`、潜望 `M04/M24`）**：必须同步传 `EnableSHDR = 1`！
-2. **通道 2（高通原生备选 · 覆盖 `M00–M14`）：`operation_mode = ((ModeID + 1) << 16)`**
-   - 直接在 `SessionConfiguration(sessionType, ...)` 传入 `0x00010000` (`M00`) ~ `0x000F0000` (`M14`)，例如主摄 `0x00070000` (`M06` LN2)、`0x00080000` (`M07` 2× ISZ)、`0x000D0000` (`M12` 30fps RAW14 DCG) 等；同样需按上条规则配套 HDR 管线参数。
-3. **通道 3（官方 `PD2454.json` 白名单 · 不走强制后门）**：
-   - **双 `LYT-818`（`ID=0 / 2`）30fps Split DCG**：`fps <= 30` + `vcf.parameter.seamlessMode = 4` + `EnableHDRDCGMode = 3` + `EnableAutoHDR = 1` + `vivo.control.EnableDCGHDR = 1` → 命中 `DCGHDR1_4`（主摄 `M09` / 超广 `M07`）。
-   - **全后置三摄 4:3 Open-Gate 60fps**：`fps = 50/60` + `Ratio <= 1400` → 自动命中 `!vivo` 的 `VIDEO4360`（`M20 / M19 / M08`）。
-   - **全后置三摄 4K120 / 240 / 480fps**：`fps >= 120` → 自动命中 `!vivo` 的 `HFR`（`M16 / M14 / M11`）。
+### 7.1 MotionCam 等 RAW16 直出 App 正确姿势（已由 vivo X300 Ultra 同架构实机配置互证）
 
-> **诚实边界说明**：本文全部结论为 **100% 原始固件静态反汇编与配置文件实锤**，属于 `offline_only` 离线逆向成果；具体无 Root App 在实机上能否绕过 Android Framework / `StreamConfigurationMap` 尺寸白名单（如 50MP/200MP 静态表裁切）或 VCF 前置过滤，需配合 `logcat | grep -E "ChiX|VCHInterface|VivoModeSelector"` 做一次实机验证闭环。
+- **单流片上融合 RAW14 DCG（主摄 `M12`/`M05`、超广 `M10`/`M05`、潜望 `M23`/`M12`）**：
+  - **只需要传唯一 1 个 Tag**：`vivo.control.forceSensorMode`（`valueType: "i32[]"`, `isSessionKey: true`），**`sessionOpMode = 0`**，并且把输出流设为 **`RAW16`（`rawOutput.bits = 16` / `ImageFormat.RAW_SENSOR`）**！
+  - **❌ 严禁在 MotionCam 里同时叠加 `EnableSHDR = 1` 或 `EnableHDRDCGMode = 2`！**
+    - **二进制根因 1**：这些片上融合 RAW14 模式的静态 `resSettings` 已经把传感器端 DCG14 开关（`LYT-818: 0x3180/82/320B/320D`、`S5KHP9: 0x0B30=0x010F`）和单流 `MIPI DT=0x2D (RAW14)` 写死了，IFE RDI 走常规单流 RAW16 直通即可直接吐出真 14-bit DCG 帧。
+    - **二进制根因 2**：强行叠加 `EnableSHDR = 1` 会把高通 CHI 拉进多曝光 SHDR/YUV 视频 FeatureGraph（与 `RAW_SENSOR` 输出流冲突导致建流失败/黑屏），且 `ExtensionModule::SetDeviceHDRDCGMode @ 0x401570` 还要求配套 `org.codeaurora.qcamera3.sessionParameters.numHDRexposure = 2`，缺任一条件就会触发 `"DCG mode condition not satisfied, set dcg mode off"`。
+  - **黑白电平参考**：14-bit RAW14 建议先在 MotionCam 设 `customBlackLevel = [1024, 1024, 1024, 1024]`、`customWhiteLevel = 16383.0`（若传感器提前限幅再按实拍直方图下调白电平）。
+  - **⚠️ X200 Ultra 对比 X300 Ultra 的尺寸注意点**：X300U 的片上 RAW14 DCG 为 4:3 全高（`4096×3072` / `4080×3072`），与默认 `RAW_SENSOR` 完美重合；而 **X200U 的 6 档片上 RAW14 DCG 全是 16:10（`4096×2632` / `4080×2616`）或 16:9（`4096×2304` / `4080×2296`）**，无 4:3 RAW14 档。实机使用 `forceSensorMode` 时须观察 CamX RDI 对 `4096×3072` RAW16 缓冲区是正常填充（底部留黑边）还是需要切换到 16:10 / 16:9 尺寸。
+- **单流 RAW10 模式（LN2 `M06/M17`、2× ISZ `M07/M21/M05/M10/M17`、4× ISZ `M06/M07`、50M/200M、8K30 `M20`、4K120 `M16/M14/M11`、4:3 60fps Open-Gate `M20/M19/M08`）**：
+  - 同样**只传唯一 1 个 Tag `vivo.control.forceSensorMode`（`i32[]`, `isSessionKey=true`）+ `sessionOpMode = 0` + `rawOutput.bits = 10`**。
+- **❌ 双流 2×RAW10 Split DCG（主 `M09/M11`、超广 `M07/M09`、潜望 `M21/M22/M37/M38`）**：不适用于 MotionCam 单路 RAW 直出（传感器分两路 VC 输出 10-bit 需 ISP/HAL 融合）。
+
+### 7.2 YUV / ISP 视频管线 App（非 RAW 直出）的完整条件
+
+若自研 App 走标准 **YUV / MediaCodec 视频流**（不挂 `RAW_SENSOR`）且希望 ISP 正确按 HDR14 / Split DCG 管线处理，则必须一次性凑齐 `PopulateHDRSessionParameters` + `SetDeviceHDRDCGMode`（`@0x401538..0x401580`）的全部前置条件：
+- **片上 RAW14 DCG（YUV 录像）**：`vivo.control.forceSensorMode = 12/5/10/23` + `EnableSHDR = 1` + `EnableHDRDCGMode = 2` + **`org.codeaurora.qcamera3.sessionParameters.numHDRexposure = 2`**（缺 `numHDRexposure` 会被 `SetDeviceHDRDCGMode` 拒掉！）。
+- **双流 Split DCG（官方 `DEFAULT` 白名单，YUV 录像）**：`fps <= 30` + `vcf.parameter.seamlessMode = 4` + `EnableAutoHDR = 1` + `EnableHDRDCGMode = 3` + **`numHDRexposure = 2`** + `vivo.control.EnableDCGHDR = 1`（因普通 `DEFAULT` App 不在微信/快手/抖音自动注入掩码 `0x8_0000_0300` 内）。
+
+### 7.3 其他无 Root 备选通道
+
+- **通道 2（高通原生 opMode 位域 · 覆盖 `M00–M14`）**：`operation_mode = ((ModeID + 1) << 16)`（即 `0x00010000`→`M00` … `0x000F0000`→`M14`，如主摄 `0x00070000`=`M06` LN2、`0x000D0000`=`M12` RAW14 DCG）。
+- **通道 3（`!vivo` 通用高速分支）**：全后置三摄设 `fps=50/60` + `4:3` 自动命中 `VIDEO4360`（`M20 / M19 / M08` 4:3 Open-Gate 60fps）；`fps >= 120` 自动命中 `HFR`（`M16 / M14 / M11` 4K120）。
+
+> **诚实边界说明**：本文全部结论为 **100% 原始固件静态反汇编与配置文件实锤**，并结合了 vivo X300 Ultra 同架构 MotionCam 实机配置互证；X200 Ultra 具体真机上对 16:10/16:9 RAW14 尺寸的 RDI 兼容性建议用 `adb logcat | grep -E "ChiX|VCHInterface|VivoModeSelector"` 一秒实测确认。
