@@ -289,18 +289,39 @@
 
 普通第三方 Camera2 App 在不 Root、不改系统分区的前提下，共有 **3 条经二进制证实的调起通道**；**务必区分「RAW16 直出 App（如 MotionCam）」与「YUV/ISP 视频 App」，两者的管线参数截然相反！**
 
-### 7.1 MotionCam 等 RAW16 直出 App 正确姿势（已由 vivo X300 Ultra 同架构实机配置互证）
+### 7.1 MotionCam 等 RAW16 直出 App 实战与避坑（含 X200U vs X300U 真机实证 + 机器码死锁剖析）
 
-- **单流片上融合 RAW14 DCG（主摄 `M12`/`M05`、超广 `M10`/`M05`、潜望 `M23`/`M12`）**：
-  - **只需要传唯一 1 个 Tag**：`vivo.control.forceSensorMode`（`valueType: "i32[]"`, `isSessionKey: true`），**`sessionOpMode = 0`**，并且把输出流设为 **`RAW16`（`rawOutput.bits = 16` / `ImageFormat.RAW_SENSOR`）**！
-  - **❌ 严禁在 MotionCam 里同时叠加 `EnableSHDR = 1` 或 `EnableHDRDCGMode = 2`！**
-    - **二进制根因 1**：这些片上融合 RAW14 模式的静态 `resSettings` 已经把传感器端 DCG14 开关（`LYT-818: 0x3180/82/320B/320D`、`S5KHP9: 0x0B30=0x010F`）和单流 `MIPI DT=0x2D (RAW14)` 写死了，IFE RDI 走常规单流 RAW16 直通即可直接吐出真 14-bit DCG 帧。
-    - **二进制根因 2**：强行叠加 `EnableSHDR = 1` 会把高通 CHI 拉进多曝光 SHDR/YUV 视频 FeatureGraph（与 `RAW_SENSOR` 输出流冲突导致建流失败/黑屏），且 `ExtensionModule::SetDeviceHDRDCGMode @ 0x401570` 还要求配套 `org.codeaurora.qcamera3.sessionParameters.numHDRexposure = 2`，缺任一条件就会触发 `"DCG mode condition not satisfied, set dcg mode off"`。
-  - **黑白电平参考**：14-bit RAW14 建议先在 MotionCam 设 `customBlackLevel = [1024, 1024, 1024, 1024]`、`customWhiteLevel = 16383.0`（若传感器提前限幅再按实拍直方图下调白电平）。
-  - **⚠️ X200 Ultra 对比 X300 Ultra 的尺寸注意点**：X300U 的片上 RAW14 DCG 为 4:3 全高（`4096×3072` / `4080×3072`），与默认 `RAW_SENSOR` 完美重合；而 **X200U 的 6 档片上 RAW14 DCG 全是 16:10（`4096×2632` / `4080×2616`）或 16:9（`4096×2304` / `4080×2296`）**，无 4:3 RAW14 档。实机使用 `forceSensorMode` 时须观察 CamX RDI 对 `4096×3072` RAW16 缓冲区是正常填充（底部留黑边）还是需要切换到 16:10 / 16:9 尺寸。
-- **单流 RAW10 模式（LN2 `M06/M17`、2× ISZ `M07/M21/M05/M10/M17`、4× ISZ `M06/M07`、50M/200M、8K30 `M20`、4K120 `M16/M14/M11`、4:3 60fps Open-Gate `M20/M19/M08`）**：
-  - 同样**只传唯一 1 个 Tag `vivo.control.forceSensorMode`（`i32[]`, `isSessionKey=true`）+ `sessionOpMode = 0` + `rawOutput.bits = 10`**。
-- **❌ 双流 2×RAW10 Split DCG（主 `M09/M11`、超广 `M07/M09`、潜望 `M21/M22/M37/M38`）**：不适用于 MotionCam 单路 RAW 直出（传感器分两路 VC 输出 10-bit 需 ISP/HAL 融合）。
+- **全链路透传实锤（`vivo.control.forceSensorMode` 本身无任何前置白名单限制）**：
+  1. **VendorTag 公开白名单**：`camera.qcom.so @ 0x505398 / 0x92e6a0`（`FilterVendorTagSectionData`）已将 `("vivo.control", "forceSensorMode")` 显式列入公开白名单，`libvchinterface.so @ 0xA4A00`（`[39]`）已注册为官方 Session Key；
+  2. **VCF 完整透传**：`libvcf_camera_aidl_device.so::convertFromAidl` → `libvcf_configure.so::StreamHandlerBase::generateConfigInfo`（`@ 0x350d8`）→ `StreamHandlerQcomBase::getSessionParams` → `libvcf_platform.so::DataConverter::convertToLegacy`（`@ 0x24e8a4`）→ `OfflineInterfaceHelper_V2::createAndroidMetadata` 原样拷贝全部 `sessionParams` 至 `camera3_stream_configuration->session_parameters`；
+  3. **CHI 最高优先级直通**：`ExtensionModule::InitializeOverrideSession`（`@ 0x3de4b8`）建管线前完整克隆 `session_parameters`；随后 `Pipeline::CreateDescriptor` → `FindBestSensorModeForVivoCamera`（`@ 0x485650`）→ `VChxSensorModeSelectHelper::FindBestSensorMode`（`@ 0x4919e8`）**在进入第三方选模 `FindBestSensorModeForThirdPartyApp` 之前**即无条件优先读取 `vivo.control.forceSensorMode`（`INT32`）并直接返回 `&pSensorModes[val]`，**不校验 `AppType`、`UIMode`、`EnableSHDR` 或 `EnableHDRDCGMode`**。
+  4. **❌ 严禁在 RAW16 App 里同时叠加 `EnableSHDR = 1` 或 `EnableHDRDCGMode = 2`**：强行叠加 `EnableSHDR = 1` 会把 CHI 拉进多曝光 SHDR/YUV 视频 FeatureGraph（与 `RAW_SENSOR` 冲突），且 `ExtensionModule::SetDeviceHDRDCGMode @ 0x401570` 还会因缺少 `numHDRexposure = 2` 直接拒掉。
+  5. **Camera ID 注意事项**：必须开启「搜索隐藏镜头」并选择**独立物理单摄 ID**（避开逻辑多摄 SAT ID `0`，否则多颗传感器同时强切同一序号会互相冲突），且在 MotionCam 中必须勾选 **`isSessionKey = true`**、`valueType = "i32[]"`、`sessionOpMode = 0`。
+
+- **🚨 【重大实战案例】为什么 vivo X300 Ultra 无 Root 能开 MotionCam RAW16 DCG，而 X200 Ultra (`PD2454`) 无 Root 却撞死锁？**
+  - **真机反馈 + 机器码实锤根因（`camera.qcom.sm8750.so @ 0x478a60..0x478a70`）**：
+    ```asm
+    ; camera.qcom.sm8750.so @ 0x478a60..0x478a70
+    478a60: adds w3, w1, #0x1     ; w3 = 传感器模式实际高度 (lastLine - firstLine + 1)
+    478a68: cmp  w3, w24          ; 与 App 请求的 RAW 输入高度做【严格相等】比较！
+    478a6c: b.eq 0x478bd4         ; 仅当完全相等时放行，否则直接报错：
+                                  ; [ERROR] Mismatch between input [4096 * 3072] and sensor dimensions[4096 * 2632]
+    ```
+  - **两代机型硬件模式表 × HAL 能力表对照**：
+
+| 对比维度 | vivo X300 Ultra (`V2547A`，真机可用) | vivo X200 Ultra (`PD2454`，无 Root 死锁) |
+|---|---|---|
+| **HAL 对第三方开放的 `RAW_SENSOR` 尺寸** | 仅 4:3（主 `4080×3064`、超广 `4096×3072`、长焦 `4080×3072`、前摄 `4096×3072`） | 仅 4:3（主/超广 `4096×3072`、长焦 `4080×3072`；**不向第三方开放 `4096×2632` / `4096×2304` 的 RAW 流**） |
+| **驱动内片上融合 DCG 模式宽高比** | **4 颗镜头全部具备 4:3 满画幅 DCG 模式**（与 `RAW_SENSOR` 尺寸 1:1 严丝合缝） | **全机 110 档无一档 4:3 RAW14 DCG**——主/超广/长焦 6 档全部是 **16:10（`2632`/`2616`）或 16:9（`2304`/`2296`）** |
+| **CamX IFE 校验结果（`@ 0x478a68`）** | `sensorHeight == inputHeight` → **通过！直接吐 13/14-bit RAW16 DCG** | `2632/2304 != 3072` → **硬报错 `Mismatch between input and sensor dimensions`，无 Root 无解** |
+
+  - **X200 Ultra 实战可行边界总结**：
+    - **✅ 无 Root 可直接用 `vivo.control.forceSensorMode`（`rawOutput.bits = 10`, `isSessionKey = true`）**：所有 **4:3 同尺寸单流 RAW10 模式**（主摄 `M07` 2× ISZ `4096×3072`、超广 `M06` 2× ISZ `4096×3072`、长焦 `M05` 2× ISZ `4080×3060`、主摄 `M06` LN2 `4096×3072`、4:3 60fps Open-Gate `M20/M19/M08` 等，高度均与 `RAW_SENSOR` 匹配）。
+    - **✅ 无 Root 吃 14-bit DCG 的合法路径**：不挂 `RAW_SENSOR`，改走 **YUV / 10-bit 视频流**（IFE/IPE 允许裁切缩放，不受 `4096×3072` RAW 强相等死锁），配置见 `§7.2`。
+    - **🔧 想在 X200U 上用 MotionCam 出 RAW16 14-bit DCG（必须 Root 二选一）**：
+      1. **改传感器驱动 `.bin`（最干净，效仿 X300U）**：把 `M12`/`M10`/`M23` 的垂直读出窗口（`Y_ADDR_START/END` & `Y_OUTPUT_SIZE`）从 `2632`/`2616` 扩回 **4:3 `4096×3072` / `4080×3072` 满画幅 DCG**（HAL 与 MotionCam 均无需修改）；
+      2. **改 HAL 静态能力表**：在 `ANDROID_SCALER_STREAM_CONFIGURATION_MAP` 中为 `RAW_SENSOR` 额外暴露 `4096×2632` / `4096×2304`（长焦 `4080×2616` / `4080×2296`）尺寸。
+  - **❌ 双流 2×RAW10 Split DCG（主 `M09/M11`、超广 `M07/M09`、潜望 `M21/M22/M37/M38`）**：传感器分两路 VC 输出 10-bit 需 ISP/HAL 融合，不适用于 MotionCam 单路 RAW 直出。
 
 ### 7.2 YUV / ISP 视频管线 App（非 RAW 直出）的完整条件
 
@@ -310,7 +331,7 @@
 
 ### 7.3 其他无 Root 备选通道
 
-- **通道 2（高通原生 opMode 位域 · 覆盖 `M00–M14`）**：`operation_mode = ((ModeID + 1) << 16)`（即 `0x00010000`→`M00` … `0x000F0000`→`M14`，如主摄 `0x00070000`=`M06` LN2、`0x000D0000`=`M12` RAW14 DCG）。
+- **通道 2（高通原生 opMode 位域 · 覆盖 `M00–M14`，仅视频流生效）**：`operation_mode = ((ModeID + 1) << 16)`（`0x00010000`→`M00` … `0x000F0000`→`M14`）。经反汇编 `com.qti.chi.override.so @ 0x3d9d88 & 0x3da258` 核验，该位域仅在会话中存在带 `GRALLOC_USAGE_HW_VIDEO_ENCODER (0x10000)` 标志的视频流（`[x20, #0x198] == 1`）时才会触发。
 - **通道 3（`!vivo` 通用高速分支）**：全后置三摄设 `fps=50/60` + `4:3` 自动命中 `VIDEO4360`（`M20 / M19 / M08` 4:3 Open-Gate 60fps）；`fps >= 120` 自动命中 `HFR`（`M16 / M14 / M11` 4K120）。
 
-> **诚实边界说明**：本文全部结论为 **100% 原始固件静态反汇编与配置文件实锤**，并结合了 vivo X300 Ultra 同架构 MotionCam 实机配置互证；X200 Ultra 具体真机上对 16:10/16:9 RAW14 尺寸的 RDI 兼容性建议用 `adb logcat | grep -E "ChiX|VCHInterface|VivoModeSelector"` 一秒实测确认。
+> **诚实边界说明**：本文全部结论为 **100% 原始固件静态反汇编与配置文件实锤**，其中 `§7.1` 的 `RAW_SENSOR` 尺寸严格相等死锁（`camera.qcom.sm8750.so @ 0x478a68`）已同时获 **vivo X200 Ultra 与 vivo X300 Ultra 双机 MotionCam 实机互证**。
