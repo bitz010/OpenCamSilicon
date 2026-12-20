@@ -1282,7 +1282,13 @@ def _build_mode_record(
     readout_ms = round((h / line_rate) * 1000.0, 3) if line_rate > 0 and h > 0 else 0.0
     vt_clk = round(llp * fll * fps, 2)
     eff_min_ag = mode_min_gain if mode_min_gain is not None else 1.0
-    eff_max_ag = mode_max_gain if mode_max_gain is not None else round(global_max_ag, 4)
+    if mode_max_gain is not None:
+        if global_max_ag and global_max_ag >= 1.0 and mode_max_gain > global_max_ag and not (cap_set & {19, 31}):
+            eff_max_ag = round(global_max_ag, 4)
+        else:
+            eff_max_ag = mode_max_gain
+    else:
+        eff_max_ag = round(global_max_ag, 4)
 
     g = math.gcd(w, h) if (w > 0 and h > 0) else 1
     rw, rh = (w // g, h // g) if g else (0, 0)
@@ -1383,12 +1389,25 @@ def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
 
         cat = m.get("hdrCategory") or m.get("autoHint") or ""
         caps_raw = set(m.get("capabilitiesRaw") or [])
-        # Auto-detect optical ISZ even when OEM leaves capabilitiesRaw=[] (e.g. vivo SM8750 HP9 2x/4x ISZ & LYT-818 2x ISZ)
+        # Demote false-positive ISZ when OEM sets Cap 10 (ISZ_InSensorZoom) on a full-FOV 1.0x binned mode (e.g. IMX989 SHDR linear partner)
+        if cat == "ISZ_CROP" and zoom < 1.35:
+            demoted = "HFR_VIDEO" if (float(m.get("fps", 0)) >= 59.5 and w <= 4200 and int(m.get("imageStreamCount", 1)) == 1) else "SINGLE_STREAM"
+            cat = demoted
+            m["autoHint"] = demoted
+            m["autoHintReason"] = (
+                f"Full-FOV {zoom:.2f}x readout (bin={m.get('binning')}) despite Cap 10 flag; NOT optical ISZ"
+            )
+            if m.get("hdrCategory") == "ISZ_CROP":
+                m["hdrCategory"] = demoted
+            if m.get("evidenceNote") == "In-Sensor Zoom capability declared":
+                m["evidenceNote"] = m["autoHintReason"]
+
+        # Auto-detect optical ISZ even when OEM leaves capabilitiesRaw=[] or uses <3000px 1x1 remosaic center-crop (e.g. S5KJN1 2560x1920 3.2x ISZ)
         implicit_isz = (
             cat in ("SINGLE_STREAM", "HFR_VIDEO")
             and int(m.get("imageStreamCount", 1)) == 1
             and int(m.get("bitWidth", 10)) <= 12
-            and w >= 3000
+            and (w >= 3000 or (w >= 2000 and hbin == 1 and 4 in caps_raw))
             and full_w >= 6000
             and w < full_w
             and zoom >= 1.75
@@ -1398,7 +1417,7 @@ def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
             m["autoHint"] = "ISZ_CROP"
             if m.get("hdrCategory") in ("SINGLE_STREAM", "HFR_VIDEO", None):
                 m["hdrCategory"] = "ISZ_CROP"
-        is_isz = (cat == "ISZ_CROP") or (10 in caps_raw)
+        is_isz = (cat == "ISZ_CROP") or (10 in caps_raw and zoom >= 1.35)
         if not is_isz:
             continue
 
@@ -1407,8 +1426,8 @@ def _annotate_module_isz(modes: list[dict[str, Any]]) -> dict[str, Any]:
             tier_lbl = "4× ISZ"
             isz_4x.append(m["modeId"])
         elif zoom >= 2.7:
-            tier = "3x"
-            tier_lbl = "3× ISZ"
+            tier = f"{zoom:.1f}x"
+            tier_lbl = f"{zoom:.1f}× ISZ"
             isz_other.append(m["modeId"])
         elif zoom >= 1.75:
             tier = "2x"
@@ -2610,7 +2629,8 @@ def _infer_lens_role(name: str) -> str:
         return "tele2x"
     if "tele" in low:
         return "tele"
-    if "ultra" in low or "uw" in low:
+    tokens = set(re.split(r"[^a-z0-9]+", low))
+    if "ultra" in low or "uw" in tokens:
         return "ultra"
     if "wide" in low or "main" in low:
         return "wide"

@@ -1,0 +1,72 @@
+{
+  "atlasStandard": "v2_unified",
+  "bilingual": true,
+  "synthetic": false,
+  "provisional": false,
+  "externalRequests": 0,
+  "pageErrors": [],
+  "outputs": {
+    "Xiaomi13Ultra_全镜头模式表.html": {
+      "bytes": 174465,
+      "sha256": "7729ae148e8dd1b51a18eecbcc4566aecb15393b76df09ad323d373740dfbb0a"
+    },
+    "ishtar_传感器模式与增益分析报告.md": {
+      "bytes": 24444,
+      "sha256": "555aeaecd5770dfff3b71c7f94c54c9c6bf88cd5afaab2c014ec03aa8e3f9bc8"
+    },
+    "thought-chain.md": {
+      "bytes": 3473,
+      "sha256": "de57e24752af1e98d4cd163470578bf703ac1440b0d329baaf2ca2b5e452ca88"
+    },
+    "progress.md": {
+      "bytes": 436,
+      "sha256": "b6d22e5c21c91e5c6a5e3354ec17997c00be7a008225dad2267967e5118d2eb6"
+    },
+    "Xiaomi13Ultra_传感器模式介绍图.png": {
+      "bytes": 776742,
+      "sha256": "6fcf5916a142a61c82fa9fcd3c59fe2c6e277ed77bb124cea489768b8ed57bfb"
+    },
+    "Xiaomi13Ultra_Sensor_Mode_Atlas_EN.png": {
+      "bytes": 744102,
+      "sha256": "e60e45c9579351bcfc799c3d076e8068860b59d4025a0fd52e4f1ba8e7f12eb8"
+    }
+  },
+  "html": {
+    "rows": 62,
+    "cells": 868,
+    "traceChecks": 124,
+    "brokenLinks": 0,
+    "bilingualTogglePassed": true,
+    "queryLangEn": true,
+    "interactive": "PASS",
+    "hits": []
+  },
+  "png": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "f2f522ae6d120d1f5b779c8345d01fdf4e4055714a1434c1f3bcacfc424747ce",
+    "secondPixelsSha256": "f2f522ae6d120d1f5b779c8345d01fdf4e4055714a1434c1f3bcacfc424747ce",
+    "layout": {
+      "width": 2160,
+      "height": 3689,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  },
+  "pngEn": {
+    "independentBrowserProcesses": 2,
+    "exactSecondRender": true,
+    "pixelsSha256": "20f4790265f1a7ab6e124cb66e491712854f8c5993e3fb5bc4579c61d523eaaf",
+    "secondPixelsSha256": "20f4790265f1a7ab6e124cb66e491712854f8c5993e3fb5bc4579c61d523eaaf",
+    "layout": {
+      "width": 2160,
+      "height": 3764,
+      "bodyWidth": 2160,
+      "hitCount": 0,
+      "hits": []
+    },
+    "hits": []
+  }
+}
