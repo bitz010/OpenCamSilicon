@@ -28,7 +28,7 @@
 | **[hardware-database/](hardware-database/)** | **社区共建 SoC 与 CMOS 寄存器数据库** | **[一页宝宝级速查总表](hardware-database/BABY_QUICK_INDEX.md)**（含索尼 `0x3170` 陷阱等 6 大红线）+ 高通/联发科平台共性规律（`SM8850` / `SM8750` / `SM8650` / `SM8550` / `MT6985`）+ 四大 CMOS 跨代圣经：**[索尼 IMX/LYT](hardware-database/Sony/Common-Register-Map/README.md)**、**[豪威 OV](hardware-database/OmniVision/Common-Register-Map/README.md)**、**[思特威 SC](hardware-database/SmartSens/Common-Register-Map/README.md)** 与 **[三星 ISOCELL S5K](hardware-database/Samsung/Common-Register-Map/README.md)** |
 | **[devices/](devices/)** | **社区共建机型硬件库（PR 标准格式）** | 每台机型包含 `device.json`、`capabilities.json`、`unlock-recipe.md`、**必填 `thought-chain.md`（逆向思维链日志）** 与 **必填 `progress.md`（已完成/未完成进度日志）** |
 | **[scripts/validate_hardware_db.py](scripts/validate_hardware_db.py)** | **本地与 GitHub Actions 自动校验门禁** | 自动核查 Schema、验证分级（禁未验证标 `live_verified`）、零原厂二进制与思维链日志完整性 |
-| **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–11 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器与排障方法 |
+| **[01_通用移植教程/](01_通用移植教程/README.md)** | **跨机型通用逆向方法论（00–12 章 + 案例索引）** | 覆盖联发科 + 高通双平台的 20+ 核心思维链、传感器寄存器/PLL/CSI/HAL3/CamX、50MP/ISZ/DCG16/高帧率超频、SMVR、编码器、排障与**三大厂商私有会话逆向原理** |
 | **[02_X90_Pro_项目文档与参考资料/](02_X90_Pro_项目文档与参考资料/README_项目进度.md)** | **联发科天玑 9200 案例文档（vivo X90 Pro）** | IMX989 + IMX758 + IMX663 + S5KGD2 全镜头高像素/DCG16/4K120 迭代记录、问题闭环日志（ISSUES）与 Sony 传感器移植参考资料 |
 | **[03_KSU模块与发布包/](03_KSU模块与发布包/)** | **可逆 KernelSU 模块脚本模板（源码）** | `dcg.sh` / `customize.sh` / `hot-install.sh` / `rebuild_v40_oc.py` / WebUI 模板（零分区刷写，仅保留纯脚本文本源码，无原厂二进制） |
 | **[04_内核驱动源码/](04_内核驱动源码/)** | **可逆 LKM 与 NDK Camera2 压测源码** | `x90_dcg_helper_v4.c`（kprobe 运行时寄存器注入）与跨机型通用无头压测源码 `oc_work/cam2_oc_bench.cpp`（`libcamera2ndk` + `libmediandk`） |
@@ -36,6 +36,7 @@
 | **[06_OnePlus_Pad3Pro_高通平台/](06_OnePlus_Pad3Pro_高通平台/README_项目进度.md)** | **高通 SM8850（骁龙 8 至尊版 Gen 5）案例文档** | 思特威 SC1320CS / SC820CS CamX v6 `.sensormodule.*.bin` 逆向报告、CRC64 重算/补丁脚本、实机超频物理墙（PGA GBW / 行时序）、**2 帧伪 DCG HAL 融合参考源码**（`recovered_source_only`）与进度日志 |
 | **[08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/](08_Xiaomi_17_Ultra_SM8850_LOFIC全镜头/README_项目进度.md)** | **高通 SM8850 旗舰案例 #3（Xiaomi 17 Ultra）** | OV50X 14+12 LOFIC+DCG16 @ 60.2fps 原生 Vulkan Provider、全 ISO HDR & DCG16 底噪匹配纯线性、全镜头 50MP + 原厂双 IFE 200MP 保护、苹果圆角悬浮窗源码与 120+ 传感器图谱 |
 | **[09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/README_项目进度.md)** | **高通 SM8850 案例 #4（Xiaomi 17 Pro / Pro Max · 早期进度）** | **当前仅完成**：主摄 STX9500U 实时 DCG 比率（`1×–16×`）与 LOFIC 增益倍率底限（`1×–4×`）零重启代码空洞 + 悬浮窗（`v2.2`，17 Pro Max MotionCam 已实测）；**LOFIC 融合、50MP/ISZ/超频、视频流与 Max 副摄均未开始**（见 [TODO_ROADMAP](09_Xiaomi_17_Pro_Series_SM8850_STX9500U实时DCG/TODO_ROADMAP.md)） |
+| **[10_Xiaomi_13_Series_SM8550_IMX989_DCG16/](10_Xiaomi_13_Series_SM8550_IMX989_DCG16/README.md)** | **高通 SM8550 案例（Xiaomi 13 Pro / 13 Ultra · 纯源码）** | 通用 `v1.8` IMX989 `M01` 14-bit DCG16 `50fps`/`30fps` 热切换 KernelSU 模块源码（HyperOS + MIUI 14 `DT_NEEDED` 自动识别、零 `ro.product.*` 机型检测、WebUI、诊断导出与 `30pda`/`30pdb` PDAF A/B 测试档，待实机 A/B 反馈） |
 | **[07_Codex_Skills/](07_Codex_Skills/)** | **四套自动化逆向 Skills（小模型版 + 1M 商业 Pro 版）+ 回归测试** | `android-cam-offline-atlas`（本地 35B 小模型极简版）、`android-cam-offline-atlas-pro`（1M 商业大模型深度 ARM64 `.so` 反汇编 Pro 版）、`android-cam-unlock-kb`（v8.0 真机联动解锁）与 `android-cam-unlock-standalone`（零依赖真机版）+ 30 项自动回归测试 |
 
 ---

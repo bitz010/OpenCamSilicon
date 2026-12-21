@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>IMX989 DCG16 50fps 热切换 v1.8</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0f1115; color: #eceff4; margin: 0; padding: 16px; }
+  .card { background: #181c24; border: 1px solid #2b3240; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  h1 { font-size: 17px; margin: 0 0 6px; }
+  h2 { font-size: 14px; margin: 0 0 8px; color: #cbd2d9; }
+  .sub { font-size: 12px; color: #9aa5b1; margin: 0; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; margin-top: 8px; }
+  .on { background: #133b2a; color: #52e3a1; border: 1px solid #226649; }
+  .off { background: #262a33; color: #cbd2d9; border: 1px solid #3c4352; }
+  .btns { display: grid; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { padding: 12px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .b50 { background: #2563eb; color: #fff; }
+  .b30 { background: #0d9488; color: #fff; }
+  .boff { background: #374151; color: #f3f4f6; }
+  .bdiag { background: #b45309; color: #fff; }
+  .bsub { background: #273042; color: #e2e8f0; font-size: 13px; }
+  button:disabled { opacity: 0.5; }
+  pre { background: #0b0d11; border: 1px solid #242a36; border-radius: 10px; padding: 10px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; margin: 0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>IMX989 DCG16 热切换 v1.8</h1>
+    <p class="sub">13 Pro / 13 Ultra 通用 · 保留 v1.7 稳定档 + PDAF 0x3087=0x32 A/B 对照测试</p>
+    <div id="badge" class="badge off">检测状态中...</div>
+  </div>
+
+  <div class="card btns">
+    <button class="b50" onclick="runCmd('on 50')">开启 DCG16 · 50fps 超频（v1.7 默认）</button>
+    <button class="b30" onclick="runCmd('on 30')">开启 DCG16 · 30fps 稳健档（v1.7 默认）</button>
+    <button class="boff" onclick="runCmd('off')">一键关闭 · 恢复原厂</button>
+  </div>
+
+  <div class="card btns">
+    <h2>对焦跳焦修复测试（30fps 单变量 · 写 0x3087=0x32）</h2>
+    <button class="bsub" onclick="runCmd('on 30pda')">AF 测试 A：0x3087=0x32 + DT32/14bit（X90 v2.5 同款）</button>
+    <button class="bsub" onclick="runCmd('on 30pdb')">AF 测试 B：0x3087=0x32 + DT32/10bit（防 PDLib 崩溃对照）</button>
+  </div>
+
+  <div class="card btns">
+    <h2>远程适配诊断工具（文件直出 /sdcard/Download/）</h2>
+    <button class="bdiag" onclick="runCmd('diag')">1. 一键抓完整诊断日志 (mi13_dcg16_diag.txt)</button>
+    <button class="bsub" onclick="runCmd('dumpstock')">2. 导出本机原厂 IMX989 文件 (mi13_stock_imx989/)</button>
+    <div class="row2">
+      <button class="bsub" onclick="runCmd('testbin 30')">A/B: 仅挂 .bin (30fps)</button>
+      <button class="bsub" onclick="runCmd('testso')">A/B: 仅挂 .so</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <pre id="log">Ready.</pre>
+  </div>
+
+<script>
+const SCRIPT = "/data/adb/modules/mi13_imx989_dcg16/dcg.sh";
+function execShell(cmd) {
+  return new Promise((resolve, reject) => {
+    if (typeof ksu !== "undefined" && ksu.exec) {
+      const cb = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      window[cb] = (errno, stdout, stderr) => {
+        delete window[cb];
+        resolve({ errno, stdout: stdout || "", stderr: stderr || "" });
+      };
+      ksu.exec(cmd, "{}", cb);
+    } else {
+      reject(new Error("KernelSU WebUI API unavailable"));
+    }
+  });
+}
+function setBusy(b) {
+  document.querySelectorAll("button").forEach(el => el.disabled = b);
+}
+function updateBadge(out) {
+  const el = document.getElementById("badge");
+  if (out.includes("STATE=on")) {
+    el.className = "badge on";
+    el.textContent = out.split("\n")[0];
+  } else if (out.includes("STATE=off")) {
+    el.className = "badge off";
+    el.textContent = "原厂模式 (OFF)";
+  }
+}
+async function runCmd(arg) {
+  setBusy(true);
+  document.getElementById("log").textContent = "执行中: dcg.sh " + arg + " ...";
+  try {
+    const r = await execShell(`sh ${SCRIPT} ${arg}`);
+    const txt = (r.stdout + "\n" + r.stderr).trim();
+    document.getElementById("log").textContent = txt || ("exit=" + r.errno);
+    updateBadge(txt);
+  } catch (e) {
+    document.getElementById("log").textContent = String(e);
+  } finally {
+    setBusy(false);
+  }
+}
+runCmd("status");
+</script>
+</body>
+</html>

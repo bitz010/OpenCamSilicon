@@ -1,0 +1,6 @@
+id=mi13_imx989_dcg16
+name=IMX989 DCG16 50fps Hot-Toggle (HyperOS + MIUI 14 Auto)
+version=v1.8
+versionCode=180
+author=OpenCamSilicon
+description=Hot-toggle module for IMX989 M01 14-bit DCG16 (50fps/30fps) with v1.7 stable baseline + 30fps PDAF 0x3087=0x32 A/B test profiles (30pda: DT32/14b, 30pdb: DT32/10b).
